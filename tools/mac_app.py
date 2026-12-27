@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build build/Neo98.app and build/Neo98.dmg (docs/BUILDING.md).
+"""Build build/neoME.app and build/neoME.dmg (docs/BUILDING.md).
 
     python3 neo98.py app # the bundle
     python3 neo98.py dmg # the bundle in a disk image with a link to /Applications
@@ -8,8 +8,8 @@
 The bundle carries everything the host reads at run time, so it starts on a
 Mac without this checkout, without Homebrew and without Python:
 
-    Contents/MacOS/Neo98 build/native-app/neo98-host, symbols stripped
-    Contents/Resources/Neo98.layout the fields of a saved state of this very program (tools/state_layout.py)
+    Contents/MacOS/neoME build/native-app/neo98-host, symbols stripped
+    Contents/Resources/neoME.layout the fields of a saved state of this very program (tools/state_layout.py)
     Contents/MacOS/neo98-dock-helper the Dock icon of a guest program (tools/host_dock.h)
     Contents/Frameworks/ every library `otool -L` names outside the
                                        system (SDL2, the SDL3 it opens, Unicorn)
@@ -23,7 +23,7 @@ Mac without this checkout, without Homebrew and without Python:
                                        standard library only, run by the toolkit's Python)
     Contents/Resources/toolkit/ QEMU, mtools, cabextract, tesseract and Python for setup
                                        (tools/setup_toolkit.py)
-    Contents/Resources/Neo98.icns the icon, drawn by this file
+    Contents/Resources/neoME.icns the icon, drawn by this file
     Contents/Resources/release.json only in the packages of the release workflow: this app updates itself
                                        (write_release, docs/UPDATES.md)
     Contents/Info.plist names the app as opener of.exe,.com,.bat,.pif,.lnk,.scr and viewer of.iso and.cue,
@@ -50,8 +50,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
 
 BUILD = ROOT / 'build'
-APP = BUILD / 'Neo98.app'
-DMG = BUILD / 'Neo98.dmg'
+APP = BUILD / 'neoME.app'
+DMG = BUILD / 'neoME.dmg'
 IDENTIFIER = 'local.neome'
 # The Python files of the assistant, relative to tools/. setup_win98.py with
 # --user and win98_import.py import nothing else.
@@ -168,7 +168,7 @@ def build_icon(target, work=None):
     # Two builds at once (two tests) each need their own work folder.
     work = Path(work) if work else BUILD / 'app-icon'
     shutil.rmtree(work, ignore_errors=True)
-    iconset = work / 'Neo98.iconset'
+    iconset = work / 'neoME.iconset'
     iconset.mkdir(parents=True)
     master = work / 'icon-2048.png'
     draw_icon(master)
@@ -293,7 +293,7 @@ def fix_install_names(program, frameworks, renames):
 
 def document_type(name, extensions, role, types, rank='Alternate'):
     return {'CFBundleTypeName': name, 'CFBundleTypeExtensions': list(extensions), 'CFBundleTypeRole': role,
-            'LSItemContentTypes': list(types), 'LSHandlerRank': rank, 'CFBundleTypeIconFile': 'Neo98'}
+            'LSItemContentTypes': list(types), 'LSHandlerRank': rank, 'CFBundleTypeIconFile': 'neoME'}
 
 
 def imported_type(identifier, description, extensions, conforms=('public.data',)):
@@ -313,7 +313,7 @@ GAME_SERVICE_TYPES = ('com.microsoft.windows-executable', 'at.andreas-horvath.ne
 GAME_SERVICE = {
     'NSMenuItem': {'default': 'Open as game machine'},
     'NSMessage': 'openAsGameMachine',
-    'NSPortName': 'Neo98',
+    'NSPortName': 'neoME',
     'NSSendFileTypes': list(GAME_SERVICE_TYPES),
     'NSRequiredContext': {'NSApplicationIdentifier': 'com.apple.finder'},
     # The app may have to start first; the provider only queues the files.
@@ -402,17 +402,17 @@ def release_version():
 
 def info_plist(version, revision, minimum):
     return {
-        'CFBundleName': 'Neo98', 'CFBundleDisplayName': 'Neo98', 'CFBundleIdentifier': IDENTIFIER,
-        'CFBundleExecutable': 'Neo98', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
-        'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'Neo98',
+        'CFBundleName': 'neoME', 'CFBundleDisplayName': 'neoME', 'CFBundleIdentifier': IDENTIFIER,
+        'CFBundleExecutable': 'neoME', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
+        'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'neoME',
         'CFBundleDevelopmentRegion': 'en', 'LSMinimumSystemVersion': minimum,
         'LSApplicationCategoryType': 'public.app-category.utilities', 'NSHighResolutionCapable': True,
-        'NSCameraUsageDescription': 'Neo98 shares the camera with Windows 98 when requested.',
-        'NSMicrophoneUsageDescription': 'Neo98 shares the microphone with Windows 98 when a program records audio.',
-        'NSLocationWhenInUseUsageDescription': 'Neo98 needs location permission to display Wi-Fi network names.',
-        'NSLocationUsageDescription': 'Neo98 needs location permission to display Wi-Fi network names.',
+        'NSCameraUsageDescription': 'neoME shares the camera with Windows Me when requested.',
+        'NSMicrophoneUsageDescription': 'neoME shares the microphone with Windows Me when a program records audio.',
+        'NSLocationWhenInUseUsageDescription': 'neoME needs location permission to display Wi-Fi network names.',
+        'NSLocationUsageDescription': 'neoME needs location permission to display Wi-Fi network names.',
         'NSPrincipalClass': 'NSApplication', 'NSSupportsAutomaticGraphicsSwitching': True,
-        'NSHumanReadableCopyright': 'Neo98, GPL-2.0-or-later. Windows 98 is not included.',
+        'NSHumanReadableCopyright': 'neoME, GPL-2.0-or-later. Windows Me is not included.',
         'NSServices': [GAME_SERVICE],
         'CFBundleDocumentTypes': [
             document_type('Windows program', ('exe', 'com', 'scr'), 'Shell',
@@ -500,7 +500,7 @@ def build_app(build=True, target=APP):
     macos, frameworks, resources = contents / 'MacOS', contents / 'Frameworks', contents / 'Resources'
     for directory in (macos, frameworks, resources / 'setup/tools'):
         directory.mkdir(parents=True)
-    program = macos / 'Neo98'
+    program = macos / 'neoME'
     shutil.copyfile(binary, program)
     program.chmod(0o755)
     # The DOS machine is opened with dlopen, so otool does not name it.
@@ -514,9 +514,9 @@ def build_app(build=True, target=APP):
     # Windows games and says so (tools/native_app.py, state_layout).
     layout = Path(str(binary) + '.layout')
     if layout.is_file():
-        shutil.copyfile(layout, resources / 'Neo98.layout')
+        shutil.copyfile(layout, resources / 'neoME.layout')
     else:
-        (resources / 'Neo98.layout').unlink(missing_ok=True)
+        (resources / 'neoME.layout').unlink(missing_ok=True)
         print(f'warning: {layout} is missing; this app saves no states of Windows programs', file=sys.stderr)
     # The Dock icon of a guest program (tools/host_dock.h): the host copies it
     # into a bundle per program at run time.
@@ -542,7 +542,7 @@ def build_app(build=True, target=APP):
     shutil.copyfile(ROOT / 'THIRD_PARTY.md', resources / 'THIRD_PARTY.md')
     shutil.copytree(ROOT / 'LICENSES', resources / 'LICENSES')
     shutil.copyfile(ROOT / 'docs/FREEDOS-BOOT.md', resources / 'FREEDOS-BOOT.md')
-    build_icon(resources / 'Neo98.icns', target.with_name(target.name + '.icon'))
+    build_icon(resources / 'neoME.icns', target.with_name(target.name + '.icon'))
     write_release(resources, 'macos-arm64')
     commit = revision()
     for name in ('NEO98HW.EXE', 'NEO98CAP.DRV', 'NEO98FF.DLL', 'CAMERA.EXE', 'CAMERA.LNK'):
@@ -572,7 +572,7 @@ def build_app(build=True, target=APP):
     seal(staging)
     shutil.rmtree(target, ignore_errors=True)
     staging.rename(target)
-    leftover = [name for name in dependencies(target / 'Contents/MacOS/Neo98')
+    leftover = [name for name in dependencies(target / 'Contents/MacOS/neoME')
                 if not name.startswith(SYSTEM_PREFIXES) and not name.startswith('@rpath/')]
     for library in (target / 'Contents/Frameworks').iterdir():
         leftover += [f'{library.name}: {name}' for name in dependencies(library)
@@ -593,10 +593,10 @@ def build_dmg(build=True, app=None, target=DMG):
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
     try:
-        subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(app), str(stage / 'Neo98.app')], check=True)
+        subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(app), str(stage / 'neoME.app')], check=True)
         # The window with background, arrow and icon places (tools/dmg_layout.py).
         subprocess.run([str(neo98.analysis_python()), str(ROOT / 'tools/dmg_layout.py'),
-                        str(stage / 'Neo98.app'), str(target)], check=True)
+                        str(stage / 'neoME.app'), str(target)], check=True)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
         shutil.rmtree(target.with_name(target.name + '.layout'), ignore_errors=True)
@@ -608,10 +608,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=('app', 'dmg', 'icon'))
     parser.add_argument('--no-build', action='store_true', help='use the existing build/native-app/neo98-host')
-    parser.add_argument('--output', type=Path, help='another place for the bundle than build/Neo98.app')
+    parser.add_argument('--output', type=Path, help='another place for the bundle than build/neoME.app')
     args = parser.parse_args(argv)
     if args.command == 'icon':
-        print(build_icon(BUILD / 'Neo98.icns'))
+        print(build_icon(BUILD / 'neoME.icns'))
     elif args.command == 'app':
         build_app(not args.no_build, args.output or APP)
     else:

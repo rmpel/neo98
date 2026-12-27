@@ -19,7 +19,7 @@ leaves both windows as they are, neither closed nor "Finished -", keys do
 nothing, and Close closes them without a question.
 
 Not compared: the sizes the Windows program sees (GlobalSize of its own
-blocks: Neo98 gives the size asked for, Windows a multiple of 32), the bits
+blocks: neoME gives the size asked for, Windows a multiple of 32), the bits
 of a pixel and the colours of the display (170Ah, 0Ch and 18h: the
 virtual machine has 256 colours).
 

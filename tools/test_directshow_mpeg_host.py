@@ -6,7 +6,7 @@ ffmpeg writes an MPEG-1 video of no given maximum rate with the bit rate of
 "unknown" (3FFFFh) in its sequence header, and its muxer then puts a mux rate
 of about 110 MB/s into the pack and system headers. QUARTZ.DLL's MPEG-1
 splitter takes a ring buffer of a hundred times the mux rate from QUARTZ.VXD
-for its reading, 53808 pages, and does not look at the answer. Neo98's device
+for its reading, 53808 pages, and does not look at the answer. neoME's device
 refused rings above 64 MB with -1, the splitter read into FFFFFFFFh, and
 CAsyncIo::SyncReadAligned stopped the graph with VFW_E_BADALIGN: Windows
 Media Player showed "An invalid alignment was specified" and played nothing.

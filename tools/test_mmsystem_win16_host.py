@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 """The entries of the 16-bit MMSYSTEM beside the wave output: what Windows 98
-SE answers and Neo98 does.
+SE answers and neoME does.
 
 tools/mmsystem_win16_fixture.asm writes one line per measurement; EXPECTED
 is the same program in Windows 98 SE under QEMU (30 November 2026, three
@@ -12,11 +12,11 @@ timer (601 to 606), the aux devices, the rest of the wave output, mmio (1215
 to 1222, 1225, 1226), MIDI output and input, the joystick, the mixer, MCI and
 the driver calls.
 
-QEMU has no sound card and Windows there no joystick driver; Neo98 has a
+QEMU has no sound card and Windows there no joystick driver; neoME has a
 wave device, a synthesizer, a mixer and the joystick driver of the host.
 MACHINE has the lines where that is all that differs; the lines of an open
-device (EXTRA) come only from Neo98 and are checked for what its 32-bit side
-answers. GAPS lists where Neo98 is not Windows 98 SE, with the reason.
+device (EXTRA) come only from neoME and are checked for what its 32-bit side
+answers. GAPS lists where neoME is not Windows 98 SE, with the reason.
 
     build/analysis-venv/bin/python tools/test_mmsystem_win16_host.py [--no-build]
 """
@@ -386,11 +386,11 @@ EXTRA = {
         'dev.midi close=0,count=1,msg=3c8'],
     # The mixer of Neo98.
     'mixsetdetails 99=11': [
-        'dev.mixcaps=0,NEO98 Mixer,dest=2',
+        'dev.mixcaps=0,neoME Mixer,dest=2',
         'dev.mixopen=0',
         'dev.mixid=0,0',
         'dev.mixline=0,id=0,type=4,channels=2,connections=2,controls=2,Volume Control',
-        'dev.mixline target=1,0,1,69,400,NEO98 Mixer',
+        'dev.mixline target=1,0,1,69,400,neoME Mixer',
         'dev.mixcontrols=0,id=1,type=50030001,min=0,max=65535,Volume',
         'dev.mixgetdetails=0,65535',
         'dev.mixsetdetails=0',

@@ -236,7 +236,7 @@ class Modem
             case 'I':
             {
                 const unsigned n = Number(t, at);
-                Info(n == 0 ? "Neo98" : "Neo98 modem: ATDT host:port dials the internet");
+                Info(n == 0 ? "neoME" : "neoME modem: ATDT host:port dials the internet");
                 break;
             }
             case 'O':
@@ -277,7 +277,7 @@ class Modem
                 if (k == 'C') carrier_follows = n != 0;
                 else if (k == 'D') dtr_hangs = n == 2 || n == 3;
                 else if (k == 'F') Defaults();
-                else if (k == 'V') Info("Neo98 modem");
+                else if (k == 'V') Info("neoME modem");
                 break;
             }
             case '\\': case '%':

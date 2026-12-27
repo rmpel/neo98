@@ -7,7 +7,7 @@ when SETUPX's Display_SetMode finds the loaded DISPLAY module to be the
 driver the registry names for the adapter, when ChangeDisplaySettings
 accepts CDS_TEST | CDS_RESET for the new mode, and then it calls
 ChangeDisplaySettings with CDS_RESET and a DEVMODE that names no size: the
-mode is the one Display_SetMode wrote into HKCC\\Display\\Settings. Neo98
+mode is the one Display_SetMode wrote into HKCC\\Display\\Settings. neoME
 answered DISPLAY.DRV for the module, a file no Windows has, refused CDS_RESET
 as a bad flag and took the host's size for the mode of the registry, so the
 page asked for a restart. Three parts:

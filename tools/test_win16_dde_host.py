@@ -7,7 +7,7 @@ An installer of Windows 3.1 asks Program Manager for its group with the bare
 messages: WM_DDE_INITIATE to all windows, WM_DDE_EXECUTE with a global block,
 WM_DDE_REQUEST, WM_DDE_TERMINATE. The two sides pack lParam differently and
 every process has its own global blocks here, so the blocks have to travel
-(src/x86_dde_params.cpp). Neo98 stopped a 16-bit program at its first
+(src/x86_dde_params.cpp). neoME stopped a 16-bit program at its first
 WM_DDE_ACK before, among them TWUNK_16.EXE, which Imaging starts.
 
 tools/dde_win16_fixture.asm is the 16-bit client and a 16-bit server,
@@ -40,19 +40,19 @@ import win16_fixture  # noqa: E402
 import win98_c  # noqa: E402
 
 SERVER = '''
-ddeml.execute=[CreateGroup("Neo98 Test")]
+ddeml.execute=[CreateGroup("neoME Test")]
 ddeml.request=1
 ddeml.disconnect
-raw.execute=[CreateGroup("Neo98 Test")]
+raw.execute=[CreateGroup("neoME Test")]
 raw.request=1
 raw.terminate
-raw.execute=[CreateGroup("Neo98 Test")]
+raw.execute=[CreateGroup("neoME Test")]
 raw.request=1
 raw.terminate
-ddeml.execute=[CreateGroup("Neo98 Test")]
+ddeml.execute=[CreateGroup("neoME Test")]
 ddeml.request=1
 ddeml.disconnect
-raw.execute=[CreateGroup("Neo98 Test")]
+raw.execute=[CreateGroup("neoME Test")]
 raw.request=1
 raw.terminate
 done

@@ -372,7 +372,7 @@ inline std::string CleanName(const std::string &wanted)
 }
 inline std::string Serialize(const Info &info)
 {
-    std::string text = "# Neo98 game machine state\n";
+    std::string text = "# neoME game machine state\n";
     const auto line = [&](const std::string &key, const std::string &value) { text += key + " = " + value + "\n"; };
     line("format", std::to_string(info.format));
     line("id", info.id);
@@ -581,7 +581,7 @@ inline void Check(Entry &entry, const Context &context)
     if (entry.format != Format)
     {
         entry.damaged = false;
-        entry.reason = "The state uses a different format (" + std::to_string(entry.format) + "); this Neo98 build reads format " +
+        entry.reason = "The state uses a different format (" + std::to_string(entry.format) + "); this neoME build reads format " +
                        std::to_string(Format) + ".";
         return;
     }
@@ -630,7 +630,7 @@ inline void Check(Entry &entry, const Context &context)
                 engine = &pair.second;
         if (!engine)
         {
-            entry.reason = "This Neo98 build does not recognize the state's program type (" + entry.game + ").";
+            entry.reason = "This neoME build does not recognize the state's program type (" + entry.game + ").";
             return;
         }
         // DOS providers 2 and 3 preserve the legacy core archive. Only
@@ -643,7 +643,7 @@ inline void Check(Entry &entry, const Context &context)
         if (*engine != entry.engine && !dos_v1 && !dos_v3)
         {
             entry.reason = std::string("The state was created with a different version of ") +
-                           (entry.game == "dos" ? "the DOS machine" : "the machine") + " in Neo98 (" +
+                           (entry.game == "dos" ? "the DOS machine" : "the machine") + " in neoME (" +
                            (entry.engine.empty() ? std::string("unknown") : entry.engine) + "; current " + *engine +
                            "). Its state layout is incompatible with this version.";
             return;

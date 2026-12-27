@@ -11,7 +11,7 @@ window is of class tty, of the program's own process, visible, with the
 title, and FindWindow finds it by it; at 640 by 480 the largest window is 102
 by 37 with the console's first font, and it grows as WINOLDAP's automatic
 font gets smaller for a larger window. Compared: the title lines; the rest
-are known gaps of Neo98, which shows a console without such a window
+are known gaps of neoME, which shows a console without such a window
 (docs/KNOWN-GAPS.md), and is printed.
 
     build/analysis-venv/bin/python tools/test_console_window_host.py [--no-build]
@@ -69,7 +69,7 @@ def main():
         key = line.split(' ', 1)[0]
         mine = next((g for g in got if g.split(' ', 1)[0].split('=', 1)[0] == key.split('=', 1)[0]), None)
         print(f'     a known gap: Windows {line}')
-        print(f'                  Neo98   {mine}')
+        print(f'                  neoME   {mine}')
     if failed:
         print(f'console window host: {failed} checks fail; log: {out / "log.txt"}')
         return 1

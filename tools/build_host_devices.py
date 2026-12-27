@@ -72,7 +72,7 @@ BEGIN
     BLOCK "040904E4"
     BEGIN
       VALUE "CompanyName", "NEO98"
-      VALUE "FileDescription", "NEO98 Camera"
+      VALUE "FileDescription", "neoME Camera"
       VALUE "FileVersion", "1.0"
       VALUE "InternalName", "NEO98CAP"
       VALUE "OriginalFilename", "NEO98CAP.DRV"

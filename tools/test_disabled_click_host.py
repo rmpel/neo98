@@ -10,7 +10,7 @@ move, the press and the release (and no WM_NCHITTEST, no WM_MOUSEACTIVATE,
 no press, no menu); its DefWindowProc brings Main to the front without the
 activation, activates the box, which takes the foreground (one
 WM_NCACTIVATE(TRUE), no flashing) and beeps; the change of the order makes
-one more move. Neo98 found the window below the disabled one for the press
+one more move. neoME found the window below the disabled one for the press
 (so the press gave nothing to the box's queue), sent no WM_SETCURSOR with
 HTERROR, and delivered a press on the menu bar: the disabled window became
 active and opened its menu.

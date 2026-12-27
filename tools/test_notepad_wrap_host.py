@@ -8,7 +8,7 @@ and starts it again, and writes each time whether Notepad runs with its
 window shown and whether its edit wraps; then it switches Word Wrap through
 Notepad's menu, off and on again in Windows 98 (on and off in Windows 95),
 with a long line in the edit. The Notepad of Windows 98 reads Word Wrap from
-the registry and sends its edit EM_FMTLINES(TRUE) in WM_CREATE: Neo98 failed
+the registry and sends its edit EM_FMTLINES(TRUE) in WM_CREATE: neoME failed
 it there, and Notepad's window never showed behind the box of the fault.
 The Notepad of Windows 95 does not read it, and wraps when it is switched on.
 EXPECTED is the same program in Windows 95 OSR2 and in Windows 98 SE, chosen

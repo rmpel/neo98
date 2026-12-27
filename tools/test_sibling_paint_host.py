@@ -6,10 +6,10 @@ tools/sibling_paint_fixture.c makes children that overlap and invalidates
 them in several ways (docs/WINDOW-ORDER.md). EXPECTED is the same program in
 Windows 98 SE under QEMU (29 November 2026). USER paints the parent first
 and the siblings front to back, so the one lower in the order ends on top,
-also over an EDIT, whose content Neo98 draws itself; a window invalidated
+also over an EDIT, whose content neoME draws itself; a window invalidated
 alone paints over the others. Compared: the order of the children and the
 colours where they overlap. The order of the paint messages is printed: a
-window that Neo98's EDIT makes paint again after it gets one WM_PAINT more
+window that neoME's EDIT makes paint again after it gets one WM_PAINT more
 than in Windows, and a window that moves or comes back does not repaint the
 siblings under it.
 

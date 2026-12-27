@@ -10,7 +10,7 @@ reads again, with GetMessage or PeekMessage, with and without a paint
 pending. Windows 98 SE and 95 OSR2 under QEMU hand out the posted message
 first in every case, whether it was posted before or after the switch, and
 deactivate A's window (WM_NCACTIVATE, WM_ACTIVATE) only after it, before
-the WM_PAINT: orders PNA and PNAW. Neo98 took the deactivation first
+the WM_PAINT: orders PNA and PNAW. neoME took the deactivation first
 (docs/ACTIVATION-QUEUES.md).
 
     build/analysis-venv/bin/python tools/test_post_deactivation_host.py [--no-build]

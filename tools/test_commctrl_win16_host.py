@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 """The old entries of the 16-bit COMMCTRL and the messages of its list and
-tree views: what Windows 98 SE answers and Neo98 does.
+tree views: what Windows 98 SE answers and neoME does.
 
 tools/commctrl_win16_fixture.asm writes one line per measurement; EXPECTED
 is the same program in Windows 98 SE under QEMU (30 November 2026, run from
@@ -10,7 +10,7 @@ tools/win16_fixture_chain.asm): CreateToolbar (COMMCTRL.7), DrawStatusText
 and the list and tree view messages, LVM_SORTITEMS and TVM_SORTCHILDRENCB
 with a compare procedure of the program among them. Before, each stopped the
 run ("Win16 COMMCTRL ordinal 7 is not ported yet", "Win16 COMMCTRL list
-view message 100a is not ported yet"). GAPS lists where Neo98 is not
+view message 100a is not ported yet"). GAPS lists where neoME is not
 Windows 98 SE, with the reason.
 
     build/analysis-venv/bin/python tools/test_commctrl_win16_host.py [--no-build]

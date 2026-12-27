@@ -8,7 +8,7 @@ and R with keybd_event: once with no window of its own, and once with its
 own window in front while its thread waits in Sleep. Windows 98 SE and 95
 OSR2 (the same program under QEMU) open Explorer's Run box both times: USER
 hands its hot keys to the keyboard's VxD, which looks at every key as it
-happens. Neo98 looked only when the queue with the focus read the key, and
+happens. neoME looked only when the queue with the focus read the key, and
 Explorer's activation of the Run box then waited for the sleeping program's
 answer to WM_NCACTIVATE (docs/ACTIVATION-QUEUES.md).
 

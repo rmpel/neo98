@@ -92,7 +92,7 @@ class Seamless
             return false;
         if (!t.window)
         {
-            t.window = SDL_CreateWindow("Neo98 trail", 0, 0, w, h,
+            t.window = SDL_CreateWindow("neoME trail", 0, 0, w, h,
                                         SDL_WINDOW_BORDERLESS | SDL_WINDOW_HIDDEN | SDL_WINDOW_ALWAYS_ON_TOP |
                                             SDL_WINDOW_SKIP_TASKBAR | SDL_WINDOW_TOOLTIP);
             if (!t.window)
@@ -222,7 +222,7 @@ class Seamless
         {
             char path[PATH_MAX] = {};
             X86::Application::HostWindowProgramPath(native.item.id, path, sizeof path);
-            std::string name = program[0] ? LinuxDock::Ensure(path[0] ? path : program, program, w, h, picture) : "Neo98";
+            std::string name = program[0] ? LinuxDock::Ensure(path[0] ? path : program, program, w, h, picture) : "neoME";
             if (name != native.identity_class)
             {
                 XClassHint hint{const_cast<char *>(name.c_str()), const_cast<char *>(name.c_str())};
@@ -393,7 +393,7 @@ class Seamless
         {
             HostSeamless::Item layer;
             layer.id = 0xfffffff0u;
-            layer.title = "Neo98";
+            layer.title = "neoME";
             layer.frame = {0, 0, mask.width, mask.height};
             layer.rects = mask.rects;
             layer.listed = state.seamless_dock;
@@ -426,7 +426,7 @@ class Seamless
                     flags |= SDL_WINDOW_SKIP_TASKBAR;
                 if (item.through)
                     flags |= SDL_WINDOW_TOOLTIP;
-                pointer->window = SDL_CreateWindow(item.title.empty() ? "Neo98" : item.title.c_str(),
+                pointer->window = SDL_CreateWindow(item.title.empty() ? "neoME" : item.title.c_str(),
                                                    area.x + item.frame.left, area.y + item.frame.top,
                                                    item.frame.right - item.frame.left,
                                                    item.frame.bottom - item.frame.top, flags);

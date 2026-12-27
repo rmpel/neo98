@@ -8,12 +8,12 @@ instance (a module for 4.0) and with that of DLGOLD.DLL
 OSR2 under QEMU answer every line alike (EXPECTED):
 - DS_CONTEXTHELP gives WS_EX_CONTEXTHELP only to a dialog of a module for
   4.0 (USER asks GetExpWinVer of the dialog's instance, not of the
-  program). Neo98 asked the program's version: the Location box of Phone
+  program). neoME asked the program's version: the Location box of Phone
   Dialer, a box of TAPIUI.DLL in a 16-bit program, lacked it.
 - WS_EX_WINDOWEDGE: always with WS_EX_DLGMODALFRAME, never with
   WS_EX_STATICEDGE, for a sizing frame or a dialog frame, and for a caption
   only in a window of a module for 4.0; an overlapped window of a module
-  for 4.0 gets it afterwards in any case. Neo98 gave it to every captioned
+  for 4.0 gets it afterwards in any case. neoME gave it to every captioned
   window: Phone Dialer's window, an overlapped dialog of a program for 3.10,
   had it, and so had a pop-up with WS_EX_STATICEDGE.
 - SetWindowLong(GWL_EXSTYLE) sets WS_EX_WINDOWEDGE by the same rule again.
@@ -21,7 +21,7 @@ OSR2 under QEMU answer every line alike (EXPECTED):
   WM_STYLECHANGED (WM_STYLECHANGING still sees the old extended style): a
   pop-up that gets a caption (for 4.0), a sizing or a dialog frame gets the
   edge, an overlapped window that becomes a bare pop-up loses it (measured
-  in Windows 98 SE). Neo98 left the extended style as it was.
+  in Windows 98 SE). neoME left the extended style as it was.
 - The WH_CBT hook sees the edge of the rule, before the overlapped window's.
 
     build/analysis-venv/bin/python tools/test_dialog_edge_host.py [--no-build]

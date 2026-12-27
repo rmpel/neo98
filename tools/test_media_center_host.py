@@ -297,7 +297,7 @@ def screen(out, check):
                                 r'C:\WINDOWS\MEDIACTR.EXE', '--time-limit', '60'], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
 
     def shown():
-        return any(w['title'] == 'Neo98' for w in x.windows(process.pid))
+        return any(w['title'] == 'neoME' for w in x.windows(process.pid))
 
     def until(condition, seconds):
         deadline = time.monotonic() + seconds

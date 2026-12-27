@@ -29,24 +29,24 @@ inline bool Spanish()
 inline NSDictionary<NSString *, NSString *> *SpanishTexts()
 {
     static NSDictionary<NSString *, NSString *> *const texts = @{
-        @"About Neo98" :
-            @"Acerca de Neo98",
+        @"About neoME" :
+            @"Acerca de neoME",
         @"Check for updates …" :
             @"Buscar actualizaciones…",
         @"Checking for updates …" :
             @"Buscando actualizaciones…",
-        @"Install Neo98 %@ …" :
-            @"Instalar Neo98 %@…",
-        @"Download Neo98 %@ …" :
-            @"Descargar Neo98 %@…",
+        @"Install neoME %@ …" :
+            @"Instalar neoME %@…",
+        @"Download neoME %@ …" :
+            @"Descargar neoME %@…",
         @"Install updates automatically" :
             @"Instalar actualizaciones automáticamente",
-        @"Neo98 asks GitHub once a day for a new version and installs it the next time it starts." :
-            @"Neo98 consulta GitHub una vez al día y, si hay una versión nueva, la instala la próxima vez que se inicia.",
+        @"neoME asks GitHub once a day for a new version and installs it the next time it starts." :
+            @"neoME consulta GitHub una vez al día y, si hay una versión nueva, la instala la próxima vez que se inicia.",
         @"Settings …" :
             @"Configuración…",
-        @"Quit Neo98" :
-            @"Salir de Neo98",
+        @"Quit neoME" :
+            @"Salir de neoME",
         @"File" :
             @"Archivo",
         @"Open program …" :
@@ -75,8 +75,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Generar informe de fallos",
         @"Pause" :
             @"Pausar",
-        @"Pause when Neo98 loses focus" :
-            @"Pausar cuando Neo98 pierda el foco",
+        @"Pause when neoME loses focus" :
+            @"Pausar cuando neoME pierda el foco",
         @"Save state" :
             @"Guardar estado",
         @"Load latest state" :
@@ -159,8 +159,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Minimizar",
         @"Start menu" :
             @"Menú Inicio",
-        @"Windows 98 applications on your Apple silicon Mac." :
-            @"Programas de Windows 98 en tu Mac con chip de Apple.",
+        @"Windows Me applications on your Apple silicon Mac." :
+            @"Programas de Windows Me en tu Mac con chip de Apple.",
         @"Choose" :
             @"Elegir",
         @"Cancel" :
@@ -173,8 +173,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Montar una imagen ISO o una carpeta como CD-ROM",
         @"Choose a folder for drive D:" :
             @"Elige una carpeta para la unidad D:",
-        @"Open a program or document in Windows 98" :
-            @"Abrir un programa o documento en Windows 98",
+        @"Open a program or document in Windows Me" :
+            @"Abrir un programa o documento en Windows Me",
         @"Choose a DOS program or PIF" :
             @"Elige un programa de DOS o un archivo PIF",
         @"Serial port COM%@" :
@@ -193,8 +193,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"No se puede acceder al archivo o la carpeta. El CD no cambió.",
         @"Another fullscreen app is not supported" :
             @"No se admite otra aplicación en pantalla completa",
-        @"Neo98 does not currently support multiple fullscreen games. Exit fullscreen in the running game, then open the other app again." :
-            @"Por ahora, Neo98 no admite varios juegos en pantalla completa. Sal de la pantalla completa en el juego abierto y vuelve a abrir la otra aplicación.",
+        @"neoME does not currently support multiple fullscreen games. Exit fullscreen in the running game, then open the other app again." :
+            @"Por ahora, neoME no admite varios juegos en pantalla completa. Sal de la pantalla completa en el juego abierto y vuelve a abrir la otra aplicación.",
         @"Game machines" :
             @"Máquinas de juego",
         @"New game machine for a program …" :
@@ -281,10 +281,10 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"El programa debe estar en una unidad de la máquina, como la unidad C:.",
         @"The game machine is still running. Close it first." :
             @"La máquina de juego sigue en ejecución. Ciérrala primero.",
-        @"Neo98 %@ is ready" :
-            @"Neo98 %@ está listo",
-        @"Neo98 %@ is available" :
-            @"Neo98 %@ está disponible",
+        @"neoME %@ is ready" :
+            @"neoME %@ está listo",
+        @"neoME %@ is available" :
+            @"neoME %@ está disponible",
         @"Windows closes and starts again in the new version. Save your work first." :
             @"Windows se cierra y vuelve a iniciarse en la versión nueva. Guarda antes tu trabajo.",
         @"It was not installed yet." :
@@ -297,20 +297,20 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Abrir la página de descarga",
         @"Skip this version" :
             @"Omitir esta versión",
-        @"Another Neo98 is running" :
-            @"Hay otro Neo98 en ejecución",
-        @"Close the other game machines first. The update is installed when Neo98 next starts." :
-            @"Cierra primero las otras máquinas de juego. La actualización se instala la próxima vez que se inicie Neo98.",
+        @"Another neoME is running" :
+            @"Hay otro neoME en ejecución",
+        @"Close the other game machines first. The update is installed when neoME next starts." :
+            @"Cierra primero las otras máquinas de juego. La actualización se instala la próxima vez que se inicie neoME.",
         @"Updates" :
             @"Actualizaciones",
-        @"The update helper of Neo98 did not start." :
-            @"El asistente de actualización de Neo98 no se inició.",
-        @"Another Neo98 is downloading an update right now." :
-            @"Otro Neo98 está descargando una actualización en este momento.",
+        @"The update helper of neoME did not start." :
+            @"El asistente de actualización de neoME no se inició.",
+        @"Another neoME is downloading an update right now." :
+            @"Otro neoME está descargando una actualización en este momento.",
         @"No update was installed" :
             @"No se instaló ninguna actualización",
-        @"Neo98 is up to date" :
-            @"Neo98 está actualizado",
+        @"neoME is up to date" :
+            @"neoME está actualizado",
         @"Version %@ is the newest one." :
             @"La versión %@ es la más reciente.",
         @"Settings" :
@@ -359,16 +359,16 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Rehacer",
         @"Select All" :
             @"Seleccionar todo",
-        @"Set up Neo98" :
-            @"Configurar Neo98",
+        @"Set up neoME" :
+            @"Configurar neoME",
         @"Install Windows 98" :
             @"Instalar Windows 98",
         @"Import Windows 98" :
             @"Importar Windows 98",
         @"Install from an English, German or Spanish Windows 98 SE full-version ISO, ZIP or 7z. For the Windows of an old PC, choose the copy of its drive C: with “Use existing installation…”." :
             @"Usa un ISO, ZIP o 7z de Windows 98 SE completo en español, inglés o alemán. Si es de un PC antiguo, elige la copia de su unidad C: en «Usar instalación existente…».",
-        @"Neo98 copies the installation. The original stays as it is." :
-            @"Neo98 copia la instalación. El original no cambia.",
+        @"neoME copies the installation. The original stays as it is." :
+            @"neoME copia la instalación. El original no cambia.",
         @"Windows Setup will restart several times." :
             @"El instalador de Windows se reiniciará varias veces.",
         @"Windows 98 SE image, choose a file or drop it here:" :
@@ -385,8 +385,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Ubicación de la instalación:",
         @"Check again" :
             @"Comprobar",
-        @"Open Windows programs with Neo98" :
-            @"Abrir los programas de Windows con Neo98",
+        @"Open Windows programs with neoME" :
+            @"Abrir los programas de Windows con neoME",
         @"Use existing installation…" :
             @"Usar instalación existente…",
         @"Quit" :
@@ -415,8 +415,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Elige una ubicación que todavía no tenga Windows.",
         @"Import this Windows 98 installation?" :
             @"¿Importar esta instalación de Windows 98?",
-        @"Neo98 copies %@ to %@ and starts Windows from the copy. The original stays as it is." :
-            @"Neo98 copia %@ en %@ e inicia Windows desde la copia. El original no cambia.",
+        @"neoME copies %@ to %@ and starts Windows from the copy. The original stays as it is." :
+            @"neoME copia %@ en %@ e inicia Windows desde la copia. El original no cambia.",
         @"Import" :
             @"Importar",
         @"Could not create the folder: %@" :

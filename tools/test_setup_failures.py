@@ -54,7 +54,7 @@ class SetupFailuresTest(unittest.TestCase):
                 first = setup.preserve_failure_logs(work)
                 second = setup.preserve_failure_logs(work)
             self.assertNotEqual(first, second)
-            self.assertEqual(next(iter(first.values())).parent.parent, root / 'Library/Logs/Neo98')
+            self.assertEqual(next(iter(first.values())).parent.parent, root / 'Library/Logs/neoME')
 
     def test_copy_failure_keeps_original_logs(self):
         with tempfile.TemporaryDirectory() as temporary:

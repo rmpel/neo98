@@ -8,7 +8,7 @@ and viewport extents of several zooms, creates Times New Roman and Arial
 with heights in those logical units, and writes GetTextMetrics (logical
 units), the extent of a word, and the metrics of the same font in MM_TEXT.
 MFC's print preview (WordPad's) draws the page this way. Measured with the
-same program in Windows 98 SE under QEMU. Neo98 already answered the same
+same program in Windows 98 SE under QEMU. neoME already answered the same
 when WordPad's preview was looked into (docs/KNOWN-GAPS.md); the test keeps
 it so.
 

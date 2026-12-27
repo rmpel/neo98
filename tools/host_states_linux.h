@@ -165,7 +165,7 @@ class States
                 layer->NoticeBelowFiles(known);
             }
         load_supplier = HostMachineState::ByKind(loaded.game);
-        if (!load_supplier) { Refuse("This Neo98 build does not recognize the state's program type (" + loaded.game + ")."); return -1; }
+        if (!load_supplier) { Refuse("This neoME build does not recognize the state's program type (" + loaded.game + ")."); return -1; }
         load_supplier->Load(std::move(pending)); loading = true; since = std::chrono::steady_clock::now();
         bool failed = false; std::string error;
         if (load_supplier != HostMachineState::Dos())

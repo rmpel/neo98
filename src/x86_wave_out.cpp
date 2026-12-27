@@ -397,7 +397,10 @@ void Application::LoadSoundMapperSettings()
         return;
     const auto name = [&](const char *value_name, const char *device) {
         const Registry::Value *value = nullptr;
-        if (!registry.store.Query(node, value_name, value) && value)
+        // A drive from before the rename still names the devices "NEO98 Wave ...".
+        static const char renamed[] = "NEO98 Wave ";
+        if (!registry.store.Query(node, value_name, value) && value &&
+            (value->size < sizeof renamed || memcmp(value->data, renamed, sizeof renamed - 1)))
             return;
         registry.store.Set(node, value_name, 1, device, unsigned(strlen(device)) + 1);
     };

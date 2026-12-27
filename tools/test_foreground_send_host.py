@@ -9,7 +9,7 @@ and Windows 98 SE answer TRUE, make B's queue the foreground at once
 (GetForegroundWindow answers that queue's active window: none yet, neither
 A's window nor B's), and B's window gets WM_ACTIVATE after B's SendMessage
 returned, at B's next message read; half a second later B's window is in
-front. Neo98 kept A's window as the answer of GetForegroundWindow until B
+front. neoME kept A's window as the answer of GetForegroundWindow until B
 had carried the activation out, so an older request another queue still
 held could win over this one when that queue read it later; it drops such
 a request now, as USER does (docs/ACTIVATION-QUEUES.md).

@@ -13,10 +13,10 @@ same (both measured again with the ComboLBox atom named).
 
 - The hook finds the class as the program named it; the dialog manager names
   the dialog's own class and the classes of a template given by ordinal by
-  their atoms (also in the message box). Neo98 gave every class by name.
+  their atoms (also in the message box). neoME gave every class by name.
 - USER adds WS_CLIPSIBLINGS to a window of the top level, and WS_CAPTION to
   an overlapped one, after the hook: neither lpcs->style nor GetWindowLong
-  show them there. Neo98 added them before.
+  show them there. neoME added them before.
 - The dialog manager gives every dialog of a module that expects 4.0
   DS_3DLOOK, and a combo box named by its ordinal WS_EX_CLIENTEDGE without
   WS_BORDER.
@@ -24,19 +24,19 @@ same (both measured again with the ComboLBox atom named).
   button; the activation gives it to the push button with the focus, or else
   to the button of DM_GETDEFID. An MB_OK box keeps IDOK as its default id
   after its button became IDCANCEL, so the button shows the default frame
-  only while the box is active. Neo98 renumbered the default id too and
+  only while the box is active. neoME renumbered the default id too and
   left the frames as they were on a deactivation.
 
 - The combo box makes its list (class ComboLBox) through CreateWindowEx
   with the class's atom: the hook sees it between the box's own line and
   the end of the box (style 54808041h asked for, 44808041h in GetWindowLong,
-  WS_EX_TOOLWINDOW, id 1000), in Windows 95 and 98 alike. Neo98 made the
+  WS_EX_TOOLWINDOW, id 1000), in Windows 95 and 98 alike. neoME made the
   list past the hook.
 - A CBS_DROPDOWN or CBS_SIMPLE box makes its field (class Edit) the same
   way after its list: style 50000300h asked for (WS_CHILD, WS_VISIBLE,
   ES_NOHIDESEL and ES_COMBOBOX), 40000300h in GetWindowLong, no extended
   style, id 1001; the list of CBS_SIMPLE asks for 54008041h with
-  WS_EX_CLIENTEDGE. Neo98 made the field past the hook.
+  WS_EX_CLIENTEDGE. neoME made the field past the hook.
 
 The atoms of the classes are numbers of each system; the lines name them by
 the class whose atom they are (the "atoms" line of the same run, which names

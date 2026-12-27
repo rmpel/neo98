@@ -5,7 +5,7 @@
 On Windows the frame of an edit control is painted through the window, as
 any frame is: WM_NCPAINT in its thread, DefWindowProc paints the border,
 and what a subclass draws over it afterwards through GetWindowDC stays until
-the frame has to be painted again (docs/FRAME-PAINT.md). Neo98's composition
+the frame has to be painted again (docs/FRAME-PAINT.md). neoME's composition
 painted the frame of its own controls itself, so such a border was gone
 with the next composition and the subclass got no WM_NCPAINT to draw it
 again.

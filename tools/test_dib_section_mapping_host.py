@@ -4,7 +4,7 @@
 
 DirectShow's video renderer makes its samples this way: a mapping of the
 paging file and a DIB section on it. GDI32 maps a view of the section and
-the bits are that view's bytes. Neo98 answered no bitmap (error 50) for
+the bits are that view's bytes. neoME answered no bitmap (error 50) for
 every section, and Windows Media Player and the filter graph of every
 DirectShow program stopped with "An unknown error has occurred"
 (80070000h, the error code 0 GetLastError left).

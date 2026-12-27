@@ -158,12 +158,12 @@ def main():
     check('the host holds the method the service names', method in binary.read_bytes())
     app = None
     if '--no-app' not in sys.argv:
-        app = mac_app.build_app(build=False, target=out / 'Neo98.app')
+        app = mac_app.build_app(build=False, target=out / 'neoME.app')
         built = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
         lint = subprocess.run(['/usr/bin/plutil', '-lint', str(app / 'Contents/Info.plist')], capture_output=True, text=True)
         check('the built bundle: plutil accepts Info.plist, and it holds the service',
               lint.returncode == 0 and built.get('NSServices') == services
-              and method in (app / 'Contents/MacOS/Neo98').read_bytes())
+              and method in (app / 'Contents/MacOS/neoME').read_bytes())
         check('the bundle is built here and not in the main checkout',
               str(app.resolve()).startswith(str(ROOT.resolve()) + '/build/game-finder/'))
         signed = subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(app)], capture_output=True)
@@ -175,7 +175,7 @@ def main():
         (app_machine / 'C' / 'SPIELE').mkdir()
         shutil.copyfile(fixture, app_machine / 'C' / 'SPIELE' / 'GMGAME.EXE')
         environment = {'NEO98_SETTINGS_DIR': str(out / 'app-settings'), 'NEO98_LOG_DIR': str(out / 'app-logs')}
-        program = app / 'Contents/MacOS/Neo98'
+        program = app / 'Contents/MacOS/neoME'
         code, text = host(['--game-machine-create', 'C:\\SPIELE\\GMGAME.EXE', '--game-machine-name', 'Café Game'],
                           environment, program=program)
         folder = (app_machine / 'Spielmaschinen' / 'Café Game').resolve()
@@ -203,7 +203,7 @@ def main():
           code == 0 and re.search(r'^NEO98 GAME MACHINE icon 32x32 of .*/WINDOWS/CALC\.EXE$', text, re.M)
           and (calculator / 'Symbol.icns').read_bytes()[:4] == b'icns'
           and (calculator / 'Rechner.app/Contents/Resources/icon.icns').read_bytes() == (calculator / 'Symbol.icns').read_bytes())
-    neo98_icon = ROOT / 'build/generated/Neo98.icns'
+    neo98_icon = ROOT / 'build/generated/neoME.icns'
     check('and it is not the icon of NEO98',
           not neo98_icon.is_file() or neo98_icon.read_bytes() != (calculator / 'Symbol.icns').read_bytes())
     code, text = host(['--game-machine-create', 'C:\\WINDOWS\\WINFILE.EXE', '--game-machine-name', 'Dateimanager'])
@@ -556,7 +556,7 @@ def main():
 
     failed = [name for name, okay in checks.items() if not okay]
     if not failed:
-        for name in ('machine', 'tmp', 'app-machine', 'Neo98.app'):
+        for name in ('machine', 'tmp', 'app-machine', 'neoME.app'):
             shutil.rmtree(out / name, ignore_errors=True)
     (out / 'results.json').write_text(json.dumps({'checks': checks, 'logs': str(out)}, indent=2) + '\n')
     for name, okay in checks.items():

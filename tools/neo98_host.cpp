@@ -1560,7 +1560,7 @@ static void StartStates(int argc, char **argv)
         std::string bytes;
         unsigned long long size = 0;
         if (!HostMachineState::ByKind(wanted.game))
-            start.error = "This Neo98 build does not recognize the state's program type (" + wanted.game + ").";
+            start.error = "This neoME build does not recognize the state's program type (" + wanted.game + ").";
         else if (HostSaveState::FileSum(HostSaveState::MachineFile(wanted.folder), size) != wanted.machine_sum || size != wanted.machine_size ||
                  !HostSaveState::ReadFile(HostSaveState::MachineFile(wanted.folder), bytes))
             start.error = "The state is damaged: its machine data (Maschine.bin) has changed since it was saved.";
@@ -2276,7 +2276,7 @@ int main(int real_argc, char **real_argv)
         }
     };
     // The window of a game machine carries the name of its game.
-    static const std::string window_name = game_machine_folder.empty() ? std::string("Neo98 - Windows 98 on ARM64")
+    static const std::string window_name = game_machine_folder.empty() ? std::string("neoME - Windows Me on ARM64")
                                                                        : HostGameMachine::Leaf(game_machine_folder);
     SDL_Window *window = SDL_CreateWindow(window_name.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                           800 * scale, 600 * scale,
@@ -3355,7 +3355,7 @@ int main(int real_argc, char **real_argv)
         if (User::ExclusiveMode() || User::ScreenModeActive() || zoomed) {
             pending_opens.clear();
             HostMenu::Notice("Another fullscreen app is not supported",
-                             "Neo98 does not currently support multiple fullscreen games. "
+                             "neoME does not currently support multiple fullscreen games. "
                              "Exit fullscreen in the running game, then open the other app again.");
             return;
         }
@@ -4852,7 +4852,7 @@ int main(int real_argc, char **real_argv)
     }
     const std::string dock_directory = HostSettings::Directory() + "/Programme";
     const std::string dock_helper = HostSettings::Parent(HostSettings::Executable()) + "/neo98-dock-helper";
-    const std::string dock_fallback = HostSettings::Exists(HostSettings::Resource("Neo98.icns")) ? HostSettings::Resource("Neo98.icns") : std::string();
+    const std::string dock_fallback = HostSettings::Exists(HostSettings::Resource("neoME.icns")) ? HostSettings::Resource("neoME.icns") : std::string();
     bool dock_running = false;
     auto last_dock = std::chrono::steady_clock::now();
     // When the host last took the front by itself (its start, a second

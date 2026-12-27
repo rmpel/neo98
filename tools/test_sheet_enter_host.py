@@ -6,7 +6,7 @@ tools/sheet_enter_fixture.c shows a property sheet whose page holds a push
 button and a check box, puts the focus on the button and gives it Enter,
 then on the check box and gives it Enter. Windows 98 SE presses the button
 (the page gets BN_CLICKED), and Enter on the check box presses the sheet's
-OK. Neo98's IsDialogMessage looked the focused button up among the sheet's
+OK. neoME's IsDialogMessage looked the focused button up among the sheet's
 own children, did not find a button of the page and did nothing: Enter on
 "Browse..." in Display Properties or on "Change Windows Password..." in
 Passwords stayed without effect (docs/PROPERTY-SHEET-KEYS.md).

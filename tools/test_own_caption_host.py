@@ -8,7 +8,7 @@ paint and then draws over its caption through GetWindowDC keeps its caption
 until the frame has to be painted again; then it gets WM_NCPAINT with the
 update region in screen coordinates (1 when the whole window is to be
 painted) and draws it again. A window that answers WM_NCPAINT and
-WM_NCACTIVATE without DefWindowProc has no frame at all. Neo98's composition
+WM_NCACTIVATE without DefWindowProc has no frame at all. neoME's composition
 painted every frame itself, outside any message, and WM_NCPAINT always
 carried 1.
 

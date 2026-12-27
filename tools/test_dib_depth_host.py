@@ -26,7 +26,7 @@ The measurement gave these rules, which the expected values below follow
   at full precision, the earlier one on a tie; into 1 bit white when red +
   green + blue >= 383. From one of 4 bits into 8: its own sixteen entries
   first and its indices unchanged (Windows 98 leaves whatever its buffer held
-  in the rest of the table; Neo98 zeros).
+  in the rest of the table; neoME zeros).
 
 Then Paint itself saves its empty picture with a line as a 256-colour and a
 16-colour bitmap through its Save As box.

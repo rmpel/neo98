@@ -15,10 +15,10 @@ Measured with the same program in Windows 98 SE under QEMU, at 256 colours
     and origin, a palette selected and realised, and the bitmap as one
     META_DIBSTRETCHBLT (0b41) of a DIB of 24 bits.
 
-Neo98 draws the picture as Windows does. The handle of the metafile GetData
+neoME draws the picture as Windows does. The handle of the metafile GetData
 answers was made by Paint's process; in Windows 9x GDI's handles serve
 every process, and GetMetaFileBitsEx of the client reads Paint's metafile.
-Neo98 refused it (error 6, a metafile handle was valid only in the process
+neoME refused it (error 6, a metafile handle was valid only in the process
 that made it) and listed no record.
 
 WINDOWS98 holds Windows' lines.

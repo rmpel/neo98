@@ -7,7 +7,7 @@ puts the caller in it, ReinitializeCriticalSection adds the caller to the
 list of a section that is one already, and UninitializeCriticalSection takes
 the caller out and deletes the section only when no process is left in it.
 COMDLG32 of Windows 95 keeps its section in shared data and calls the two as
-each process attaches and detaches. Neo98 answered UninitializeCriticalSection
+each process attaches and detaches. neoME answered UninitializeCriticalSection
 as DeleteCriticalSection: the first program to end took the section from the
 others, and the next one to end met a dead section ("Unhandled
 critical-section exception c0000005" at its ExitProcess).

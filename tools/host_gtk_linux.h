@@ -48,7 +48,7 @@ inline bool Init()
     if (ready)
         return true;
     g_set_prgname("neo98");
-    g_set_application_name("Neo98");
+    g_set_application_name("neoME");
     // The embedded SDL surface and GTK must use the same window system.
     if (SDL_GetCurrentVideoDriver() && !strcmp(SDL_GetCurrentVideoDriver(), "x11"))
     {
@@ -103,7 +103,7 @@ inline void Ask(const char *title, const char *message, const std::vector<std::s
     GtkWidget *dialog = gtk_message_dialog_new(shell ? GTK_WINDOW(shell) : nullptr, GTK_DIALOG_DESTROY_WITH_PARENT,
                                                GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE, "%s", title);
     gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(dialog), "%s", message);
-    gtk_window_set_title(GTK_WINDOW(dialog), "Neo98");
+    gtk_window_set_title(GTK_WINDOW(dialog), "neoME");
     for (size_t i = buttons.size(); i-- > 0;)
         gtk_dialog_add_button(GTK_DIALOG(dialog), buttons[i].c_str(), int(i));
     gtk_dialog_set_default_response(GTK_DIALOG(dialog), 0);
@@ -182,7 +182,7 @@ inline void ComDialog(unsigned port)
 inline void Preferences()
 {
     GtkWidget *dialog =
-        gtk_dialog_new_with_buttons("Neo98 settings", shell ? GTK_WINDOW(shell) : nullptr,
+        gtk_dialog_new_with_buttons("neoME settings", shell ? GTK_WINDOW(shell) : nullptr,
                                     GTK_DIALOG_DESTROY_WITH_PARENT, "Close", GTK_RESPONSE_CLOSE, nullptr);
     GtkWidget *box = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
     gtk_container_set_border_width(GTK_CONTAINER(box), 20);
@@ -270,8 +270,8 @@ inline void Activate(const std::string &action)
     else if (action.size() == 4 && action.compare(0, 3, "com") == 0)
         ComDialog(unsigned(action[3] - '0'));
     else if (action == "about")
-        Notice("About Neo98",
-               ((version.empty() ? std::string("Neo98") : "Neo98 " + version) +
+        Notice("About neoME",
+               ((version.empty() ? std::string("neoME") : "neoME " + version) +
                 "\nWindows 98 programs on your Linux desktop.\n\nCtrl+Shift+M opens the "
                 "machine menu.\nCtrl+Shift+S toggles seamless mode.\nF11 toggles fullscreen.").c_str());
     else
@@ -411,7 +411,7 @@ inline GtkWidget *MenuBar()
     // Hidden in a build that does not update itself (Update).
     for (GtkWidget *item : {Item(menu, "", "update"), Item(menu, "_Install updates automatically", "update-automatic", true)})
         gtk_widget_set_no_show_all(item, TRUE);
-    Item(menu, "_About Neo98", "about");
+    Item(menu, "_About neoME", "about");
     return bar;
 }
 inline void Check(const char *name, bool value)
@@ -556,7 +556,7 @@ inline bool Create(SDL_Window *window)
     if (!Init())
         return false;
     shell = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-    gtk_window_set_title(GTK_WINDOW(shell), "Neo98");
+    gtk_window_set_title(GTK_WINDOW(shell), "neoME");
     // Use our own pixels. A themed icon can synchronously start an external
     // image decoder while the window is realized, before the host loop can
     // serve input or its deadline. Reuse the port's System Properties artwork.

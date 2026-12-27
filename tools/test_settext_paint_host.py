@@ -4,7 +4,7 @@
 
 tools/settext_paint_fixture.c sets the text of a child window without a
 frame ten times and counts the WM_PAINTs it gets, and those whose
-BeginPaint clips everything. Windows 98 SE sends none. Neo98 owed such a
+BeginPaint clips everything. Windows 98 SE sends none. neoME owed such a
 window a WM_NCPAINT for the changed text of a frame it does not have, and
 the WM_PAINT that carried it clipped everything; Explorer's tray clock,
 which sets its text each minute, takes that for being hidden and stopped

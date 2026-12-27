@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build local release assets (macOS: Neo98.dmg, Linux: Neo98-linux-x64.tar.gz and
-Neo98-x86_64.AppImage)
+"""Build local release assets (macOS: neoME.dmg, Linux: neoME-linux-x64.tar.gz and
+neoME-x86_64.AppImage)
 and complete pinned source archives of the GPL components they contain.
 
 The component sources go into the folder third-party-sources beside the
 packages, with their own SHA256SUMS. The archives are reproducible: the same
 pins and patches give the same bytes, so a release can link to sources that
-are already published instead of attaching them again. Neo98's own source is
+are already published instead of attaching them again. neoME's own source is
 the release tag (GitHub's source archive of it).
 
 With NEO98_RELEASE_VERSION (the release workflow sets it) the packages update
@@ -84,11 +84,11 @@ def source_assets(output):
                 add_bytes(archive, name + '/modified/' + path, text.encode())
             builder = 'tools/build_' + ('unicorn_host' if name == 'unicorn' else 'dosbox_pure') + '.py'
             instructions = (
-                f'This archive holds the source code of {name} as it is built into Neo98.\n\n'
+                f'This archive holds the source code of {name} as it is built into neoME.\n\n'
                 'upstream.tar.gz is the unchanged upstream release. pin.json has its download\n'
-                'address and SHA-256 checksum. The modified folder contains the files Neo98\n'
+                'address and SHA-256 checksum. The modified folder contains the files neoME\n'
                 'changes, in their changed form.\n\n'
-                'To build it the way Neo98 does, take the source code of the Neo98 release\n'
+                'To build it the way neoME does, take the source code of the neoME release\n'
                 'that links to this archive (the release tag on GitHub) and run\n'
                 f'python3 neo98.py app. {builder} applies the changes and\n'
                 'sets the build flags. docs/BUILDING.md lists what you need to install.\n')
@@ -116,8 +116,8 @@ def update_part(output, platform, program):
     if not published_version():
         return
     said = subprocess.run([str(program), '--version'], check=True, capture_output=True, text=True).stdout
-    if said.strip() != 'Neo98 ' + published_version():
-        raise RuntimeError(f'The package calls itself {said.strip()}, not Neo98 {published_version()}')
+    if said.strip() != 'neoME ' + published_version():
+        raise RuntimeError(f'The package calls itself {said.strip()}, not neoME {published_version()}')
     lines = subprocess.run([str(program), '--state-engines'], check=True, capture_output=True, text=True).stdout
     states = dict(line.split(' = ', 1) for line in lines.splitlines())
     if not {'dos', 'windows'} <= set(states):
@@ -185,8 +185,8 @@ def main():
         if not (appdir / 'usr/bin/neo98-host.layout').is_file():
             raise RuntimeError('The release host has no state layout and would save no Windows programs; '
                                'see build/native-app/neo98-host.layout-problems')
-        shutil.copy2(ROOT / 'build/Neo98-linux-x64.tar.gz', args.output / 'Neo98-linux-x64.tar.gz')
-        shutil.copy2(ROOT / 'build/Neo98-x86_64.AppImage', args.output / 'Neo98-x86_64.AppImage')
+        shutil.copy2(ROOT / 'build/neoME-linux-x64.tar.gz', args.output / 'neoME-linux-x64.tar.gz')
+        shutil.copy2(ROOT / 'build/neoME-x86_64.AppImage', args.output / 'neoME-x86_64.AppImage')
         update_part(args.output, 'linux-x64', appdir / 'AppRun')
     elif not args.sources_only:
         if sys.platform != 'darwin': parser.error('Binary packaging requires macOS arm64 or Linux x64')
@@ -202,7 +202,7 @@ def main():
         violations = check_bundle(app)
         if violations: raise RuntimeError('Release bundle check failed: ' + ', '.join(violations))
         smoke_qemu(app / 'Contents/Resources/toolkit')
-        if not (app / 'Contents/Resources/Neo98.layout').is_file():
+        if not (app / 'Contents/Resources/neoME.layout').is_file():
             # Known on macOS (GitHub issue): the frame list does not match the
             # debug information of the current LLVM. The app runs, without
             # saved states of Windows programs.
@@ -212,14 +212,14 @@ def main():
         allowed = {'libSDL2-2.0.0.dylib', 'libSDL3.dylib', 'libunicorn.2.dylib', 'libdosbox-pure.dylib'}
         unexpected = {p.name for p in frameworks.iterdir()} - allowed
         if unexpected: raise RuntimeError('Review licenses/source coverage for bundled libraries: ' + ', '.join(sorted(unexpected)))
-        update_part(args.output, 'macos-arm64', app / 'Contents/MacOS/Neo98')
+        update_part(args.output, 'macos-arm64', app / 'Contents/MacOS/neoME')
         if args.notarize:
             notarize(app, args.notarize)
         dmg = build_dmg(build=False, app=app)
         if args.notarize:
             subprocess.run(['codesign', '--force', '--sign', signing_identity(), '--timestamp', str(dmg)], check=True)
             notarize(dmg, args.notarize)
-        shutil.copy2(dmg, args.output / 'Neo98.dmg')
+        shutil.copy2(dmg, args.output / 'neoME.dmg')
     if not args.no_sources:
         source_assets(args.output / SOURCES)
     checksums(args.output)

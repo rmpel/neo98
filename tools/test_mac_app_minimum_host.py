@@ -65,7 +65,7 @@ class MinimumTest(unittest.TestCase):
     def test_app(self):
         with self.assertRaises(RuntimeError):
             mac_app.app_minimum(self.root)
-        self.put('MacOS/Neo98', macho((14, 0, 0)))
+        self.put('MacOS/neoME', macho((14, 0, 0)))
         self.put('Resources/python', macho((11, 0, 0)))
         self.assertEqual(mac_app.app_minimum(self.root), '14.0')
         self.put('Resources/toolkit/tesseract', macho((15, 8, 2)))

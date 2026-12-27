@@ -19,10 +19,10 @@ UNIDRV, which bands). The checks are what Windows 98 answered and wrote:
   destination, the tiles of a pattern brush;
 - the job of the text-only printer, byte for byte (its SHA-256).
 
-Neo98 stopped the fixture at StretchDIBits and the others before, and at
+neoME stopped the fixture at StretchDIBits and the others before, and at
 StartDoc for the text-only printer. Not checked: the rows of the elliptic
 region and the corners of the widened path, where GDI's region and WidenPath
-of Neo98 differ from Windows 98 by a pixel (docs/KNOWN-GAPS.md).
+of neoME differ from Windows 98 by a pixel (docs/KNOWN-GAPS.md).
 
     python3 tools/test_print_drawing_host.py [--no-build] [--keep]
 """

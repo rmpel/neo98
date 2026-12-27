@@ -16,7 +16,7 @@ item that begins with it; the item found gets the focus and the selection
 alone, nothing found leaves both; a space alone selects the focused item; a
 control character ends the search.
 
-Neo98's own list view, which serves the class SysListView of the 16-bit
+neoME's own list view, which serves the class SysListView of the 16-bit
 COMMCTRL (the Add Printer wizard's lists) and SysListView32 where no
 COMCTL32 is loaded, had no search by typing: the fixture with "native"
 creates the class without COMCTL32. The 16-bit COMMCTRL keeps one search

@@ -4,7 +4,7 @@
 
 USER of Windows 95 and 98 gives the check boxes and radio buttons a cell of
 13 by 13 pixels at every font size (docs/FONT-SIZE.md). That stays the rule;
-with Neo98's setting HKEY_LOCAL_MACHINE\\Software\\NEO98,
+with neoME's setting HKEY_LOCAL_MACHINE\\Software\\NEO98,
 CheckBoxesFollowFontSize = "1", the cell is 13 x dpi / 96, drawn at that
 size by the Marlett cells of DrawFrameControl, the caption after it and the
 focus rectangle around the caption.

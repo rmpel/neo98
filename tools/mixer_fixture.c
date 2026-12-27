@@ -97,7 +97,7 @@ void __stdcall mainCRTStartup(void)
 
     if (mixerGetNumDevs() != 1) FAIL(1);
     if (mixerGetDevCapsA(0, caps, 0x30)) FAIL(2);
-    if (!same(name_of((unsigned char *)caps + 8), "NEO98 Mixer")) FAIL(3);
+    if (!same(name_of((unsigned char *)caps + 8), "neoME Mixer")) FAIL(3);
     if (caps[(8 + 32 + 4) / 4] != 1) FAIL(4);           /* cDestinations */
     if (mixerOpen(&mixer, 0, 0, 0, 0) || !mixer) FAIL(5);
     if (mixerGetID(mixer, &id, 0x80000000u) || id != 0) FAIL(6);

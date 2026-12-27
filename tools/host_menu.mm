@@ -211,7 +211,7 @@ std::string com_endpoints[4];
         Push(Action::Edit, 'V');
     else if ([name isEqualToString:@"open-program"])
     {
-        const auto path = Choose(@"Open a program or document in Windows 98", true, false);
+        const auto path = Choose(@"Open a program or document in Windows Me", true, false);
         if (!path.empty())
             Push(Action::Open, 0, path);
     }
@@ -228,9 +228,9 @@ std::string com_endpoints[4];
     {
         [NSApp activateIgnoringOtherApps:YES];
         [NSApp orderFrontStandardAboutPanelWithOptions:@{
-            NSAboutPanelOptionApplicationName : @"Neo98",
+            NSAboutPanelOptionApplicationName : @"neoME",
             NSAboutPanelOptionCredits : [[NSAttributedString alloc]
-                initWithString:Tr(@"Windows 98 applications on your Apple silicon Mac.")],
+                initWithString:Tr(@"Windows Me applications on your Apple silicon Mac.")],
         }];
     }
 }
@@ -499,17 +499,17 @@ bool Install()
         if (!NSApp)
             return false;
         target = [NEO98MenuTarget new];
-        NSMenu *bar = [[NSMenu alloc] initWithTitle:@"Neo98"];
-        NSMenu *app = Submenu(bar, @"Neo98");
-        Item(app, @"About Neo98", @"about", nil);
+        NSMenu *bar = [[NSMenu alloc] initWithTitle:@"neoME"];
+        NSMenu *app = Submenu(bar, @"neoME");
+        Item(app, @"About neoME", @"about", nil);
         // Hidden in a build that does not update itself (Update).
         update_item = Item(app, @"Check for updates …", @"update", nil);
         update_automatic_item = Item(app, @"Install updates automatically", @"update-automatic", nil);
-        update_automatic_item.toolTip = Tr(@"Neo98 asks GitHub once a day for a new version and installs it the next time it starts.");
+        update_automatic_item.toolTip = Tr(@"neoME asks GitHub once a day for a new version and installs it the next time it starts.");
         [app addItem:[NSMenuItem separatorItem]];
         Item(app, @"Settings …", @"settings", @",");
         [app addItem:[NSMenuItem separatorItem]];
-        Item(app, @"Quit Neo98", @"quit", @"q");
+        Item(app, @"Quit neoME", @"quit", @"q");
 
         // What a double click in the Finder does, from an open panel.
         NSMenu *file = Submenu(bar, @"File");
@@ -535,7 +535,7 @@ bool Install()
         // The whole machine stands and goes on. With Shift,
         // like the two above: Cmd+P alone would be Win+P for the guest.
         pause_item = Item(machine, @"Pause", @"pause", @"p", NSEventModifierFlagCommand | NSEventModifierFlagShift);
-        pause_unfocused_item = Item(machine, @"Pause when Neo98 loses focus", @"pause-unfocused", nil);
+        pause_unfocused_item = Item(machine, @"Pause when neoME loses focus", @"pause-unfocused", nil);
         // The saved states of a game machine; hidden in
         // the normal machine. With Shift like the items above: Cmd and a
         // letter alone is the Windows key and that letter for the guest.

@@ -17,7 +17,7 @@ from a menu bar by the keyboard, and asks USER about the window of class
     left after one border row and the font's height), their text at the
     check mark's width rounded by the border, 21 pixels into the item.
 
-Neo98 made the window WS_POPUP alone, its client area the whole window
+neoME made the window WS_POPUP alone, its client area the whole window
 (ClientToScreen gave the window's corner) and every point HTCLIENT, and
 drew the labels one row lower and one pixel further left. The frame is
 painted with the menu's picture and slides in with it

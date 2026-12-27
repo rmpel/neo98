@@ -106,7 +106,7 @@ class ReleaseBundleTest(unittest.TestCase):
             root = Path(temporary)
             app = root / 'built.app'
             (app / 'Contents/Frameworks').mkdir(parents=True)
-            host = app / 'Contents/MacOS/Neo98'
+            host = app / 'Contents/MacOS/neoME'
             host.parent.mkdir()
             manifest = root / 'build/native-app/neo98-host.dependencies.json'
             manifest.parent.mkdir(parents=True)
@@ -137,7 +137,7 @@ class ReleaseBundleTest(unittest.TestCase):
                         smoke.assert_not_called()
                     else:
                         assets.main()
-                        self.assertTrue((output / 'Neo98.dmg').is_file())
+                        self.assertTrue((output / 'neoME.dmg').is_file())
                         smoke.assert_called_once_with(app / 'Contents/Resources/toolkit')
 
     def test_linux_release_and_no_build_reject_stale_host(self):
@@ -189,7 +189,7 @@ class ReleaseBundleTest(unittest.TestCase):
                 # A release also comes as an AppImage of the same folder.
                 image.assert_called_once_with(out)
                 self.assertEqual(bundle.check_host_media(out), [])
-                archive = root / 'build/Neo98-linux-x64.tar.gz'
+                archive = root / 'build/neoME-linux-x64.tar.gz'
                 archive.unlink()
                 (binaries / 'neo98-host').write_bytes(bundle.HOST_MEDIA_MARKER)
                 with patch.dict(os.environ, NEO98_WITH_HOST_MEDIA='1'):

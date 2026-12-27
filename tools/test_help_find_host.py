@@ -7,23 +7,23 @@ and MPLAYER2.HLP (WinHelpA, HELP_FINDER), goes from tab to tab, takes the
 Find Setup Wizard through Next and Finish and notes the dialogs and their
 controls. Measured with the same program in Windows 98 SE under QEMU
 (IMGHELP98, without the timing of the wizard): the wizard's two pages and
-the Find page with its 24 matching words are what Neo98 shows. Windows does
+the Find page with its 24 matching words are what neoME shows. Windows does
 the Find tab without FTLX0409.DLL, which setup does not install (the
-installed disk has FTSRCH.DLL alone, as Neo98's drive).
+installed disk has FTSRCH.DLL alone, as neoME's drive).
 
 MPLAYER2.HLP: FTSRCH.DLL builds the word list in memory it reserves and
 commits in its exception handler. LCMapStringA, which Windows' KERNEL32
 runs in the program's ring, writes into such a page; the access violation
 goes to FTSRCH's handler, which commits the page and continues, and the
-store runs again. Neo98's host-side LCMapStringA stopped WINHLP32 ("Guest
+store runs again. neoME's host-side LCMapStringA stopped WINHLP32 ("Guest
 write violates page protection", the box of an illegal operation); it raises
 the access violation now (Application::GateAccessViolation) and the word
 list is built. Windows under QEMU was still building it after five
-minutes, so only Neo98's end is checked: the Find page and no fault.
+minutes, so only neoME's end is checked: the Find page and no fault.
 
 Not compared (KNOWN-GAPS.md): the hint of the Contents page, which says
 "Click a topic, and then click Display" in Windows for these files, whose
-first item is a topic, and "Click a book, and then click Open" in Neo98.
+first item is a topic, and "Click a book, and then click Open" in neoME.
 
     build/analysis-venv/bin/python tools/test_help_find_host.py [--no-build]
 """

@@ -461,7 +461,7 @@ inline bool WriteText(const std::string &path, const std::string &text, mode_t m
 // one of NEO98 until the game's own is known (LauncherIcon).
 inline std::string LauncherScript(const std::string &folder)
 {
-    return "#!/bin/sh\n# Neo98 game machine\nexec " + ShellQuoted(LauncherProgram(folder)) +
+    return "#!/bin/sh\n# neoME game machine\nexec " + ShellQuoted(LauncherProgram(folder)) +
            " --game-machine " + ShellQuoted(folder) + "\n";
 }
 inline bool WriteLauncher(const std::string &folder, const std::string &executable)
@@ -520,7 +520,7 @@ inline bool WriteLauncher(const std::string &folder, const std::string &executab
         !WriteText(bundle + "/Contents/Info.plist", plist, 0644))
         return false;
     // The icon of NEO98 until the game's own is known.
-    const std::string icon = LauncherIcon(folder), fallback = HostSettings::Resource("Neo98.icns");
+    const std::string icon = LauncherIcon(folder), fallback = HostSettings::Resource("neoME.icns");
     if (!HostSettings::Exists(icon) && HostSettings::Exists(fallback))
         HostVolume::CopyFile(fallback, icon);
     return true;

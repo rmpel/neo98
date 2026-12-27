@@ -73,21 +73,21 @@ jobs:
       - name: Update the app from one version to the next
         # Needs a Developer ID signature: no other app replaces itself.
         if: env.NEO98_SIGN_IDENTITY != '' && env.NEO98_RELEASE_VERSION != ''
-        run: python3 tools/test_update_package.py build/release-assets/Neo98.dmg
+        run: python3 tools/test_update_package.py build/release-assets/neoME.dmg
       - name: Notarize and staple optional signed release
         if: env.MACOS_CERT_P12 != '' && env.MACOS_CERT_PASSWORD != '' && env.NOTARY_KEY_P8 != '' && env.NOTARY_KEY_ID != '' && env.NOTARY_ISSUER_ID != ''
         shell: bash
         run: |
           printf '%s' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
           chmod 600 "$RUNNER_TEMP/notary.p8"
-          xcrun notarytool submit build/release-assets/Neo98.dmg --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait --timeout 20m
-          xcrun stapler staple build/release-assets/Neo98.dmg
+          xcrun notarytool submit build/release-assets/neoME.dmg --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait --timeout 20m
+          xcrun stapler staple build/release-assets/neoME.dmg
           python3 tools/make_release_assets.py --checksums-only
       - uses: actions/upload-artifact@v4
         with:
           name: neo98-release-macos
           path: |
-            build/release-assets/Neo98.dmg
+            build/release-assets/neoME.dmg
             build/release-assets/update-*.json
           if-no-files-found: error
           retention-days: 7
@@ -152,13 +152,13 @@ jobs:
         run: python3 tools/make_release_assets.py --no-sources
       - name: Update the AppImage from one version to the next
         if: env.NEO98_RELEASE_VERSION != ''
-        run: python3 tools/test_update_package.py build/release-assets/Neo98-x86_64.AppImage
+        run: python3 tools/test_update_package.py build/release-assets/neoME-x86_64.AppImage
       - uses: actions/upload-artifact@v4
         with:
           name: neo98-release-linux
           path: |
-            build/release-assets/Neo98-linux-x64.tar.gz
-            build/release-assets/Neo98-x86_64.AppImage
+            build/release-assets/neoME-linux-x64.tar.gz
+            build/release-assets/neoME-x86_64.AppImage
             build/release-assets/update-*.json
           if-no-files-found: error
           retention-days: 7

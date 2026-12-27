@@ -7,7 +7,7 @@ compares the window's queue with the foreground queue before it opens
 anything: a window of another queue is made the foreground window by the
 routine of SetForegroundWindow, and when that refuses nothing opens. Then the
 menu opens at the point of the click, or with lParam -1 beside the window's
-taskbar button (docs/SYSTEM-MENU.md). Neo98 opened the menu over a window
+taskbar button (docs/SYSTEM-MENU.md). neoME opened the menu over a window
 that stayed in the background, neither foreground nor active.
 
 tools/popup_menu_foreground_fixture.c makes its own window the foreground

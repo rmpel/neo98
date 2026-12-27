@@ -16,10 +16,10 @@ edit, and a dialog inside a dialog without a sheet. Windows 98 SE under QEMU:
 - a dialog that is a control of another (WS_CHILD and DS_CONTROL, every
   page) shares the default of that dialog: a DM_SETDEFID to it sets the
   outer dialog's, and DM_GETDEFID answers the outer dialog's, also for a
-  page that never set one (Neo98's page kept the ID it had set).
+  page that never set one (neoME's page kept the ID it had set).
 
 The sheet here is COMCTL32's own; the sheet a 16-bit program makes
-(COMMCTRL, Neo98's src/x86_property_sheet.cpp) is checked by
+(COMMCTRL, neoME's src/x86_property_sheet.cpp) is checked by
 tools/test_network_identification_host.py.
 
     build/analysis-venv/bin/python tools/test_sheet_default_host.py [--no-build]

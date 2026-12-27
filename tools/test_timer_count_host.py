@@ -5,7 +5,7 @@
 tools/timer_count_fixture.c sets timers on one window until SetTimer fails,
 kills them, does the same without a window, and sets 3000 again. Windows 98
 SE under QEMU gives 2509 each time, and the failing call sets no error of
-its own; Neo98 gave a process 64 and set error 8 (docs/USER-TIMERS.md).
+its own; neoME gave a process 64 and set error 8 (docs/USER-TIMERS.md).
 
     build/analysis-venv/bin/python tools/test_timer_count_host.py [--no-build]
 """

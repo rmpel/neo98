@@ -86,12 +86,12 @@ inline bool FirstRun(int argc, char **argv)
     if (getenv("DISPLAY") && (!getenv("SDL_VIDEODRIVER") || !strcmp(getenv("SDL_VIDEODRIVER"), "x11")))
     { setenv("GDK_BACKEND", "x11", 1); gdk_set_allowed_backends("x11"); }
     if (!LinuxGtk::Init()) { fprintf(stderr, "Setup requires a graphical desktop.\n"); return false; }
-    GtkWidget *window = gtk_dialog_new_with_buttons("Set up Neo98", nullptr, GTK_DIALOG_MODAL,
+    GtkWidget *window = gtk_dialog_new_with_buttons("Set up neoME", nullptr, GTK_DIALOG_MODAL,
         "Cancel", GTK_RESPONSE_CANCEL, "Start", GTK_RESPONSE_OK, nullptr);
     gtk_window_set_default_size(GTK_WINDOW(window), 650, 510);
     GtkWidget *box = gtk_dialog_get_content_area(GTK_DIALOG(window)); gtk_container_set_border_width(GTK_CONTAINER(box), 20);
     GtkWidget *intro = gtk_label_new("Choose your Windows 98 installation folder or import it from a ZIP archive.\n"
-        "Neo98 can install a new machine from a Windows 98 SE ISO, including one inside a ZIP or 7z archive.");
+        "neoME can install a new machine from a Windows 98 SE ISO, including one inside a ZIP or 7z archive.");
     gtk_label_set_line_wrap(GTK_LABEL(intro), TRUE); gtk_box_pack_start(GTK_BOX(box), intro, FALSE, FALSE, 8);
     GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8); gtk_box_pack_start(GTK_BOX(box), row, FALSE, FALSE, 8);
     GtkWidget *folder = gtk_button_new_with_label("Choose an existing folder…"), *image = gtk_button_new_with_label("Choose an ISO, ZIP or 7z file…");

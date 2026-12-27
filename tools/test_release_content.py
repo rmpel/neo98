@@ -3,7 +3,7 @@
 """resource and UI regressions using the Mac release compile flags.
 
 Uses private runners, never launches a window or creates a disk image.
-Build Neo98.app separately; audit_bundle.py checks the finished bundle.
+Build neoME.app separately; audit_bundle.py checks the finished bundle.
 """
 import os
 from pathlib import Path

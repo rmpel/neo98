@@ -23,7 +23,7 @@ ANTIALIASED_QUALITY smooths nothing, also at 16 bits per pixel after a
 restart. The test expects what the drive's version does.
 
 The counts of grey pixels depend on the glyphs alone, the same in Windows and
-Neo98; what is compared is where there are any, and the levels. Neo98 drew
+neoME; what is compared is where there are any, and the levels. neoME drew
 no grey level anywhere before.
 
     build/analysis-venv/bin/python tools/test_font_smoothing_host.py [--no-build]

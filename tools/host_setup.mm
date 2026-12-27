@@ -257,10 +257,10 @@ NSMenuItem *MenuItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 // fields need for Cmd+V.
 void AssistantMenu()
 {
-    NSMenu *bar = [[NSMenu alloc] initWithTitle:@"Neo98"];
-    NSMenuItem *app = [[NSMenuItem alloc] initWithTitle:@"Neo98" action:nil keyEquivalent:@""];
-    app.submenu = [[NSMenu alloc] initWithTitle:@"Neo98"];
-    MenuItem(app.submenu, @"Quit Neo98", @selector(terminate:), @"q");
+    NSMenu *bar = [[NSMenu alloc] initWithTitle:@"neoME"];
+    NSMenuItem *app = [[NSMenuItem alloc] initWithTitle:@"neoME" action:nil keyEquivalent:@""];
+    app.submenu = [[NSMenu alloc] initWithTitle:@"neoME"];
+    MenuItem(app.submenu, @"Quit neoME", @selector(terminate:), @"q");
     [bar addItem:app];
     NSMenuItem *edit = [[NSMenuItem alloc] initWithTitle:Tr(@"Edit") action:nil keyEquivalent:@""];
     edit.submenu = [[NSMenu alloc] initWithTitle:Tr(@"Edit")];
@@ -332,7 +332,7 @@ void AssistantMenu()
                                                    NSWindowStyleMaskMiniaturizable
                                            backing:NSBackingStoreBuffered
                                              defer:NO];
-    window.title = Tr(@"Set up Neo98");
+    window.title = Tr(@"Set up neoME");
     window.delegate = self;
     window.releasedWhenClosed = NO;
     NEO98DropView *view = [[NEO98DropView alloc] initWithFrame:NSMakeRect(0, 0, w, h)];
@@ -374,7 +374,7 @@ void AssistantMenu()
     y -= 62;
     toolsLabel = Label(view, @"", NSMakeRect(24, y - 22, w - 48 - 150, 40), 12);
     recheckButton = Button(view, Tr(@"Check again"), self, @selector(recheck:), NSMakeRect(w - 24 - 140, y - 18, 140, 32));
-    claimBox = [NSButton checkboxWithTitle:Tr(@"Open Windows programs with Neo98")
+    claimBox = [NSButton checkboxWithTitle:Tr(@"Open Windows programs with neoME")
                                     target:nil
                                     action:nil];
     claimBox.frame = NSMakeRect(22, 116, w - 48, 20);
@@ -438,7 +438,7 @@ void AssistantMenu()
     descriptionLabel.stringValue = Tr(form
         ? @"Install from an English, German or Spanish Windows 98 SE full-version ISO, ZIP or 7z. For the Windows of "
           @"an old PC, choose the copy of its drive C: with “Use existing installation…”."
-        : importing ? @"Neo98 copies the installation. The original stays as it is."
+        : importing ? @"neoME copies the installation. The original stays as it is."
                     : @"Windows Setup will restart several times.");
     for (NSView *view in formViews) view.hidden = !form;
     recheckButton.hidden = !form || MissingTools().empty();
@@ -574,7 +574,7 @@ void AssistantMenu()
         NSAlert *alert = [NSAlert new];
         alert.messageText = Tr(@"Import this Windows 98 installation?");
         alert.informativeText =
-            [NSString stringWithFormat:Tr(@"Neo98 copies %@ to %@ and starts Windows from the copy. The original stays as it is."),
+            [NSString stringWithFormat:Tr(@"neoME copies %@ to %@ and starts Windows from the copy. The original stays as it is."),
                                        Text(source), Text(folder)];
         [alert addButtonWithTitle:Tr(@"Import")];
         [alert addButtonWithTitle:Tr(@"Cancel")];

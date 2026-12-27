@@ -31,4 +31,4 @@ body:
     id: more
     attributes:
       label: Logs and pictures
-      description: Neo98's logs are in `~/Library/Logs/Neo98` on the Mac and in `~/.local/state/neo98` on Linux.
+      description: Neo98's logs are in `~/Library/Logs/neoME` on the Mac and in `~/.local/state/neo98` on Linux.

@@ -20,7 +20,7 @@ pixels; that is not compared.
 The client area is the toolbar (28) and the text area, four pixels more
 than the cells in each direction. Not compared: a window made smaller
 (Windows chooses a smaller size that fits, or keeps its size with scroll
-bars; Neo98's window keeps the size it has) and the graphics modes (the
+bars; neoME's window keeps the size it has) and the graphics modes (the
 display of the measuring machine runs them full screen).
 
     build/analysis-venv/bin/python tools/test_dos_auto_font_host.py [--no-build]

@@ -21,7 +21,7 @@ The fixture reads the window of the selected button from the item's
 lParam (TCM_GETITEM into a view of an unnamed mapping, which Explorer's
 process can write). USER decides a button by the look of a window of a
 program for 3.x, and for a top owner without one goes on to its last active
-pop-up. Neo98 gave only a window without an owner or with WS_EX_APPWINDOW a
+pop-up. neoME gave only a window without an owner or with WS_EX_APPWINDOW a
 button and named the top owner when it had one: the bare pop-up's button was
 pressed, and the parked window's.
 

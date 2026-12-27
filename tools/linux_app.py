@@ -121,7 +121,7 @@ APPIMAGE_RUNTIME = {
 }
 
 
-def appimage(appdir, out=ROOT / 'build/Neo98-x86_64.AppImage'):
+def appimage(appdir, out=ROOT / 'build/neoME-x86_64.AppImage'):
     """The AppDir as one file to download and start: the runtime, then the
     folder as a squashfs image. The same input gives the same bytes."""
     import hashlib, urllib.request
@@ -137,7 +137,7 @@ def appimage(appdir, out=ROOT / 'build/Neo98-x86_64.AppImage'):
     runtime = cache.read_bytes()
     if hashlib.sha256(runtime).hexdigest() != APPIMAGE_RUNTIME['sha256']:
         raise RuntimeError('Cached AppImage runtime checksum mismatch')
-    image = ROOT / f'build/.Neo98-{os.getpid()}.squashfs'
+    image = ROOT / f'build/.neoME-{os.getpid()}.squashfs'
     try:
         subprocess.run(['mksquashfs', str(appdir), str(image), '-root-owned', '-noappend', '-no-xattrs',
                         '-comp', 'zstd', '-Xcompression-level', '19', '-b', '1M',
@@ -169,7 +169,7 @@ def package(no_build=False, *, release=False, image=False):
         dependencies = Path(str(binary) + '.dependencies.json')
         problems = check_dependencies(json.loads(dependencies.read_text()))
         if problems: raise RuntimeError('\n'.join(problems))
-    out = ROOT / 'build/Neo98.AppDir'
+    out = ROOT / 'build/neoME.AppDir'
     staging = ROOT / f'build/.NEO98.AppDir-{os.getpid()}'
     if staging.exists(): shutil.rmtree(staging)
     binaries = staging / 'usr/bin'; libraries = staging / 'usr/lib/neo98'
@@ -219,23 +219,23 @@ def package(no_build=False, *, release=False, image=False):
     (staging / 'neo98.svg').write_text(ICON)
     # The icon a file manager shows for the AppImage.
     (staging / '.DirIcon').symlink_to('neo98.svg')
-    (staging / 'neo98.desktop').write_text('[Desktop Entry]\nType=Application\nName=NEO98\n'
+    (staging / 'neo98.desktop').write_text('[Desktop Entry]\nType=Application\nName=neoME\n'
         'Comment=Windows 98 applications on Linux\nExec=AppRun\nIcon=neo98\nTerminal=false\nCategories=Game;Emulator;\n')
-    (staging / 'README.txt').write_text('Neo98 for Linux x86_64\n\n'
+    (staging / 'README.txt').write_text('neoME for Linux x86_64\n\n'
         'Run ./AppRun and select your Windows 98 folder, ZIP archive or ISO.\n'
-        'Started as Neo98-x86_64.AppImage, give the options below to that file instead of ./AppRun.\n'
+        'Started as neoME-x86_64.AppImage, give the options below to that file instead of ./AppRun.\n'
         'Use ./AppRun --setup-linux to reopen setup, or ./AppRun --cli for the terminal host.\n'
         'Without a desktop, run ./AppRun --kms from a text console (Ctrl+Alt+F3): Windows then\n'
         'fills the screen through DRM/KMS, with keyboard and mouse through libinput;\n'
         'Ctrl+Alt+Backspace ends it. It needs Mesa (libgbm, libEGL) and libinput, and your\n'
         'user in the groups video and input.\n'
-        'Use ./AppRun --install-launcher to install a launcher and register Neo98 for Open With.\n'
-        'For double-click launching, select Neo98 as the default application in your file manager.\n'
-        'Neo98-x86_64.AppImage looks for new versions on GitHub and installs them when it next starts;\n'
+        'Use ./AppRun --install-launcher to install a launcher and register neoME for Open With.\n'
+        'For double-click launching, select neoME as the default application in your file manager.\n'
+        'neoME-x86_64.AppImage looks for new versions on GitHub and installs them when it next starts;\n'
         'Help > Install updates automatically turns that off. This folder only tells you about them.\n'
         'This package contains no Windows files.\n'
         'This package is distributed under the GNU GPL version 3 (LICENSES/GPL-3.0.txt),\n'
-        'because it includes shaderc (Apache 2.0). Neo98 itself is licensed under the\n'
+        'because it includes shaderc (Apache 2.0). neoME itself is licensed under the\n'
         'GPL version 2 or later (COPYING). THIRD_PARTY.md lists all components.\n\n'
         'The graphical host needs a desktop with GTK 3 and X11 or XWayland, and a Vulkan driver for 3D.\n'
         'Wayland sessions use XWayland by default.\n'
@@ -256,7 +256,7 @@ def package(no_build=False, *, release=False, image=False):
         if problems: raise RuntimeError('Release bundle check failed: ' + ', '.join(problems))
     if out.exists(): shutil.rmtree(out)
     staging.rename(out)
-    archive = ROOT / 'build/Neo98-linux-x64.tar.gz'
+    archive = ROOT / 'build/neoME-linux-x64.tar.gz'
     with tarfile.open(archive, 'w:gz') as stream: stream.add(out, arcname='NEO98.AppDir')
     print(f'Linux app: {out}\nPackage: {archive}')
     if release or image: appimage(out)
@@ -269,7 +269,7 @@ def main():
     parser.add_argument('--release', action='store_true',
                         help='exclude Media Center regardless of NEO98_WITH_HOST_MEDIA and check the package')
     parser.add_argument('--appimage', action='store_true',
-                        help='also write build/Neo98-x86_64.AppImage (a release always does)')
+                        help='also write build/neoME-x86_64.AppImage (a release always does)')
     args = parser.parse_args()
     package(args.no_build, release=args.release, image=args.appimage)
     return 0

@@ -22,7 +22,7 @@ tools/mouse_trails_fixture.c in two sessions of neo98-kms:
   get    a new session answers 5
   depth16 set 5  the walk again in a mode of 16 bits per pixel, which the
          display converts into the host's frame, as it does a DirectDraw
-         mode of a program's: the same five arrows and one (Neo98 drew no
+         mode of a program's: the same five arrows and one (neoME drew no
          trail in such a mode)
   applet Mouse, Motion: "Show pointer trails" is offered; ticked, the page
          sets the trail of its slider (7) at once, and OK stores it

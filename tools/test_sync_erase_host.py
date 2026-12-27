@@ -8,7 +8,7 @@ moves a window that covered both away. Measured with the same program in
 Windows 98 SE under QEMU: the frame and erase that USER sends at the end of
 SetWindowPos (WM_SYNCPAINT, DoSyncPaint) reach a child only through a parent
 with WS_CLIPCHILDREN; under one without it the child is erased by its own
-BeginPaint, after the parent painted over it, and stays white. Neo98 erased
+BeginPaint, after the parent painted over it, and stays white. neoME erased
 every child at once, and the parent's paint covered it: the Contents tree
 of Windows Help (HTML Help), a child of a tab control without
 WS_CLIPCHILDREN, was grey with white boxes behind its items.

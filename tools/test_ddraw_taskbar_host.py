@@ -10,12 +10,12 @@ left and the window destroyed. DirectDraw shows the window and makes it
 cover the screen, so USER's full-screen state changes and USER tells the
 shell of the activation with the full-screen flag. USER names the window by
 its rule for activations: the owned window of a program for 4.0 has no
-button of its own, so the owner is named. Neo98 named the test window
+button of its own, so the owner is named. neoME named the test window
 itself, Explorer's taskbar added a button for it, and the button stayed
 after the window was destroyed: an empty button next to DxDiag's after its
 DirectDraw test. A second window is hidden while it still covers the screen,
 as DxDiag's goes: the full-screen state ends with the window hidden, and
-USER names none then (Neo98 named the hidden window, with the same button
+USER names none then (neoME named the hidden window, with the same button
 left behind).
 
     build/analysis-venv/bin/python tools/test_ddraw_taskbar_host.py [--no-build]

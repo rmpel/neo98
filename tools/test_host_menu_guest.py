@@ -123,7 +123,7 @@ def main():
                   'Machine > Mount ISO or folder as CD-ROM … [cdrom-insert]',
                   'Machine > Eject CD-ROM [cdrom-eject]', 'Machine > Choose drive D: … [drive-d]',
                   'View > Scale 1x [scale-1] cmd+1', 'View > Scale 2x [scale-2] cmd+2',
-                  'View > Fullscreen [fullscreen] ctrl+cmd+f', 'Neo98 > Quit Neo98 [quit] cmd+q',
+                  'View > Fullscreen [fullscreen] ctrl+cmd+f', 'neoME > Quit neoME [quit] cmd+q',
                   'Network > Internet connected [network-online] (enabled)'):
         check(f'menu has {title}', any(title in line for line in items))
     check('menu shows the folder CD-ROM', any('CD-ROM D: cd-folder' in line for line in items))

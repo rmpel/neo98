@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Texture matrices of Neo98's geometry against Direct3D's own.
+"""Texture matrices of neoME's geometry against Direct3D's own.
 
 tools/d3d_texture_matrix_fixture.c moves a texture by each row of the matrix
 of its stage, with one to four coordinates per vertex. On the HAL device
 Direct3D transforms the vertices, on the one with transform and lighting
-Neo98 does; both show the same texel. A vertex that comes transformed keeps
+neoME does; both show the same texel. A vertex that comes transformed keeps
 its coordinates (Touhou drew its sprites out of the wrong parts of their
 textures). The device with transform and lighting is of DirectX 7, so the
 test runs on the DirectX 9 copy of tools/dx9_tree.py, or on --tree DIR.

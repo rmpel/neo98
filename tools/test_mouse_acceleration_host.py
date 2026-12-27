@@ -128,7 +128,7 @@ def numbers(line):
 
 def same(port, measured):
     """Every number the same. Where the scaled movement leaves the byte,
-    Windows 98 wraps it around, and so does Neo98; the pointer then stays on
+    Windows 98 wraps it around, and so does neoME; the pointer then stays on
     the screen: -116 and -102 from x 100 stop at the left edge, the -100
     Windows wrote twice."""
     return port == measured

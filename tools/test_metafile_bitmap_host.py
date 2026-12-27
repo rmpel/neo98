@@ -17,7 +17,7 @@ in Windows 98 SE under QEMU at 16 bits per pixel:
   - all play back, also stretched; SetDIBitsToDevice draws unscaled at the
     point the mapping gives its origin.
 
-Neo98 recorded StretchBlt alone and stopped the program on BitBlt ("no
+neoME recorded StretchBlt alone and stopped the program on BitBlt ("no
 metafile record"), played none of the three other records, refused a DIB
 of 16 bits, and drew no DIB at all into a DC whose mapping scales
 (StretchDIBits and SetDIBitsToDevice failed). (Paint's own presentation, a

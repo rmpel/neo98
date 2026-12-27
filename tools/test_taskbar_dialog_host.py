@@ -9,7 +9,7 @@ and Disk Defragmenter's Scheduled Settings (DEFRAG.EXE /SAGESET:1) and
 counts the items of the taskbar's tab control before and after each
 (docs/ACTIVATION-QUEUES.md, "The taskbar's pressed button"). Windows 98 SE
 under QEMU gives both a button of their own: neither has an owner, and both
-are windows of a program for 4.0. Neo98 does the same.
+are windows of a program for 4.0. neoME does the same.
 
     build/analysis-venv/bin/python tools/test_taskbar_dialog_host.py [--no-build]
 """

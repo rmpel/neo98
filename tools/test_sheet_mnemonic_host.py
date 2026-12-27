@@ -113,7 +113,7 @@ done=1
 
 def normal(line: str) -> str:
     """The part of a line both systems share. RUNDLL32's focus, read with
-    AttachThreadInput, is left out: Neo98 does not join the input state of
+    AttachThreadInput, is left out: neoME does not join the input state of
     two threads (docs/KNOWN-GAPS.md). The display adapter has another name."""
     if not line.startswith('desk.') or line.startswith('desk.start='):
         return line

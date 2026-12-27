@@ -57,7 +57,7 @@ def main():
         check(f'{label}: every range from DeviceResources is painted', not missing)
         if missing: print('missing:', missing)
     check('the sound, network and display devices are painted', all(any(name in s for s in painted)
-          for name in ['NEO98 Sound Card','NEO98 Ethernet Adapter','NEO98 Display Adapter']))
+          for name in ['neoME Sound Card','neoME Ethernet Adapter','neoME Display Adapter']))
     check('Audio Codecs paints the original codec and its version',
           any('IMA ADPCM' in s for s in painted) and '4.3.0.1998' in painted)
     check('Video Codecs paints Cinepak and its version', any('Cinepak' in s for s in painted) and '1.10.0.6' in painted)

@@ -309,7 +309,7 @@ inline bool Save(const Settings &settings)
     FILE *file = fopen(temporary.c_str(), "w");
     if (!file)
         return false;
-    fprintf(file, "# Neo98 settings\n");
+    fprintf(file, "# neoME settings\n");
     fprintf(file, "machine = %s\n", settings.machine.c_str());
     fprintf(file, "scale = %d\n", settings.scale);
     if (!settings.desktop.empty()) fprintf(file, "desktop = %s\n", settings.desktop.c_str());

@@ -10,7 +10,7 @@ A sets the focus in its window again and reads its messages. Windows 98 SE
 under QEMU: during the send A's window hears nothing and stays the active
 window of A's queue, SetFocus does not activate it again (no
 WM_ACTIVATEAPP), and only A's next message read deactivates it
-(WM_NCACTIVATE, WM_ACTIVATEAPP); B stays in front. Neo98 deactivated A's
+(WM_NCACTIVATE, WM_ACTIVATEAPP); B stays in front. neoME deactivated A's
 window from B's thread during the send, and A's SetFocus activated it again
 (docs/ACTIVATION-QUEUES.md, "A program started from the Run box").
 

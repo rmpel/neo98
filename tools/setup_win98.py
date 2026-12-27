@@ -202,7 +202,7 @@ def prepare_disk(path):
     mbr[510:512] = b"\x55\xaa"
     with path.open("r+b") as disk:
         disk.write(mbr)
-    run("mformat", "-i", f"{path}@@{PARTITION_OFFSET}", "-F", "-v", "NEO98", "::")
+    run("mformat", "-i", f"{path}@@{PARTITION_OFFSET}", "-F", "-v", "NEOME", "::")
 
 
 # What depends on the language of the CD: the name of Setup, the locale and keyboard of the
@@ -282,12 +282,12 @@ Locale={LANGUAGES[language]["locale"]}
 SelectedKeyboard={LANGUAGES[language]["keyboard"]}
 
 [NameAndOrg]
-Name="NEO98"
+Name="neoME"
 Org=""
 Display=0
 
 [Network]
-ComputerName="NEO98"
+ComputerName="NEOME"
 Workgroup="WORKGROUP"
 Display=0
 

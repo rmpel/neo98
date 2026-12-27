@@ -6,7 +6,7 @@ tools/file_search_fixture.c makes a folder of eight names and searches it
 with 90 patterns; the expected lists are what the same program found on
 Windows 98 SE (docs/FILE-SEARCH.md). Among them "NAME.*" for a name
 without an extension, which SHELL32's Recycle Bin uses ("D*.*" for the
-folder DC0): Neo98 did not find it, and the Recycle Bin marked a deleted
+folder DC0): neoME did not find it, and the Recycle Bin marked a deleted
 folder as purged the first time its window opened.
 
     python3 tools/test_file_search_host.py [--cpu ENGINE]

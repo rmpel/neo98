@@ -8,7 +8,7 @@ program in Windows 98 SE and 95 OSR2 under QEMU (both answer alike):
 - Owned windows: SetWindowPos(A, HWND_TOP) of a window whose two hidden
   pop-ups stand right above it brings A in front of the window B made last.
   USER checks the request before its owner pass, which then moves A's
-  group, each window behind the one before it. Neo98 checked every window of
+  group, each window behind the one before it. neoME checked every window of
   the group against the order before the move: the pop-ups and A followed
   each other already, so only the first pop-up moved and A stayed behind B.
 - Explorer: a click on the caption, on the empty part of the file list, on an
@@ -17,7 +17,7 @@ program in Windows 98 SE and 95 OSR2 under QEMU (both answer alike):
   WM_MOUSEACTIVATE with MA_NOACTIVATE for the list, which takes the
   foreground through SetFocus; USER's foreground switch activates the
   window of the caller's queue then without SetFocus's flag 8 and so brings
-  it to the front. Neo98 passed the flag on, which keeps the window in its
+  it to the front. neoME passed the flag on, which keeps the window in its
   place, and its tooltips (owned, hidden, right above it) hit the first
   fault: the window was active but stayed behind.
 

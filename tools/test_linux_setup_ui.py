@@ -79,7 +79,7 @@ def main():
     if args.runner is None:
         import linux_app
         linux_app.package()
-        args.runner = ROOT / 'build/Neo98.AppDir/AppRun'
+        args.runner = ROOT / 'build/neoME.AppDir/AppRun'
     reports = {}
 
     with tempfile.TemporaryDirectory(dir=out) as temporary:
@@ -99,13 +99,13 @@ def main():
                     assert process.poll() is None, (out / 'session.log').read_text()[-3000:]
                     return next((w for w in x.windows(process.pid) if w['title'] == title), None)
 
-                setup = wait(lambda: window('Set up Neo98'))
+                setup = wait(lambda: window('Set up neoME'))
                 time.sleep(.4)
-                setup = window('Set up Neo98')
+                setup = window('Set up neoME')
                 x.capture(setup['id'], out / 'setup.png')
 
                 def choose(image=False):
-                    current = window('Set up Neo98')
+                    current = window('Set up neoME')
                     x.click(current['x'] + (490 if image else 180), current['y'] + 115)
                     title = 'Choose an ISO, ZIP or 7z file' if image else 'Choose a Windows 98 folder'
                     dialog = wait(lambda: window(title))
@@ -132,7 +132,7 @@ def main():
                 chooser_button(dialog)
                 wait(lambda: not window(title))
                 time.sleep(.2)
-                assert window('Set up Neo98')
+                assert window('Set up neoME')
                 assert not (config / 'machine-path').exists()
                 reports['folder_cancel_button'] = True
 
@@ -141,14 +141,14 @@ def main():
                 x.chord('Escape')
                 wait(lambda: not window(title))
                 time.sleep(.2)
-                assert window('Set up Neo98')
+                assert window('Set up neoME')
                 reports['folder_escape'] = True
 
                 title, dialog = choose(image=True)
                 chooser_button(dialog)
                 wait(lambda: not window(title))
                 time.sleep(.2)
-                assert window('Set up Neo98')
+                assert window('Set up neoME')
                 reports['image_cancel_button'] = True
 
                 title, dialog = choose()

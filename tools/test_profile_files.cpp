@@ -16,7 +16,7 @@ int main(){Files::Store disk;Files::Session caller(disk);ProfileFiles::Service s
  {const char ini[]="[boot]\r\ndisplay.drv=pnpdrvr.drv\r\n[boot.description]\r\nmouse.drv=Standard mouse\r\ndisplay.drv=Cirrus Logic\r\nkeyboard.typ=Standard\r\n";
   assert(!disk.Seed("C:\\WINDOWS\\SYSTEM.INI",ini,sizeof ini-1));service.Invalidate();auto*system=service.Acquire("SYSTEM.INI",false,7000,caller);assert(system);
   unsigned char description[]="boot.description",boot[]="boot",display[]="display.drv",keyboard[]="keyboard.typ",none[]="";
-  assert(String(system->text,system->size,description,display,none,out,sizeof out)==21&&!strcmp((char*)out,"NEO98 Display Adapter"));
+  assert(String(system->text,system->size,description,display,none,out,sizeof out)==21&&!strcmp((char*)out,"neoME Display Adapter"));
   assert(String(system->text,system->size,description,keyboard,none,out,sizeof out)==8&&!strcmp((char*)out,"Standard"));
   assert(String(system->text,system->size,boot,display,none,out,sizeof out)==11&&!strcmp((char*)out,"pnpdrvr.drv"));}
  // The OEM information is a real INI file, read by the original SYSDM.CPL.

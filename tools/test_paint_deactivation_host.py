@@ -9,7 +9,7 @@ its messages. While the field paints it asks A's window for its colours
 (WM_CTLCOLOREDIT); there B, a second process, posts WM_APP to A's window and
 shows its own window, which takes the foreground. Windows 98 SE and 95 OSR2
 under QEMU: A's next message read hands out the posted WM_APP first and only
-then deactivates A's window (WM_NCACTIVATE, WM_ACTIVATE): order PNA. Neo98
+then deactivates A's window (WM_NCACTIVATE, WM_ACTIVATE): order PNA. neoME
 paints its controls inside the message read (ServeControlPaints) and looks
 for a posted message again afterwards, which gives Windows' order; a read
 that starts with both waiting takes the deactivation first
