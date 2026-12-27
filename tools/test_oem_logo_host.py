@@ -4,7 +4,7 @@
 
 The host writes C:\\WINDOWS\\SYSTEM\\OEMLOGO.BMP beside OEMINFO.INI at the start
 (src/neo98_oem_logo.h, ProfileFiles SyncOemLogo). SYSDM.CPL clips the picture to
-180 by 114 pixels; the teal square of the icon must stand whole in it, 110
+180 by 114 pixels; the coloured square of the icon must stand whole in it, 110
 pixels high. Over a clone of setup's C:, without a window.
 
     build/analysis-venv/bin/python tools/test_oem_logo_host.py [--no-build]
@@ -30,7 +30,7 @@ from test_support import window_frame  # noqa: E402
 AREA = (100, 310, 290, 455)
 
 
-def teal(run, dx=0, dy=0):
+def coloured(run, dx=0, dy=0):
     data = (run / 'sys.ppm').read_bytes()
     parts = data.split(b'\n', 3)
     width = int(parts[1].split()[0])
@@ -39,7 +39,7 @@ def teal(run, dx=0, dy=0):
     for y in range(top, bottom):
         for x in range(left, right):
             r, g, b = parts[3][(y * width + x) * 3:(y * width + x) * 3 + 3]
-            if r < 20 and 90 < g < 160 and 90 < b < 160:
+            if max(r, g, b) - min(r, g, b) > 45:
                 xs.append(x)
                 ys.append(y)
     return (max(xs) - min(xs) + 1, max(ys) - min(ys) + 1) if xs else (0, 0)
@@ -57,15 +57,15 @@ def main():
                            'RUNDLL32.EXE SHELL32.DLL,Control_RunDLL SYSDM.CPL', steps.steps,
                            int(steps.time) + 15, pristine, journal)
     sheet = window_frame(text, 'System Properties', '#32770') or (64, 55)
-    width, height = teal(run, sheet[0] - 64, sheet[1] - 55) if (run / 'sys.ppm').is_file() else (0, 0)
+    width, height = coloured(run, sheet[0] - 64, sheet[1] - 55) if (run / 'sys.ppm').is_file() else (0, 0)
     checks = {
         'the host writes OEMLOGO.BMP': 'NEO98 HOST OEMLOGO.BMP shows the NEO98 icon' in text,
-        'System Properties shows the whole teal square, 110 pixels': 105 <= width <= 115 and 105 <= height <= 115,
+        'System Properties shows the whole coloured square, 110 pixels': 105 <= width <= 115 and 105 <= height <= 115,
         'no crash or call the host does not carry': code == 0 and not failures(text) and 'CRASHREPORT' not in text,
     }
     for name, ok in checks.items():
         print(('ok  ' if ok else 'FAIL'), name)
-    print(f'{sum(checks.values())}/{len(checks)} checks pass; teal {width}x{height}; pictures in {run}')
+    print(f'{sum(checks.values())}/{len(checks)} checks pass; square {width}x{height}; pictures in {run}')
     return 0 if all(checks.values()) else 1
 
 

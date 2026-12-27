@@ -63,9 +63,11 @@ SYSTEM_PREFIXES = ('/usr/lib/', '/System/')
 
 
 # --- The icon -------------------------------------------------------------
-# A Win98-grey window with a blue title bar on the teal desktop, "98" in block
-# digits in its client area. Drawn here with rectangles; no artwork of anyone
-# else. Rendered once at 2048 pixels, the sizes of the iconset come from sips.
+# A window in the colours of Windows Me with "Me" in block letters, on a glow of
+# four colours like its welcome screen. Drawn here with rectangles; no artwork
+# of anyone else. Rendered once at 2048 pixels, most sizes of the iconset come
+# from sips. A window does not fit in 16 or 32 pixels: those are drawn on their
+# own pixels, with only the letters on a white middle.
 
 class Canvas:
     def __init__(self, size):
@@ -97,6 +99,17 @@ class Canvas:
                 inset = radius - (radius * radius - d * d) ** 0.5
             self.span(y, x0 + inset, x1 - inset, colour)
 
+    def glow(self, step, white):
+        """Colours what is there with the glow, in blocks of `step` pixels."""
+        unit = self.size / 1024
+        for y in range(0, self.size, step):
+            for x in range(0, self.size, step):
+                colour = bytes(glow_colour((x + step / 2) / unit, (y + step / 2) / unit, white))
+                for row in self.rows[y:y + step]:
+                    for at in range(x * 4, (x + step) * 4, 4):
+                        if row[at + 3]:
+                            row[at:at + 3] = colour
+
     def gradient_x(self, x0, y0, x1, y1, left, right):
         row = bytearray()
         for x in range(int(x0), int(x1)):
@@ -104,6 +117,18 @@ class Canvas:
             row += bytes(int(a + (b - a) * t) for a, b in zip(left, right)) + b'\xff'
         for y in range(int(y0), int(y1)):
             self.rows[y][int(x0) * 4:int(x1) * 4] = row
+
+    def reduced(self, size):
+        """The same picture at `size` pixels, each the mean of a whole block."""
+        out, n = Canvas(size), self.size // size
+        for y in range(size):
+            for x in range(size):
+                block = [row[at:at + 4] for row in self.rows[y * n:(y + 1) * n] for at in range(x * n * 4, (x + 1) * n * 4, 4)]
+                alpha = sum(p[3] for p in block)
+                if alpha:
+                    out.rows[y][x * 4:x * 4 + 4] = bytes([*(round(sum(p[i] * p[3] for p in block) / alpha) for i in range(3)),
+                                                          round(alpha / len(block))])
+        return out
 
     def png(self, path):
         raw = b''.join(b'\0' + bytes(row) for row in self.rows)
@@ -116,27 +141,55 @@ class Canvas:
                                + chunk(b'IDAT', zlib.compress(raw, 6)) + chunk(b'IEND', b''))
 
 
-# Seven-segment-like block digits on a 5x7 grid.
-DIGITS = {'9': ('#####', '#...#', '#...#', '#####', '....#', '....#', '#####'),
-          '8': ('#####', '#...#', '#...#', '#####', '#...#', '#...#', '#####')}
+# Block letters on a 5x7 grid; the narrow "e" is for the smallest sizes.
+LETTERS = {'M': ('#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'),
+           'e': ('.....', '.....', '#####', '#...#', '#####', '#....', '#####')}
+NARROW_E = ('....', '....', '####', '#..#', '####', '#...', '####')
+# The dark blue of Windows Me's title bars. The green of the "Me" in Microsoft's
+# logo is #66CC33, (0x66, 0xCC, 0x33, 255): closer to the original, but too pale
+# to read at small sizes. src/neo98_oem_logo.h draws the same icon for System
+# Properties and tools/linux_app.py has it as SVG: change all three.
+LETTER_COLOUR = (0x0A, 0x24, 0x6A, 255)
+YELLOW, GREEN, BLUE, RED = (245, 190, 40), (70, 165, 55), (35, 100, 205), (215, 60, 45)
 
 
-def draw_icon(path, size=2048):
-    c = Canvas(size)
-    u = size / 1024
-    # The macOS icon shape: 824 of 1024 with a radius of 185.
-    c.rounded(100 * u, 100 * u, 924 * u, 924 * u, 185 * u, (0, 150, 150), (0, 100, 104))
-    grey, white, dark, black = (192, 192, 192, 255), (255, 255, 255, 255), (128, 128, 128, 255), (0, 0, 0, 255)
-    x0, y0, x1, y1 = 212 * u, 262 * u, 812 * u, 762 * u
-    b = 10 * u
-    # The 3D frame of a Win98 window: light top and left, dark bottom and right.
+def glow_colour(x, y, white):
+    """The background at x, y of 1024: a colour in each corner, lighter to the
+    middle; `white` widens the middle for letters that stand on it."""
+    def mix(a, b, t):
+        return [p + (q - p) * t for p, q in zip(a, b)]
+
+    def limit(v):
+        return min(1, max(0, v))
+    across, down = limit((x - 250) / 524), limit((y - 250) / 524)
+    across, down = across * across * (3 - 2 * across), down * down * (3 - 2 * down)
+    corners = mix(mix(YELLOW, GREEN, across), mix(BLUE, RED, across), down)
+    far = ((x - 512) ** 2 + (y - 512) ** 2) ** 0.5
+    strength = limit(far / 470) ** 1.25 * (limit((far - 250) / 260) if white else 1)
+    return [int(v) for v in mix((255, 255, 255), corners, strength)]
+
+
+def draw_letters(c, left, top, cell, e):
+    for x, letter in ((0, LETTERS['M']), (6, e)):
+        for row, line in enumerate(letter):
+            for column, mark in enumerate(line):
+                if mark == '#':
+                    gx, gy = round(left + (x + column) * cell), round(top + row * cell)
+                    c.rect(gx, gy, round(left + (x + column + 1) * cell), round(top + (row + 1) * cell), LETTER_COLOUR)
+
+
+def draw_window(c, u):
+    """The window; returns its client area."""
+    grey, white, dark, black = (212, 208, 200, 255), (255, 255, 255, 255), (128, 128, 128, 255), (0, 0, 0, 255)
+    x0, y0, x1, y1, b = 212 * u, 262 * u, 812 * u, 762 * u, 10 * u
+    # The 3D frame: light top and left, dark bottom and right.
     c.rect(x0, y0, x1, y1, black)
     c.rect(x0, y0, x1 - b, y1 - b, white)
     c.rect(x0 + b, y0 + b, x1 - b, y1 - b, dark)
     c.rect(x0 + b, y0 + b, x1 - 2 * b, y1 - 2 * b, grey)
-    # Title bar with the Win98 gradient and three buttons.
+    # Title bar with the gradient of Windows Me and three buttons.
     tx0, ty0, tx1, ty1 = x0 + 3 * b, y0 + 3 * b, x1 - 4 * b, y0 + 3 * b + 72 * u
-    c.gradient_x(tx0, ty0, tx1, ty1, (0, 0, 128), (16, 132, 208))
+    c.gradient_x(tx0, ty0, tx1, ty1, (10, 36, 106), (166, 202, 240))
     side = 52 * u
     for index in range(3):
         bx1 = tx1 - 10 * u - index * (side + 8 * u)
@@ -146,21 +199,27 @@ def draw_icon(path, size=2048):
         c.rect(bx0 + 5 * u, by0 + 5 * u, bx1 - 5 * u, by0 + side - 5 * u, grey)
     # Client area, sunken, white.
     cx0, cy0, cx1, cy1 = tx0, ty1 + 2 * b, tx1, y1 - 4 * b
-    c.rect(cx0, cy0, cx1, cy1, white)
-    c.rect(cx0, cy0, cx1 - b / 2, cy1 - b / 2, dark)
-    c.rect(cx0 + b / 2, cy0 + b / 2, cx1 - b / 2, cy1 - b / 2, white)
-    # "98".
-    cell = 40 * u
-    width = (5 + 1 + 5) * cell
-    left = (cx0 + cx1 - width) / 2
-    top = (cy0 + cy1 - 7 * cell) / 2
-    for position, digit in enumerate('98'):
-        for row, line in enumerate(DIGITS[digit]):
-            for column, mark in enumerate(line):
-                if mark == '#':
-                    gx = left + (position * 6 + column) * cell
-                    gy = top + row * cell
-                    c.rect(gx, gy, gx + cell + 1, gy + cell + 1, (0, 0, 128, 255))
+    c.rect(cx0, cy0, cx1, cy1, dark)
+    c.rect(cx0 + b / 2, cy0 + b / 2, cx1, cy1, white)
+    return cx0, cy0, cx1, cy1
+
+
+def draw_icon(path, size=2048):
+    """The icon with its window, or for 16 and 32 pixels only the letters."""
+    small = size <= 32
+    c = Canvas(size * 16 if small else size)
+    u = c.size / 1024
+    # The macOS icon shape: 824 of 1024 with a radius of 185.
+    c.rounded(100 * u, 100 * u, 924 * u, 924 * u, 185 * u, (0, 0, 0), (0, 0, 0))
+    c.glow(4, white=small)
+    if small:
+        c = c.reduced(size)
+        cell = size // 16
+        draw_letters(c, 3 * cell, (size - 7 * cell + 1) // 2, cell, NARROW_E)
+    else:
+        x0, y0, x1, y1 = draw_window(c, u)
+        cell = 40 * u
+        draw_letters(c, (x0 + x1 - 11 * cell) / 2, (y0 + y1 - 7 * cell) / 2, cell, LETTERS['e'])
     c.png(path)
 
 
@@ -176,6 +235,9 @@ def build_icon(target, work=None):
         for factor in (1, 2):
             pixels = points * factor
             name = f'icon_{points}x{points}' + ('@2x' if factor == 2 else '') + '.png'
+            if pixels <= 32:
+                draw_icon(iconset / name, pixels)
+                continue
             subprocess.run(['/usr/bin/sips', '-z', str(pixels), str(pixels), str(master), '--out', str(iconset / name)],
                            check=True, capture_output=True)
     subprocess.run(['/usr/bin/iconutil', '-c', 'icns', str(iconset), '-o', str(target)], check=True)

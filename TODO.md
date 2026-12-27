@@ -35,11 +35,9 @@ are not in this branch.
   - The documents in `docs/` still describe Neo98
 - [x] Decided: neoME is a separate program
 - [ ] Give it its own repository
-- [ ] New icon: the background goes from Windows 98's teal to the distinctive blue of the Windows ME desktop, and the "98" in the little window becomes "ME"
-  - The blue is `#3A6EA5`, the desktop colour in ME's own `USER.EXE`
-  - The dark blue title bar and letters must stay readable on the blue background
-  - The app icon is drawn by code: `build_icon` in `tools/mac_app.py`. Update `docs/images/icon.png` to match, and check the Linux icon
-  - The same picture is drawn again for System Properties (`src/neo98_oem_logo.h`)
+- [x] New icon: a window with a dark blue "Me" on a glow of four colours, like ME's welcome screen. At 16 and 32 pixels only the letters, a window does not fit there
+  - Drawn in three places: `draw_icon` in `tools/mac_app.py`, System Properties (`src/neo98_oem_logo.h`) and Linux (`ICON` in `tools/linux_app.py`)
+  - ME's own logo green is `#66CC33`; it was too pale to read at small sizes
 - [ ] New screenshots
 - [~] Own bundle identifier, so both apps can be installed side by side (`tools/mac_app.py`, `tools/host_dock.mm`, `tools/host_game_machine.h`, `tools/host_game_menu.mm`). The probe uses `local.neome`; choose a real one
 - [~] Own data, settings and log folders: `~/neoME`, `~/Library/Application Support/neoME`, `~/Library/Logs/neoME` (`tools/host_settings.h`, `tools/setup_win98.py`), and no moving of folders of Neo98 or its older name

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/icon.png" width="128" alt="neoME icon"></p>
+
 <h1 align="center">neoME</h1>
 
 <p align="center">Windows Millennium Edition programs on your Apple Silicon Mac, without a virtual PC.</p>

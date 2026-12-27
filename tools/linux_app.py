@@ -57,12 +57,39 @@ if [ "${1-}" = --cli ]; then
 fi
 exec "$neo98_bundle/usr/bin/neo98-host" "$@"
 '''
+# The icon of draw_icon in tools/mac_app.py; #66cc33 is the green of Microsoft's logo.
 ICON = '''<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-<rect x="12" y="12" width="232" height="232" rx="32" fill="#008888"/>
-<path d="M48 64h160v128H48z" fill="#c0c0c0" stroke="#222" stroke-width="5"/>
-<path d="M56 72h144v26H56z" fill="#000080"/>
-<path d="M185 77h10v16h-10z" fill="#c0c0c0"/>
-<text x="128" y="168" text-anchor="middle" font-family="sans-serif" font-size="66" font-weight="bold" fill="#222">98</text>
+<defs>
+<radialGradient id="y" gradientUnits="userSpaceOnUse" cx="12" cy="12" r="150"><stop offset="0" stop-color="#f5be28"/><stop offset="0.25" stop-color="#f5be28" stop-opacity="0.85"/><stop offset="1" stop-color="#f5be28" stop-opacity="0"/></radialGradient>
+<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="244" cy="12" r="150"><stop offset="0" stop-color="#46a537"/><stop offset="0.25" stop-color="#46a537" stop-opacity="0.85"/><stop offset="1" stop-color="#46a537" stop-opacity="0"/></radialGradient>
+<radialGradient id="b" gradientUnits="userSpaceOnUse" cx="12" cy="244" r="150"><stop offset="0" stop-color="#2364cd"/><stop offset="0.25" stop-color="#2364cd" stop-opacity="0.85"/><stop offset="1" stop-color="#2364cd" stop-opacity="0"/></radialGradient>
+<radialGradient id="r" gradientUnits="userSpaceOnUse" cx="244" cy="244" r="150"><stop offset="0" stop-color="#d73c2d"/><stop offset="0.25" stop-color="#d73c2d" stop-opacity="0.85"/><stop offset="1" stop-color="#d73c2d" stop-opacity="0"/></radialGradient>
+<radialGradient id="w" gradientUnits="userSpaceOnUse" cx="128" cy="128" r="105"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="t"><stop offset="0" stop-color="#0a246a"/><stop offset="1" stop-color="#a6caf0"/></linearGradient>
+</defs>
+<rect x="12" y="12" width="232" height="232" rx="52" fill="#fff"/>
+<rect x="12" y="12" width="232" height="232" rx="52" fill="url(#y)"/>
+<rect x="12" y="12" width="232" height="232" rx="52" fill="url(#g)"/>
+<rect x="12" y="12" width="232" height="232" rx="52" fill="url(#b)"/>
+<rect x="12" y="12" width="232" height="232" rx="52" fill="url(#r)"/>
+<rect x="12" y="12" width="232" height="232" rx="52" fill="url(#w)"/>
+<rect x="43.5" y="57.6" width="168.9" height="140.8" fill="#000"/>
+<rect x="43.5" y="57.6" width="166.1" height="138.0" fill="#fff"/>
+<rect x="46.3" y="60.4" width="163.3" height="135.1" fill="#808080"/>
+<rect x="46.3" y="60.4" width="160.5" height="132.3" fill="#d4d0c8"/>
+<rect x="52.0" y="66.1" width="149.2" height="20.3" fill="url(#t)"/>
+<rect x="183.7" y="68.9" width="14.6" height="14.6" fill="#000"/>
+<rect x="183.7" y="68.9" width="13.2" height="13.2" fill="#fff"/>
+<rect x="185.2" y="70.3" width="11.8" height="11.8" fill="#d4d0c8"/>
+<rect x="166.9" y="68.9" width="14.6" height="14.6" fill="#000"/>
+<rect x="166.9" y="68.9" width="13.2" height="13.2" fill="#fff"/>
+<rect x="168.3" y="70.3" width="11.8" height="11.8" fill="#d4d0c8"/>
+<rect x="150.0" y="68.9" width="14.6" height="14.6" fill="#000"/>
+<rect x="150.0" y="68.9" width="13.2" height="13.2" fill="#fff"/>
+<rect x="151.4" y="70.3" width="11.8" height="11.8" fill="#d4d0c8"/>
+<rect x="52.0" y="92.0" width="149.2" height="95.2" fill="#808080"/>
+<rect x="53.4" y="93.4" width="147.8" height="93.8" fill="#fff"/>
+<path d="M64.7 100.1h11.3v11.3h-11.3zM109.7 100.1h11.3v11.3h-11.3zM64.7 111.4h11.3v11.3h-11.3zM75.9 111.4h11.3v11.3h-11.3zM98.4 111.4h11.3v11.3h-11.3zM109.7 111.4h11.3v11.3h-11.3zM64.7 122.7h11.3v11.3h-11.3zM87.2 122.7h11.3v11.3h-11.3zM109.7 122.7h11.3v11.3h-11.3zM64.7 133.9h11.3v11.3h-11.3zM87.2 133.9h11.3v11.3h-11.3zM109.7 133.9h11.3v11.3h-11.3zM64.7 145.2h11.3v11.3h-11.3zM109.7 145.2h11.3v11.3h-11.3zM64.7 156.4h11.3v11.3h-11.3zM109.7 156.4h11.3v11.3h-11.3zM64.7 167.7h11.3v11.3h-11.3zM109.7 167.7h11.3v11.3h-11.3zM132.2 122.7h11.3v11.3h-11.3zM143.5 122.7h11.3v11.3h-11.3zM154.7 122.7h11.3v11.3h-11.3zM166.0 122.7h11.3v11.3h-11.3zM177.3 122.7h11.3v11.3h-11.3zM132.2 133.9h11.3v11.3h-11.3zM177.3 133.9h11.3v11.3h-11.3zM132.2 145.2h11.3v11.3h-11.3zM143.5 145.2h11.3v11.3h-11.3zM154.7 145.2h11.3v11.3h-11.3zM166.0 145.2h11.3v11.3h-11.3zM177.3 145.2h11.3v11.3h-11.3zM132.2 156.4h11.3v11.3h-11.3zM132.2 167.7h11.3v11.3h-11.3zM143.5 167.7h11.3v11.3h-11.3zM154.7 167.7h11.3v11.3h-11.3zM166.0 167.7h11.3v11.3h-11.3zM177.3 167.7h11.3v11.3h-11.3z" fill="#0a246a"/>
 </svg>
 '''
 
