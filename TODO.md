@@ -101,6 +101,7 @@ Found missing during the first boot, none of them stopped it:
 - [ ] ME's texts for the setup pages that are recognized on the screen
 - [ ] Notice a hang during setup and say so, instead of waiting for the two hour limit
 - [ ] Autostart cleanup for ME (`tools/win98_folder.py`)
+- [ ] Without a settings file the app shows the setup assistant, even when `~/neoME/C` is there. For now `settings.ini` has to name the folder (`machine = ...`)
 - [ ] Setup assistant texts and the "Use existing installation" route for ME
 
 ## 6. First boot in Neo98
