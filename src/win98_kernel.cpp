@@ -26,6 +26,6 @@ unsigned Version(unsigned flags)
 {
     if (flags & 0x200000)
         return 0xa03;
-    return flags & 0x80000000 ? 0xc0000004 : 0xc0000a04;
+    return flags & 0x80000000 ? 0xc0000004 : 0xc0005a04;
 }
 } // namespace Win98

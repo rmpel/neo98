@@ -42,7 +42,7 @@ inline bool ReadGuestFile(Files::Session &session, const char *path, std::vector
 // started from; false when the hives are missing or do not decode.
 inline bool Start(FILE *output = stdout)
 {
-    std::vector<unsigned char> system, user, netamd, netcli;
+    std::vector<unsigned char> system, user, netamd, netcli, classes;
     Registry::Hives hives;
     {
         Files::Session session(Files::System());
@@ -54,6 +54,11 @@ inline bool Start(FILE *output = stdout)
             hives.system_size = unsigned(system.size());
             hives.user = user.data();
             hives.user_size = unsigned(user.size());
+            if (ReadGuestFile(session, "C:\\WINDOWS\\CLASSES.DAT", classes))
+            {
+                hives.classes = classes.data();
+                hives.classes_size = unsigned(classes.size());
+            }
             if (ReadGuestFile(session, "C:\\WINDOWS\\INF\\NETAMD.INF", netamd) &&
                 ReadGuestFile(session, "C:\\WINDOWS\\INF\\NETCLI.INF", netcli))
             {

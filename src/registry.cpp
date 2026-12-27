@@ -215,6 +215,8 @@ U Store::ImportHives(const Hives &hives)
     input.system_size = hives.system_size;
     input.user = hives.user;
     input.user_size = hives.user_size;
+    input.classes = hives.classes;
+    input.classes_size = hives.classes_size;
     input.netamd = hives.netamd;
     input.netamd_size = hives.netamd_size;
     input.netcli = hives.netcli;

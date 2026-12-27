@@ -1073,7 +1073,7 @@ BREW_LINE = "brew install qemu mtools cabextract tesseract"
 def preserve_failure_logs(work):
     """Keep diagnostic logs outside the installation before removing its disk."""
     if sys.platform == 'darwin':
-        root = Path.home() / 'Library/Logs/Neo98'
+        root = Path.home() / 'Library/Logs/neoME'
     else:
         root = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'neo98/logs'
     logs = [work / name for name in ('qemu.log', 'serial.log') if (work / name).is_file()]

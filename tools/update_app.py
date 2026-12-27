@@ -61,7 +61,7 @@ import urllib.request
 REPOSITORY = 'https://github.com/horvath456/neo98'
 FEED = REPOSITORY + '/releases/latest/download'
 FORMAT = 1
-IDENTIFIER = 'at.andreas-horvath.neo98'
+IDENTIFIER = 'local.neome'
 PACKAGES = {'macos-arm64': 'Neo98.dmg', 'linux-x64': 'Neo98-x86_64.AppImage'}
 INTERVAL = 20 * 3600
 # How long an install waits for a look that a Neo98 left behind when it ended.

@@ -33,8 +33,8 @@ template <class Environment> unsigned VersionEx(Environment &e, unsigned output)
     if (size != 148 && size != 156)
         return 0;
     e.Write(output + 4, 4);
-    e.Write(output + 8, 10);
-    e.Write(output + 12, 0x040a08ae);
+    e.Write(output + 8, 90);
+    e.Write(output + 12, 0x045a0bb8);
     e.Write(output + 16, 1);
     unsigned service_pack = 0;
     const unsigned key = e.Open();

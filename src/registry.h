@@ -57,6 +57,9 @@ struct Hives
 {
     const unsigned char *system = nullptr, *user = nullptr, *netamd = nullptr, *netcli = nullptr;
     U system_size = 0, user_size = 0, netamd_size = 0, netcli_size = 0;
+    // CLASSES.DAT of Windows Me: HKLM\Software\CLASSES. Null on Windows 95 and 98.
+    const unsigned char *classes = nullptr;
+    U classes_size = 0;
 };
 void StartFrom(const Hives *);
 struct Start

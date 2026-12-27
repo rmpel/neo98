@@ -13,7 +13,7 @@ namespace
 {
 // The layout of the machine. GDI32.DLL keeps its own, so every
 // address in the comments of this port is the address that runs here.
-constexpr U ImageBase = 0xbff20000;
+U ImageBase = 0xbff20000; // Windows Me: bff10000h
 // Thread block and GDT fill one 16 KiB page of the host: under FEXCore a
 // host page with an unmapped guest page in it is closed, and every access to
 // fs:[0] would go through the fault handler.
@@ -659,7 +659,9 @@ bool LoadImage()
     }
     bool ok = size > 0x400;
     const U pe = ok ? Long(file + 0x3c) : 0;
-    ok = ok && pe + 0xf8 < size && !memcmp(file + pe, "PE\0\0", 4) && Long(file + pe + 0x34) == ImageBase;
+    ok = ok && pe + 0xf8 < size && !memcmp(file + pe, "PE\0\0", 4);
+    if (ok) ImageBase = Long(file + pe + 0x34);
+    ok = ok && (ImageBase == 0xbff20000 || ImageBase == 0xbff10000);
     const U sections = ok ? Word(file + pe + 6) : 0, optional = ok ? Word(file + pe + 0x14) : 0;
     const U image_size = ok ? (Long(file + pe + 0x50) + 0xfff) & ~0xfffu : 0;
     ok = ok && image_size && Map(ImageBase, image_size) && Put(ImageBase, file, Long(file + pe + 0x54));

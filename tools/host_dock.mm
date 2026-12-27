@@ -74,7 +74,7 @@ std::string BundleIdentifier(const std::string &name)
     unsigned long long hash = 1469598103934665603ull;
     for (unsigned char c : name) { hash ^= (unsigned char)tolower(c); hash *= 1099511628211ull; }
     char text[80];
-    snprintf(text, sizeof text, "at.andreas-horvath.neo98.app.%012llx", hash & 0xffffffffffffull);
+    snprintf(text, sizeof text, "local.neome.app.%012llx", hash & 0xffffffffffffull);
     return text;
 }
 

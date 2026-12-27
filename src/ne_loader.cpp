@@ -6761,7 +6761,7 @@ void Application::Win16Interrupt(Cpu &cpu, unsigned number, void *context)
         // takes the protected mode INT 21h path when AL has a version; with
         // AL = 0 it went to DPMI 0300h for real mode DOS.
         if ((app.Register(Reg::Eax) & 0xffff) == 0x1600)
-            app.Register(Reg::Eax, (app.Register(Reg::Eax) & 0xffff0000u) | 0x0a04u);
+            app.Register(Reg::Eax, (app.Register(Reg::Eax) & 0xffff0000u) | 0x5a04u);
         // Measured in Windows 98 SE: 1680h (release the time slice) and 1683h
         // (the virtual machine, BX 1 for the system VM's) answer AL 0, 1686h
         // AX 0 for protected mode, 1100h AL FFh for the network redirector
@@ -7149,7 +7149,7 @@ void Application::Win16Interrupt(Cpu &cpu, unsigned number, void *context)
             if (vector == 0x2f && structure)
             {
                 if (ax == 0x1600)
-                    app.Win16Word(structure + 0x1c, 0x0a04);
+                    app.Win16Word(structure + 0x1c, 0x5a04);
                 app.Win16Word(structure + 0x20, 0x3002);
                 if (app.log)
                 {

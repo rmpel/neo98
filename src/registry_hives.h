@@ -287,6 +287,20 @@ struct TreeSink final : Win98Creg::Sink
     }
 };
 
+// CLASSES.DAT of Windows Me: its top keys are those of HKLM\Software\CLASSES,
+// which SYSTEM.DAT holds as an empty key there.
+struct ClassesSink final : Win98Creg::Sink
+{
+    TreeSink below;
+    U root;
+    ClassesSink(Tree &t, U r) : below(t), root(r) {}
+    U Key(U parent, const char *name, U length) override { return below.Key(parent == None ? root : parent, name, length); }
+    bool Value(U key, const char *name, U name_length, U type, const unsigned char *data, U size) override
+    {
+        return below.Value(key, name, name_length, type, data, size);
+    }
+};
+
 // SYSTEM.DAT belongs to HKLM, USER.DAT to HKU. The host imports every subtree.
 constexpr U Hkcr = 0, Hkcu = 1, Hklm = 2, Hku = 3, Hkcc = 5;
 
@@ -580,6 +594,8 @@ class Import
     {
         const unsigned char *system = nullptr, *user = nullptr, *netamd = nullptr, *netcli = nullptr;
         U system_size = 0, user_size = 0, netamd_size = 0, netcli_size = 0;
+        const unsigned char *classes = nullptr;
+        U classes_size = 0;
     };
     Arena &arena;
     Builder builder;
@@ -601,6 +617,15 @@ class Import
         U sink_error = 0;
         if ((error = Win98Creg::Read(input.system, input.system_size, system, sink_error)))
             return error;
+        if (input.classes)
+        {
+            const U root = trees[0].Find(Text("Software\\CLASSES"));
+            if (root == None || trees[0].keys[root].first_child != None)
+                return error = 1009;
+            ClassesSink classes(trees[0], root);
+            if ((error = Win98Creg::Read(input.classes, input.classes_size, classes, sink_error)))
+                return error;
+        }
         if ((error = Win98Creg::Read(input.user, input.user_size, user, sink_error)))
             return error;
         Select();

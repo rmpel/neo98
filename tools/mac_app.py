@@ -52,7 +52,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 BUILD = ROOT / 'build'
 APP = BUILD / 'Neo98.app'
 DMG = BUILD / 'Neo98.dmg'
-IDENTIFIER = 'at.andreas-horvath.neo98'
+IDENTIFIER = 'local.neome'
 # The Python files of the assistant, relative to tools/. setup_win98.py with
 # --user and win98_import.py import nothing else.
 SETUP_FILES = ('setup_win98.py', 'win98_import.py', 'win98_c.py', 'win98_folder.py', 'win98_short_names.py',

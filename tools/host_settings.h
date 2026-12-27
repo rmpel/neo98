@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The settings of the Mac app and the machine folder; docs/BUILDING.md.
 // Started without the two leading arguments EXE and FONT, neo98-host is the
-// app: it reads ~/Library/Application Support/Neo98/settings.ini, finds its
+// app: it reads ~/Library/Application Support/neoME/settings.ini, finds its
 // font and the DOS machine beside itself and starts Explorer from drive C: of
 // the machine folder the user chose. Everything tools/host_run.py passes on
 // the command line comes from here then. Started with EXE and FONT, as
@@ -39,7 +39,7 @@
 // such as build/win98-c of a checkout) is taken as drive C: directly, with
 // its journal beside it.
 // NEO98_SETTINGS_DIR and NEO98_LOG_DIR name other places than
-// ~/Library/Application Support/Neo98 and ~/Library/Logs/Neo98 (tests).
+// ~/Library/Application Support/neoME and ~/Library/Logs/neoME (tests).
 #pragma once
 #include "host_refresh.h"
 #include "legacy_data.h"
@@ -117,12 +117,11 @@ inline std::string Directory()
     if (other && *other) return other;
     (void)DefaultMachine();
 #ifdef __APPLE__
-    return LegacyData::MigrateDirectory(Home() + "/Library/Application Support/" + LegacyData::Brand(),
-                                        Home() + "/Library/Application Support/Neo98");
+    return Home() + "/Library/Application Support/neoME";
 #else
     const char *xdg = getenv("XDG_CONFIG_HOME");
     const std::string base = xdg && *xdg ? std::string(xdg) : Home() + "/.config";
-    return LegacyData::MigrateDirectory(base + "/" + LegacyData::Brand(true), base + "/neo98");
+    return base + "/neome";
 #endif
 }
 inline std::string LogDirectory()
@@ -130,12 +129,11 @@ inline std::string LogDirectory()
     const char *other = getenv("NEO98_LOG_DIR");
     if (other && *other) return other;
 #ifdef __APPLE__
-    return LegacyData::MigrateDirectory(Home() + "/Library/Logs/" + LegacyData::Brand(),
-                                        Home() + "/Library/Logs/Neo98");
+    return Home() + "/Library/Logs/neoME";
 #else
     const char *xdg = getenv("XDG_STATE_HOME");
     const std::string base = xdg && *xdg ? std::string(xdg) : Home() + "/.local/state";
-    return LegacyData::MigrateDirectory(base + "/" + LegacyData::Brand(true), base + "/neo98");
+    return base + "/neome";
 #endif
 }
 // The settings.ini of a game machine, read and written in place of the app's.
@@ -147,11 +145,8 @@ inline std::string &FileOverride()
 inline std::string File() { return FileOverride().empty() ? Directory() + "/settings.ini" : FileOverride(); }
 inline std::string DefaultMachine()
 {
-    const std::string old = Home() + "/" + LegacyData::Brand();
-    std::error_code ec;
-    if (std::filesystem::exists(LegacyData::ReadPath(old + "/C/.neo98-setup.json"), ec))
-        return LegacyData::MigrateDirectory(old, Home() + "/Neo98");
-    return Home() + "/Neo98";
+    // Never Neo98's folder: neoME must not open or move a Windows 98 drive.
+    return Home() + "/neoME";
 }
 
 inline bool Exists(const std::string &path)

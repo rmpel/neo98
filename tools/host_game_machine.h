@@ -499,7 +499,7 @@ inline bool WriteLauncher(const std::string &folder, const std::string &executab
     for (unsigned char c : folder)
         hash = (hash ^ c) * 16777619u;
     char identifier[96];
-    snprintf(identifier, sizeof identifier, "at.andreas-horvath.neo98.spielmaschine.%08x", hash);
+    snprintf(identifier, sizeof identifier, "local.neome.spielmaschine.%08x", hash);
     const std::string plist =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"

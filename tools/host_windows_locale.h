@@ -225,7 +225,7 @@ template <class Page> inline bool loadLocale(const Bytes &data, const Bytes &crt
             unsigned at = base + r.get(base + heads[list], 2) * 2;
             const unsigned end = base + r.get(base + heads[list] + 2, 2) * 2;
             while (at < end && r.ok && r.get(at, 2)) {
-                if (formats.counts[list] == 12) return false;
+                if (formats.counts[list] == 32) return false;
                 std::string text = localeText(r, at);
                 at += (unsigned(text.size()) + 1) * 2;
                 formatStrings.push_back(std::move(text));
