@@ -28,6 +28,7 @@ inline void RegisterStateData() {
     vector("locale-signatures", OriginalLocaleSignatures);
     vector("language-names", OriginalLanguageNames);
     vector("country-names", OriginalCountryNames);
+    vector("geography", OriginalGeography);
     size_t index = 0;
     for (const auto &text : localeStrings)
         visit(("text/" + std::to_string(index++)).c_str(), text.c_str(), text.size() + 1);

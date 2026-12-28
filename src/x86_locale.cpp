@@ -8,6 +8,8 @@
 #else
 #include "../build/generated/nls_tables.h"
 #include "../build/crt-locale/kernel_nls_names.h"
+#include <vector>
+static const std::vector<unsigned char> OriginalGeography; // of Windows Me only
 #endif
 #include "x86_app.h"
 #include "win98_datetime_format.h"

@@ -15,6 +15,9 @@ inline std::vector<unsigned> OriginalLocaleIds;
 // and LOCALE_SCOUNTRY, VerLanguageNameA the first.
 struct KernelName { unsigned id; const char *text; };
 inline std::vector<KernelName> OriginalLanguageNames, OriginalCountryNames;
+// Windows Me's GEO.NLS, the countries of Regional Settings; empty on another
+// Windows. Their names are in KERNEL32's string table, from 8000h up.
+inline std::vector<unsigned char> OriginalGeography;
 // And the names of the code pages, by their numbers (KERNEL32's resources of
 // the type CODEPAGE; Windows 95 has none).
 inline std::vector<KernelName> OriginalCodePageNames;

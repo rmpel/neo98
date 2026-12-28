@@ -72,6 +72,16 @@ void DateWithSeparator(const char *picture,const char *separator,char *out,unsig
     out[used]=0;
 }
 }
+namespace {
+// A number of GEO.NLS, and the offset of a country's record or zero.
+unsigned Geo32(unsigned at){
+    unsigned value=0;if(at+4<=OriginalGeography.size())memcpy(&value,OriginalGeography.data()+at,4);return value;
+}
+unsigned GeoCountry(unsigned id){
+    for(unsigned i=0;i<Geo32(12);++i)if(Geo32(Geo32(8)+44*i)==id)return Geo32(8)+44*i;
+    return 0;
+}
+}
 // KERNEL32 keeps the values the user set for the user's locale in its
 // shared data, read once, and only SetLocaleInfoA changes them there: a
 // value a program writes under HKCU\Control Panel\International itself is
@@ -264,6 +274,84 @@ unsigned Application::NlsExtendedApi(ApiName name,const unsigned *a){
         for(const auto &entry:OriginalLanguageNames)if(entry.id==(a[0]&65535)){text=entry.text;break;}
         if(!a[2])return 0;if(!virtual_memory.Access(a[1],a[2],true))return bad(87);
         unsigned n=strlen(text);if(n>=a[2])n=a[2]-1;Store(a[1],text,n);unsigned char zero=0;Store(a[1]+n,&zero,1);return n;
+    }
+    // Windows Me: the countries of GEO.NLS (the format is at its import,
+    // tools/host_windows_data.h). The user's is the text "nation" of
+    // HKCU\Control Panel\International\geo, a decimal number.
+    API_CASE("EnumSystemGeoID"){
+        // The parent (a[1]) is not looked at. An answer of zero from the
+        // callback ends the enumeration.
+        if(!a[2])return bad(87);if(OriginalGeography.empty())return bad(1009);
+        for(unsigned i=0;i<Geo32(12);++i){
+            const unsigned at=Geo32(8)+44*i;if(Geo32(at+24)!=a[0])continue;
+            const unsigned id=Geo32(at),answer=Call(a[2],&id,1);
+            if(state==Failed||state==Exited)return 0;
+            if(!answer)break;
+        }
+        return 1;
+    }
+    API_CASE("GetUserGeoID"){
+        // GEOID_NOT_AVAILABLE when none is set; only GEOCLASS_NATION is used.
+        unsigned node;bool created=false;const Registry::Value *value=nullptr;
+        if(a[0]!=16||registry.store.Open(registry.store.roots[1],"Control Panel\\International\\geo",false,node,created)||
+           registry.store.Query(node,"nation",value)||value->type!=1)return ~0u;
+        unsigned id=0;for(unsigned i=0;i<value->size&&value->data[i]>='0'&&value->data[i]<='9';++i)id=id*10+value->data[i]-'0';
+        return id;
+    }
+    API_CASE("SetUserGeoID"){
+        if(OriginalGeography.empty())return bad(1009);
+        const unsigned at=GeoCountry(a[0]);if(!at||Geo32(at+24)!=16)return 0;
+        unsigned node;bool created=false;char text[16];snprintf(text,sizeof text,"%u",a[0]);
+        unsigned error=registry.store.Open(registry.store.roots[1],"Control Panel\\International\\geo",true,node,created);
+        if(!error)error=registry.store.Set(node,"nation",1,text,unsigned(strlen(text))+1);
+        return error?bad(error):1;
+    }
+    API_CASE("GetGeoInfoA"){
+        if(!a[2]&&int(a[3])>0)return bad(87);if(OriginalGeography.empty())return bad(1009);
+        // An unknown country or type answers 0 and leaves the last error.
+        const unsigned at=GeoCountry(a[0]);if(!at)return 0;
+        const unsigned char *country=OriginalGeography.data()+at;
+        char text[512]={};
+        switch(a[1]){
+        case 1:if(Geo32(at+24)==16)snprintf(text,sizeof text,"%u",a[0]);break;
+        case 2:snprintf(text,sizeof text,"%.10s",(const char *)country+4);break; // latitude
+        case 3:snprintf(text,sizeof text,"%.10s",(const char *)country+14);break; // longitude
+        case 4:snprintf(text,sizeof text,"%.4s",(const char *)country+32);break; // ISO 3166, two letters
+        case 5:snprintf(text,sizeof text,"%.4s",(const char *)country+36);break; // three letters
+        case 6: // RFC 1766, the language given and the country: "nl-nl"
+            for(unsigned i=0;i<Geo32(28);++i){
+                const unsigned char *code=OriginalGeography.data()+Geo32(24)+6*i;
+                if(unsigned(code[0]|code[1]<<8)!=(a[4]&0xffff))continue;
+                snprintf(text,sizeof text,"%.4s-%.4s",(const char *)code+2,(const char *)country+32);
+                for(char *c=text;*c;++c)if(*c>='A'&&*c<='Z')*c|=32;
+                break;
+            }
+            break;
+        case 7:{ // the locale of the language in that country
+            unsigned language=a[4]&0xffff;if(!language)language=UserDefaultLocale()&0x3ff;
+            unsigned found=language&0xfc00?language:language|0x400;
+            for(unsigned i=0;i<Geo32(20);++i){
+                const unsigned entry=Geo32(16)+12*i;
+                if(Geo32(entry+4)==a[0]&&(Geo32(entry+8)&0xffff)==language){found=Geo32(entry);break;}
+            }
+            snprintf(text,sizeof text,"%u",found);break;
+        }
+        case 8:case 9: // "Netherlands, The$Kingdom of the Netherlands": the friendly and the official name
+            for(const auto &entry:OriginalLanguageNames)if(entry.id==0x8000+a[0]){
+                const char *mark=strchr(entry.text,'$');
+                if(a[1]==8)snprintf(text,sizeof text,"%.*s",int(mark?size_t(mark-entry.text):strlen(entry.text)),entry.text);
+                else snprintf(text,sizeof text,"%s",mark?mark+1:entry.text);
+                break;
+            }
+            break;
+        default:break;
+        }
+        if(!text[0])return 0;
+        const unsigned size=unsigned(strlen(text))+1;
+        if(!a[3])return size;
+        if(size>a[3])return bad(122);
+        if(!virtual_memory.Access(a[2],size,true))return bad(87);
+        Store(a[2],text,size);return size;
     }
     API_CASE("SetLocaleInfoA"){
         if(locale(a[0])!=UserDefaultLocale()||!a[2])return bad(87);

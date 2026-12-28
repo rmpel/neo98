@@ -29,6 +29,11 @@ inline std::string localeText(Reader &r, unsigned at) {
     r.ok = false; return {};
 }
 inline unsigned field(Reader &r, unsigned base, unsigned type) {
+    // Windows Me has one more value in the fixed part of a record, at 260:
+    // LOCALE_IDIGITSUBSTITUTION, 0 for Arabic and Farsi and 1 for the others.
+    // What follows it stands two characters later, and so does the first text,
+    // which the first word of the record gives (175 in Windows 98).
+    const unsigned later = base + (r.get(base, 2) >= 177 ? 4 : 0);
     switch (type) {
     case 1: return base + 146;
     case 5: return base + 156;
@@ -38,29 +43,29 @@ inline unsigned field(Reader &r, unsigned base, unsigned type) {
     case 13: return base + 238;
     case 17: return base + 246;
     case 18: return base + 252;
-    case 25: return base + 260;
-    case 26: return base + 266;
-    case 27: return base + 272;
-    case 28: return base + 276;
-    case 33: return base + 318;
-    case 34: return base + 334;
-    case 35: return base + 306;
-    case 36: return base + 322;
-    case 37: return base + 310;
-    case 38: return base + 326;
-    case 39: return base + 330;
-    case 82: return base + 282;
-    case 83: return base + 294;
-    case 84: return base + 286;
-    case 85: return base + 290;
-    case 86: return base + 298;
-    case 87: return base + 302;
+    case 25: return later + 260;
+    case 26: return later + 266;
+    case 27: return later + 272;
+    case 28: return later + 276;
+    case 33: return later + 318;
+    case 34: return later + 334;
+    case 35: return later + 306;
+    case 36: return later + 322;
+    case 37: return later + 310;
+    case 38: return later + 326;
+    case 39: return later + 330;
+    case 82: return later + 282;
+    case 83: return later + 294;
+    case 84: return later + 286;
+    case 85: return later + 290;
+    case 86: return later + 298;
+    case 87: return later + 302;
     case 4100: return base + 190;
-    case 4101: return base + 314;
-    case 4105: return base + 338;
+    case 4101: return later + 314;
+    case 4105: return later + 338;
     case 4106: return base + 242;
-    case 4108: return base + 342;
-    case 4109: return base + 346;
+    case 4108: return later + 342;
+    case 4109: return later + 346;
     case 4112: return base + 256;
     case 4113: return base + 214;
     case 4114: return base + 226;

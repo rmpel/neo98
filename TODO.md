@@ -65,6 +65,11 @@ installer, the names and the packages have been run on this branch.
 - [~] `GDI32.DLL`, with the TrueType driver, loads at BFF10000h instead of BFF20000h (`src/truetype_machine.cpp`)
 - [~] **Registry: ME has a third file, `C:\WINDOWS\CLASSES.DAT`**, which holds everything below `HKLM\Software\CLASSES`. Neo98 loads only `SYSTEM.DAT` and `USER.DAT`, so most component registrations are missing and Explorer quits while creating the desktop (`src/registry_hives.h`, `src/registry.h`, `src/registry.cpp`, `tools/host_registry.h`)
 - [ ] The same third file in game machines (`tools/host_game_machine.h`), hive replacement (`src/x86_registry_hives.cpp`) and `tools/import_registry.py`
+- [x] `LOCALE.NLS`: a record has one more value, `LOCALE_IDIGITSUBSTITUTION`, and what follows stands two characters later (`tools/host_windows_locale.h`). Read as 98's, no program got a date and amounts had one decimal
+- [ ] `GetLocaleInfoA` does not answer `LOCALE_IDIGITSUBSTITUTION` (1014h) itself
+- [x] Network: ME has Client for Microsoft Networks instead of Family Logon, and an NDIS 5 `NETAMD.INF`. The network card was left out without a message, and Internet Explorer began with the Internet Connection Wizard (`src/registry_hives.h`, `tools/network_setup.py`)
+- [ ] `tools/test_registry_hives_native.py` does not know `CLASSES.DAT` and the ME hives without a CD-ROM drive: 6 of its 18 checks fail on ME, though both imports are equal
+- [ ] `tools/test_locale_formats_host.py` expects 98's German short dates; ME's list begins with one more, `dd.MM.yyyy`
 - [~] Default colours: ME's `USER.EXE` has a new table (blue desktop `#3A6EA5`, window grey `#D4D0C8`); Neo98 has 98's built in (`src/user_draw.cpp`). Read it from the file
 - [x] Thunk contracts between 32-bit and 16-bit DLLs: compared, no change needed
 
@@ -72,7 +77,7 @@ installer, the names and the packages have been run on this branch.
 
 Used by ME's own programs, so first:
 
-- [ ] KERNEL32: `EnumSystemGeoID`, `GetGeoInfoA`, `GetUserGeoID`, `SetUserGeoID` (Regional Settings)
+- [x] KERNEL32: `EnumSystemGeoID`, `GetGeoInfoA`, `GetUserGeoID`, `SetUserGeoID` (Regional Settings), from ME's `GEO.NLS`
 - [ ] ADVAPI32: `CryptGetLocalKeyLimits` (the encryption providers)
 
 The rest:
@@ -121,7 +126,7 @@ Left:
 - [~] Explorer, desktop icons, Start menu, taskbar and tray
 - [~] The welcome video in Media Player 7
 - [~] Paint opens
-- [ ] Internet Explorer and Control Panel closed at once when started on their own; try them from the desktop
+- [x] Internet Explorer and Control Panel from the desktop: both work, with 14 items of Control Panel opened. RetroZilla 2.3 installs and opens https pages
 - [ ] Notepad, compressed folders
 - [ ] Movie Maker, Help and Support
 - [ ] System Restore: off in new installations. Does it work when somebody turns it on? Imported drives keep their setting

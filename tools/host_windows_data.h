@@ -316,6 +316,20 @@ template<class Read> bool Load(Read read, std::string &error) {
         !copy(OriginalComputerAnsiHigh, kernel.peData(oem - 128, 128)) ||
         !copy(OriginalComputerOemBytes, kernel.peData(oem, 160)) || !kernel.ok) return invalid("KERNEL32.DLL");
     const bool me = kernel.peExport("GetUserGeoID") != 0; // Windows Me
+    if (me) {
+        // "geo", the size, then the offset and the number of the countries
+        // (44 bytes each), of their languages (12) and of the language codes (6).
+        if (!file("GEO.NLS", data)) return false;
+        Reader geo{data};
+        const unsigned sizes[] = {44, 12, 6};
+        bool fits = geo.get(0, 4) == 0x6f6567 && geo.ok;
+        for (unsigned i = 0; fits && i < 3; ++i) {
+            const unsigned at = geo.get(8 + 8 * i, 4), count = geo.get(12 + 8 * i, 4);
+            fits = geo.ok && at <= data.size() && count <= (data.size() - at) / sizes[i];
+        }
+        if (!fits) return invalid("GEO.NLS");
+        OriginalGeography.assign(data.begin(), data.end());
+    }
     if (!file("KRNL386.EXE", data)) return false;
     Reader krnl{data};
     if (!copy(OriginalAtomUpper, krnl.segment(4, 0x20e2, 128)) || !krnl.ok) return invalid("KRNL386.EXE");

@@ -748,6 +748,10 @@ const ApiSpec specs[] = {{"NEO98TOUCH.DLL", "Neo98TouchGetCaps", 3},
                          {"KERNEL32.DLL", "SetCalendarInfoA", 4},
                          {"KERNEL32.DLL", "EnumDateFormatsExA", 3},
                          {"KERNEL32.DLL", "SetLocaleInfoA", 3},
+                         {"KERNEL32.DLL", "EnumSystemGeoID", 3},
+                         {"KERNEL32.DLL", "GetGeoInfoA", 5},
+                         {"KERNEL32.DLL", "GetUserGeoID", 1},
+                         {"KERNEL32.DLL", "SetUserGeoID", 1},
                          {"KERNEL32.DLL", "GetErrorMode", 0},
                          {"KERNEL32.DLL", "GetProcessFlags", 1},
                          {"KERNEL32.DLL", "RegisterServiceProcess", 2},
@@ -7933,6 +7937,10 @@ unsigned Application::Api(ApiName name, const unsigned *a)
     API(GetCalendarInfoA) return NlsExtendedApi(name, a);
     API(SetCalendarInfoA) return NlsExtendedApi(name, a);
     API(EnumDateFormatsExA) return NlsExtendedApi(name, a);
+    API(EnumSystemGeoID) return NlsExtendedApi(name, a);
+    API(GetGeoInfoA) return NlsExtendedApi(name, a);
+    API(GetUserGeoID) return NlsExtendedApi(name, a);
+    API(SetUserGeoID) return NlsExtendedApi(name, a);
     API(SetLocaleInfoA) return NlsExtendedApi(name, a);
     API(GetErrorMode) return KernelMiscApi(name, a);
     API(GetProcessFlags) return KernelMiscApi(name, a);
