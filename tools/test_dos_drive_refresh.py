@@ -34,7 +34,7 @@ entries.append(('PAIR.COM', bytes.fromhex('b80b15b90500cd2f3dd85a751e81fbadad751
 broken = out / 'broken.iso'
 broken.write_bytes(b'not a disc')
 disc = out / 'disc.img'
-contents = iso_bytes(entries)
+contents = iso_bytes(entries, 'WIN98')
 disc.write_bytes(contents)
 selected = out / 'game.IsO'
 selected.unlink(missing_ok=True)

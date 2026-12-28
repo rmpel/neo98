@@ -27,7 +27,7 @@ from native_app import ROOT, build_host  # noqa: E402
 from test_win98_iso import iso_bytes  # noqa: E402
 import win98_c  # noqa: E402
 
-# iso_bytes puts its files into the folder WIN98 of the image.
+# The files are in the folder WIN98 of the image.
 BATCH = r'''@echo off
 type d:\win98\image.txt > c:\image.out
 copy /b d:\win98\source.bin c:\fromcd.bin
@@ -53,7 +53,7 @@ def main():
     (drive / win98_c.PRISTINE_MANIFEST).unlink(missing_ok=True)
     (drive / 'CDTEST.BAT').write_bytes(BATCH.replace('\n', '\r\n').encode())
     payload = bytes(range(256)) * 4  # NUL and Ctrl-Z must survive both copies.
-    (out / 'disc.iso').write_bytes(iso_bytes([('IMAGE.TXT', b'from the image'), ('SOURCE.BIN', payload)]))
+    (out / 'disc.iso').write_bytes(iso_bytes([('IMAGE.TXT', b'from the image'), ('SOURCE.BIN', payload)], 'WIN98'))
     for name, text in (('folder', 'from the folder'), ('readonly', 'from the read-only drive'), ('writable', '')):
         (out / name).mkdir()
         if text:
