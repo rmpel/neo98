@@ -96,9 +96,9 @@ bool InstalledDiskWaiting()
             return true;
     return false;
 }
-// tools/setup_win98.py: in the bundle under Resources/setup, in a checkout
+// tools/setup_winme.py: in the bundle under Resources/setup, in a checkout
 // three folders above build/native-app/neo98-host.
-std::string SetupScript(const char *name = "setup_win98.py")
+std::string SetupScript(const char *name = "setup_winme.py")
 {
     const std::string contents = HostSettings::BundleContents();
     if (!contents.empty())

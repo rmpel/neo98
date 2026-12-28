@@ -6,7 +6,7 @@
     python3 tools/setup_toolkit.py --check      only run the checks on an existing toolkit
 
 With it the release needs nothing installed to turn the user's Windows 98 ISO
-into drive C: (tools/setup_win98.py):
+into drive C: (tools/setup_winme.py):
 
     bin/qemu-system-i386   QEMU, only the i386 target, no optional features
     bin/mtools + mformat, mcopy, mdel, mmd, mdir (links to mtools)

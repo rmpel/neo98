@@ -352,7 +352,7 @@ def pristine_problems(folder: Path) -> list[str]:
 
 
 def snapshot_pristine(folder: Path) -> Path:
-    """Clone a folder setup has just finished, with its journal (setup_win98)."""
+    """Clone a folder setup has just finished, with its journal (setup_winme)."""
     folder = Path(folder).resolve()
     target = pristine_folder(folder)
     _remove(target)
@@ -377,7 +377,7 @@ def _rebuild_pristine(live: Path, target: Path) -> Path:
     import datetime
     import win98_folder
     import win98_time_zone
-    from setup_win98 import PARTITION_OFFSET
+    from setup_winme import PARTITION_OFFSET
     info = record(live)
     disk = live.parent / "setup-win98" / info["iso"]["sha256"][:16] / "disk.raw"
     if not disk.is_file():

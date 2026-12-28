@@ -19,7 +19,7 @@ Mac without this checkout, without Homebrew and without Python:
     (no file of Win98: registry and system font come from the machine folder
      at start, tools/host_registry.h)
     Contents/Resources/setup/tools/ the Python files of the setup assistant
-                                       (tools/setup_win98.py and what it imports;
+                                       (tools/setup_winme.py and what it imports;
                                        standard library only, run by the toolkit's Python)
     Contents/Resources/toolkit/ QEMU, mtools, cabextract, tesseract and Python for setup
                                        (tools/setup_toolkit.py)
@@ -53,9 +53,9 @@ BUILD = ROOT / 'build'
 APP = BUILD / 'neoME.app'
 DMG = BUILD / 'neoME.dmg'
 IDENTIFIER = 'local.neome'
-# The Python files of the assistant, relative to tools/. setup_win98.py with
+# The Python files of the assistant, relative to tools/. setup_winme.py with
 # --user and win98_import.py import nothing else.
-SETUP_FILES = ('setup_win98.py', 'win98_import.py', 'win98_c.py', 'win98_folder.py', 'win98_short_names.py',
+SETUP_FILES = ('setup_winme.py', 'win98_import.py', 'win98_c.py', 'win98_folder.py', 'win98_short_names.py',
                'win98_time_zone.py', 'win98_glide_driver.py', 'win98_first_boot.py', 'win98_cabs.py', 'win98_iso.py', 'win98_source.py', 'win98_boot.py',
                'import_registry.py', 'provenance.py', 'win98_isos.json', 'update_app.py')
 SYSTEM_PREFIXES = ('/usr/lib/', '/System/')

@@ -16,7 +16,7 @@ RootKey\\SubKey and sets ValueName to DataString as REG_SZ, then the saved key
 is deleted, and the parent key once it is empty.
 
 In the folder `setup` copies out of QEMU the restore never took effect: the
-installation ends from the same RunOnce pass (NEO98Finish, tools/setup_win98.py),
+installation ends from the same RunOnce pass (NEO98Finish, tools/setup_winme.py),
 the four saved keys are still in SYSTEM.DAT, and `SystemStart\\.Current` has no
 value, so Windows started without "The Microsoft Sound". This module
 writes what /RESTORE writes, as records of the registry journal beside the

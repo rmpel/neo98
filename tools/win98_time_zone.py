@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import win98_c  # noqa: E402
 import win98_folder  # noqa: E402
 
-# The zone of the answer file (tools/setup_win98.py, answer_file).
+# The zone of the answer file (tools/setup_winme.py, answer_file).
 ZONE = "W. Europe"
 KEY = "HKEY_LOCAL_MACHINE\\System\\CurrentControlSet\\Control\\TimeZoneInformation"
 ZONES = "Software\\Microsoft\\Windows\\CurrentVersion\\Time Zones"

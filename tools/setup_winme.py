@@ -1012,7 +1012,7 @@ def failure_message(error, logs):
 def main(argv=None):
     """The entry of the app's assistant: no terminal, the key on standard input.
 
-        /usr/bin/python3 setup_win98.py --user --iso ISO --target FOLDER --work FOLDER --key-stdin
+        /usr/bin/python3 setup_winme.py --user --iso ISO --target FOLDER --work FOLDER --key-stdin
 
     Every step prints one `setup:...` line. Exit code 0 when drive C: is
     ready, 3 when the product key is missing or malformed (nothing was

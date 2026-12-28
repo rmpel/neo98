@@ -3,7 +3,7 @@
 """The accessory games of Win98 for a test: WINMINE.EXE, SOL.EXE, FREECELL.EXE
 and CARDS.DLL out of the cabinets of the ISO.
 
-The express setup of tools/setup_win98.py installs no games,
+The express setup of tools/setup_winme.py installs no games,
 so drive C: has none. The ISO is the one setup used: NEO98_WIN98_ISO, or a file
 of its size in ~/Downloads. Without the ISO, 7zz or cabextract the answer is
 None and the caller skips. All four programs are 16-bit (NE).

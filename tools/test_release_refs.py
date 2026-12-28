@@ -12,7 +12,7 @@ import sys
 import types
 with patch.dict(sys.modules, {'smoke_matrix': types.ModuleType('smoke_matrix')}):
     import import_census
-import setup_win98
+import setup_winme
 
 
 class ReleaseRefsTest(unittest.TestCase):
@@ -26,13 +26,13 @@ class ReleaseRefsTest(unittest.TestCase):
     def test_setup_time_zone_message(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
-            (folder / setup_win98.win98_c.MARKER).write_text(json.dumps({'cabs': setup_win98.win98_cabs.VERSION}))
+            (folder / setup_winme.win98_c.MARKER).write_text(json.dumps({'cabs': setup_winme.win98_cabs.VERSION}))
             output = io.StringIO()
-            with patch.object(setup_win98.win98_time_zone, 'apply', return_value=True), \
-                 patch.object(setup_win98.win98_glide_driver, 'apply', return_value=False), \
-                 patch.object(setup_win98.win98_c, 'pristine', return_value=folder), \
+            with patch.object(setup_winme.win98_time_zone, 'apply', return_value=True), \
+                 patch.object(setup_winme.win98_glide_driver, 'apply', return_value=False), \
+                 patch.object(setup_winme.win98_c, 'pristine', return_value=folder), \
                  contextlib.redirect_stdout(output):
-                setup_win98.complete(folder)
+                setup_winme.complete(folder)
             self.assertIn('setup: time zone ', output.getvalue())
             self.assertIn(' added (', output.getvalue())
 

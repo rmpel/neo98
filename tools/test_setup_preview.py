@@ -14,7 +14,7 @@ import time
 from unittest.mock import patch
 import zlib
 
-import setup_win98 as setup
+import setup_winme as setup
 
 
 def decode_png(path):

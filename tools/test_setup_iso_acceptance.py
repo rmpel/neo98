@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import patch
 
 import mac_app
-import setup_win98 as setup
+import setup_winme as setup
 
 
 class Acceptance(unittest.TestCase):
@@ -105,7 +105,7 @@ class Acceptance(unittest.TestCase):
             program = shutil.which('python3')
         result = subprocess.run([program, '-I', '-c',
                                  'import sys; sys.path.insert(0, sys.argv[1]); '
-                                 'import setup_win98, win98_boot; '
+                                 'import setup_winme, win98_boot; '
                                  'print("setup imported")', str(scripts)],
                                 cwd=self.root, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

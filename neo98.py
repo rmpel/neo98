@@ -526,8 +526,8 @@ def main():
             parser.error("--target and --gpu apply to build, run, host, build-cli, cli and the Linux app")
         if args.command == "setup":
             # Without --iso setup only completes a finished folder with the
-            # steps a newer setup adds (tools/setup_win98.py, complete).
-            from tools.setup_win98 import setup
+            # steps a newer setup adds (tools/setup_winme.py, complete).
+            from tools.setup_winme import setup
             return setup(args.iso, args.setup_timeout, args.reset)
         if args.command == "import-user":
             user_assets(refresh=True)

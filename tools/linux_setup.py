@@ -28,11 +28,11 @@ def main(argv=None):
             stop_on_terminate()
             import_machine(args.source, args.target)
         else:
-            import setup_win98
+            import setup_winme
             command = ['--user', '--iso', str(args.source), '--target', str(args.target), '--key-stdin']
             if args.work: command += ['--work', str(args.work)]
             if args.preview: command += ['--preview', str(args.preview)]
-            return setup_win98.main(command)
+            return setup_winme.main(command)
         return 0
     except KeyboardInterrupt:
         print('setup: cancelled', flush=True)

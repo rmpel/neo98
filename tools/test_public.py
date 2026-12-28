@@ -51,7 +51,7 @@ NEEDS_FOLDER = {'test_release_data_host.py', 'test_seamless_exposure_host.py', '
 # Drive C: itself, or headers and assets generated from its files.
 # The copies setup takes out of the Windows installation: a test that finds
 # one missing needs Windows, as one without build/generated does.
-from setup_win98 import CACHES as WINDOWS_CACHES  # noqa: E402
+from setup_winme import CACHES as WINDOWS_CACHES  # noqa: E402
 NEEDS_WINDOWS = re.compile(r'No Windows 98 installation at|Run setup first|'
                            r"build/generated/[\w./-]+'? file not found|"
                            r"No such file or directory: '[^']*/build/(?:" +

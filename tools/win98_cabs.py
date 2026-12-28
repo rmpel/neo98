@@ -112,8 +112,8 @@ def main(argv=None):
     parser.add_argument("--folder", type=Path, default=win98_c.FOLDER)
     args = parser.parse_args(argv)
     win98_c.require(args.folder)
-    import setup_win98
-    setup_win98.check_source_iso(args.folder, setup_win98.check_iso(args.iso))
+    import setup_winme
+    setup_winme.check_source_iso(args.folder, setup_winme.check_iso(args.iso))
     result = apply(args.iso, args.folder)
     if result:
         print(f"Cabinet files copied to {SOURCE} ({result[0]} files, {result[1] // 1048576} MB), "

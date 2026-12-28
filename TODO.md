@@ -37,16 +37,16 @@ installer, the names and the packages have been run on this branch.
   - ME's own logo green is `#66CC33`; it was too pale to read at small sizes
 - [ ] New screenshots
 - [~] Own bundle identifier, so both apps can be installed side by side (`tools/mac_app.py`, `tools/host_dock.mm`, `tools/host_game_machine.h`, `tools/host_game_menu.mm`). The probe uses `local.neome`; choose a real one
-- [~] Own data, settings and log folders: `~/neoME`, `~/Library/Application Support/neoME`, `~/Library/Logs/neoME` (`tools/host_settings.h`, `tools/setup_win98.py`), and no moving of folders of Neo98 or its older name
+- [~] Own data, settings and log folders: `~/neoME`, `~/Library/Application Support/neoME`, `~/Library/Logs/neoME` (`tools/host_settings.h`, `tools/setup_winme.py`), and no moving of folders of Neo98 or its older name
 - [~] The updater must not install a Neo98 release over neoME (`tools/update_app.py`); see below for its address
-- [x] The Windows user is `neoME` and the computer `NEOME`, no longer `NEO98` (`answer_file` in `tools/setup_win98.py`)
+- [x] The Windows user is `neoME` and the computer `NEOME`, no longer `NEO98` (`answer_file` in `tools/setup_winme.py`)
   - Only for new installations: a drive that exists keeps "Log Off NEO98..."
   - Setup writes the user name into `USER.EXE`, so checksums recorded after installation depend on it (`USER_NAME_VARIANTS` in `tools/win98_c.py`)
   - Maybe let the user choose the name in the setup assistant
 - [~] File names of the build: `neoME.app`, `neoME.dmg`, `neoME-x86_64.AppImage`, release workflow. The disk image and the Linux files have not been built yet
 - [ ] Linux: `neo98.desktop`, `share/neo98` and `lib/neo98` still carry the old name and would clash with an installed Neo98
 - [x] Decided: internal names stay (`neo98.py`, `NEO98_*`, `src/win98_*`, driver files, hardware identifiers, the log prefix `NEO98 HOST`). That keeps merging from Neo98 easy, and drives that exist keep working
-- [ ] Rename `tools/setup_win98.py`, for example to `tools/setup_winme.py`: it installs only Windows Me now. An exception to the line above. The assistants (Mac and Linux), `neo98.py`, the packages and the tests call it by name
+- [x] `tools/setup_win98.py` is now `tools/setup_winme.py`, for it installs only Windows Me. An exception to the line above; changes Neo98 makes to its `setup_win98.py` have to be merged into it (git follows the rename)
 - [ ] The updater still looks at the releases of Neo98 (`REPOSITORY` in `tools/update_app.py`). Builds that are no release do not look at all; change it before the first release
 - [~] Texts that say "Windows 98": changed in the menu, the About panel and System Properties. Left: game machines, error messages, and `ProductName` in `src/win98_kernel_misc.h`
 

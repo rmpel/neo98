@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import setup_win98 as setup
+import setup_winme as setup
 
 
 class SetupFailuresTest(unittest.TestCase):

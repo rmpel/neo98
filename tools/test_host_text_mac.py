@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import neo98  # noqa: E402
-import setup_win98  # noqa: E402
+import setup_winme  # noqa: E402
 from test_support import skip  # noqa: E402
 
 TOOLS = Path(__file__).resolve().parent
@@ -41,8 +41,8 @@ def main():
     # What the assistant says goes through message:, and what setup prints
     # becomes the line above the progress bar.
     said = re.findall(r'message:"([^"]+)"\]', (TOOLS / 'host_setup.mm').read_text())
-    said += [*setup_win98.MILESTONES.values(),
-             *(label for language in setup_win98.LANGUAGES.values() for *_, label in language['dialogs'])]
+    said += [*setup_winme.MILESTONES.values(),
+             *(label for language in setup_winme.LANGUAGES.values() for *_, label in language['dialogs'])]
     for text in said:
         assert text in texts, f'no Spanish text for {text!r}'
     out = neo98.output_directory('host-text-mac')

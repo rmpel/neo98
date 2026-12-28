@@ -231,7 +231,7 @@ def run():
                      'api_port_evidence.json', 'api_inventory.py', 'stub_inventory.py',
                      'wine_assembly_inventory.py', 'flat_validation_bridge.cpp'):
             self.assertIn('tools/' + name, excluded)
-        for name in ('native_app.py', 'native_build.py', 'setup_win98.py', 'mac_app.py',
+        for name in ('native_app.py', 'native_build.py', 'setup_winme.py', 'mac_app.py',
                      'import_registry.py', 'import_start_menu.py', 'import_user_resources.py',
                      'serialui_assets.py', 'extract_font_charset.py', 'extract_font_charset_info.py'):
             self.assertNotIn('tools/' + name, excluded)

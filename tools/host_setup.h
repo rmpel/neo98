@@ -3,7 +3,7 @@
 // tools/host_setup.mm. docs/BUILDING.md.
 // The assistant appears instead of the guest screen while no machine folder
 // is set up: ISO (chosen or dropped), product key, target folder, then the
-// status lines of tools/setup_win98.py while it installs, or "Use existing
+// status lines of tools/setup_winme.py while it installs, or "Use existing
 // folder…". It runs setup with /usr/bin/python3 and hands the key
 // over on its standard input.
 #pragma once

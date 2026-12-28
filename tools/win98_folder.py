@@ -474,7 +474,7 @@ def shell_overlay(tree, drive, force=False, keep_standard=False, cleanup_boot=Tr
 
 
 SIDECAR_HEADER = "# NEO98 volume index 1: flags\tattributes\tcdate,ctime,chundredths\talias\tname\n"
-# Helpers of tools/setup_win98.py on the installed disk; they are not Win98.
+# Helpers of tools/setup_winme.py on the installed disk; they are not Win98.
 # Installations made before the rename carry them under the project's
 # previous name, spelled here as bytes so the release checks stay quiet.
 _PREVIOUS_NAME = bytes((65, 82, 77, 57, 56)).decode()

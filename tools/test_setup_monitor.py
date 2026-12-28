@@ -6,7 +6,7 @@ import socket
 import tempfile
 import threading
 import time
-import setup_win98
+import setup_winme
 
 
 def main():
@@ -38,14 +38,14 @@ def main():
             except Exception as error:errors.append(error)
             finally:server.close()
         thread=threading.Thread(target=serve,daemon=True);thread.start()
-        setup_win98.capture_screen(monitor,screen)
+        setup_winme.capture_screen(monitor,screen)
         assert screen.exists() and screen.stat().st_size>1000
-        setup_win98.send_keys(monitor,'tab','ret');thread.join(5)
+        setup_winme.send_keys(monitor,'tab','ret');thread.join(5)
         assert not thread.is_alive() and not errors,errors
         assert commands==[f'screendump "{screen}"','sendkey tab','sendkey ret'],commands
     left,right=socket.socketpair();right.close()
     try:
-        try:setup_win98.monitor_reply(left)
+        try:setup_winme.monitor_reply(left)
         except ConnectionError:pass
         else:raise AssertionError('Truncated monitor reply was accepted')
     finally:left.close()

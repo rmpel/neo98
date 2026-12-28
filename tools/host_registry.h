@@ -81,7 +81,7 @@ inline bool Start(FILE *output = stdout)
     return store.start.source == 2 && !error;
 }
 
-// setup_win98.py ends QEMU from its NEO98Finish RunOnce command. Older
+// setup_winme.py ends QEMU from its NEO98Finish RunOnce command. Older
 // exported hives still say HWSetup="1" although.neo98-setup.json certifies
 // the completed import. Original RUNONCE 402205..402276 reads this flag;
 // 402667..40268E refuses an ordinary installer's RunOnce while it is set.

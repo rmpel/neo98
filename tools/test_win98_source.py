@@ -13,7 +13,7 @@ from unittest.mock import patch
 import zipfile
 
 import linux_setup
-import setup_win98
+import setup_winme
 import win98_source as source
 
 
@@ -123,7 +123,7 @@ class Sources(unittest.TestCase):
 
     def test_linux_auto_routes_iso_zip_to_installer_with_hidden_key(self):
         archive = self.zip()
-        with patch.object(setup_win98, 'main', return_value=0) as install, \
+        with patch.object(setup_winme, 'main', return_value=0) as install, \
                 patch.object(linux_setup, 'import_machine') as machine:
             self.assertEqual(linux_setup.main(['auto', str(archive), '--target', str(self.root / 'C')]), 0)
         machine.assert_not_called()
@@ -133,7 +133,7 @@ class Sources(unittest.TestCase):
 
     def test_linux_auto_keeps_existing_machine_zip_import(self):
         archive = self.zip(('C/WINDOWS/EXPLORER.EXE',))
-        with patch.object(setup_win98, 'main') as install, \
+        with patch.object(setup_winme, 'main') as install, \
                 patch.object(linux_setup, 'import_machine') as machine:
             self.assertEqual(linux_setup.main(['auto', str(archive), '--target', str(self.root / 'C')]), 0)
         install.assert_not_called()
@@ -142,7 +142,7 @@ class Sources(unittest.TestCase):
     def test_linux_machine_zip_with_a_game_iso_is_imported(self):
         names = tuple('machine/C/' + name for name in linux_setup.REQUIRED)
         archive = self.zip(names + ('machine/C/My Documents/game.iso',))
-        with patch.object(setup_win98, 'main') as install, \
+        with patch.object(setup_winme, 'main') as install, \
                 patch.object(linux_setup, 'import_machine') as machine:
             self.assertEqual(linux_setup.main(['auto', str(archive), '--target', str(self.root / 'C')]), 0)
         install.assert_not_called()
