@@ -598,7 +598,7 @@ bool Install()
         // The wheel and the trackpad scroll the window under the pointer;
         // with this item the window with the focus, as Win98 itself does.
         [view addItem:[NSMenuItem separatorItem]];
-        wheel_focus_item = Item(view, @"Mouse wheel scrolls the focused window (Windows 98 behavior)", @"wheel-focus", nil);
+        wheel_focus_item = Item(view, @"Mouse wheel scrolls the focused window (Windows Me behavior)", @"wheel-focus", nil);
         // Mission Control and this menu list the guest's windows by title.
         NSMenu *windows = Submenu(bar, @"Window");
         NSApp.windowsMenu = windows;

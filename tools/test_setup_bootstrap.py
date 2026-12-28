@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The FreeDOS-to-Microsoft-DOS handoff permits exactly one extra initial boot."""
+"""The first boot of an installation, from the floppy made of the files of the CD."""
 from pathlib import Path
 import contextlib
 import io
 import os
+import shutil
 import signal
 import subprocess
 import sys
 import tempfile
-from types import SimpleNamespace
+import struct
+import time
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import setup_win98 as setup
 
 
-class BootstrapSequence(unittest.TestCase):
+class BootSequence(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -26,7 +28,7 @@ class BootstrapSequence(unittest.TestCase):
         self.floppy = self.work / 'boot.img'
         self.floppy.touch()
 
-    def sequence(self, events, *, bootstrap):
+    def sequence(self, events):
         calls = []
 
         def command(iso, disk, floppy, serial, monitor):
@@ -37,34 +39,58 @@ class BootstrapSequence(unittest.TestCase):
                     str(serial), body]
 
         with patch.object(setup, 'qemu_args', command), patch.object(setup.SetupPreview, 'frame'):
-            setup.run_setup(None, self.disk, self.floppy, self.work, 10, bootstrap=bootstrap)
+            setup.run_setup(None, self.disk, self.floppy, self.work, 10)
         return calls
 
-    def test_bootstrap_handoff_runs_second_boot_without_floppy(self):
+    def test_only_the_first_boot_has_the_floppy(self):
         calls = self.sequence([
-            ['NEO98_DOS_BOOT', 'NEO98_SYS_OK'],
-            ['NEO98_CD_OK', 'NEO98_SETUP_START', 'NEO98_SETUP_COMPLETE'],
-        ], bootstrap=True)
-        self.assertEqual(calls, [self.floppy, None])
+            ['NEO98_DOS_BOOT', 'NEO98_CD_OK', 'NEO98_SETUP_START'],
+            [],
+            ['NEO98_SETUP_COMPLETE'],
+        ])
+        self.assertEqual(calls, [self.floppy, None, None])
 
-    def test_regular_installation_does_not_gain_an_unexpected_reboot(self):
+    def test_a_reboot_before_setup_is_an_error(self):
         with self.assertRaisesRegex(RuntimeError, 'before Setup completed'):
-            self.sequence([['NEO98_DOS_BOOT', 'NEO98_SYS_OK']], bootstrap=False)
+            self.sequence([['NEO98_DOS_BOOT', 'NEO98_CD_OK']])
 
-    def test_bootstrap_requires_a_successful_system_transfer(self):
-        with self.assertRaisesRegex(RuntimeError, 'before Setup completed'):
-            self.sequence([['NEO98_DOS_BOOT']], bootstrap=True)
+    def test_guest_failure_stops_instead_of_rebooting(self):
+        for name in ('NEO98_CD_FAIL', 'NEO98_MBR_FAIL'):
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, name):
+                self.sequence([['NEO98_DOS_BOOT', name]])
 
-    def test_handoff_is_allowed_only_once(self):
-        with self.assertRaisesRegex(RuntimeError, 'before Setup completed'):
-            self.sequence([
-                ['NEO98_DOS_BOOT', 'NEO98_SYS_OK'],
-                ['NEO98_DOS_BOOT', 'NEO98_SYS_OK'],
-            ], bootstrap=True)
+    def hang(self, body, limit):
+        def command(iso, disk, floppy, serial, monitor):
+            return [sys.executable, '-c', body, str(serial), str(disk)]
+        start = 'import pathlib,sys,time; pathlib.Path(sys.argv[1]).write_text("NEO98_DOS_BOOT\\nNEO98_SETUP_START\\n");'
+        body = start + body
+        with patch.object(setup, 'qemu_args', command), patch.object(setup.SetupPreview, 'frame'), \
+                patch.object(setup, 'QUIET_LIMIT', limit):
+            setup.run_setup(None, self.disk, self.floppy, self.work, 8)
 
-    def test_guest_bootstrap_failure_stops_instead_of_rebooting(self):
-        with self.assertRaisesRegex(RuntimeError, 'NEO98_SYS_FAIL'):
-            self.sequence([['NEO98_DOS_BOOT', 'NEO98_SYS_FAIL']], bootstrap=True)
+    def test_a_guest_that_writes_nothing_any_more_hangs(self):
+        started = time.monotonic()
+        with self.assertRaisesRegex(RuntimeError, 'Windows Setup hangs'):
+            self.hang('time.sleep(30)', 2)
+        self.assertLess(time.monotonic() - started, 7)
+
+    def test_a_guest_that_writes_is_left_alone(self):
+        self.hang('[(time.sleep(.2), open(sys.argv[2], "ab").write(b"x")) for _ in range(20)];'
+                  'open(sys.argv[1], "a").write("NEO98_SETUP_COMPLETE\\n")', 2)
+
+
+class Disk(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('mformat'), 'mtools needed')
+    def test_boot_sector_knows_where_the_partition_starts(self):
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
+            path = Path(directory) / 'disk.raw'
+            setup.prepare_disk(path)
+            with path.open('rb') as disk:
+                for sector in (0, 6):
+                    disk.seek(setup.PARTITION_OFFSET + sector * setup.SECTOR)
+                    boot = disk.read(setup.SECTOR)
+                    self.assertEqual(boot[510:], b'\x55\xaa')
+                    self.assertEqual(struct.unpack_from('<I', boot, 28)[0], setup.PARTITION_START)
 
 
 class BootSelection(unittest.TestCase):
@@ -74,52 +100,29 @@ class BootSelection(unittest.TestCase):
         self.root = Path(temporary.name)
         self.iso = self.root / 'source.iso'
         self.iso.write_bytes(b'fixture')
-        self.record = {'sha256': 'a' * 64, 'profile': 'english-se'}
+        self.record = {'sha256': 'a' * 64, 'profile': 'english-me'}
 
-    def install(self, inspection):
-        helper = Mock()
+    def test_every_cd_gets_the_floppy_made_of_its_own_files(self):
         key = 'QQQQQ-' 'WWWWW-' 'EEEEE-' 'RRRRR-' 'TTTTT'
         with patch.object(setup.win98_c, 'ready', return_value=False), \
                 patch.object(setup, 'check_iso', return_value=self.record), \
                 patch.object(setup, 'require_commands'), \
-                patch.object(setup, 'inspect_iso', **inspection), \
-                patch.object(setup, 'check_boot_files') as check, \
                 patch.object(setup, 'prepare_disk'), patch.object(setup, 'stage_finish'), \
-                patch.object(setup, 'prepare_floppy') as native, \
+                patch.object(setup.win98_boot, 'prepare_floppy') as floppy, \
                 patch.object(setup, 'run_setup') as run, patch.object(setup, 'validate_disk'), \
-                patch.object(setup, 'import_folder'), \
-                patch.dict(sys.modules, {'win98_boot': SimpleNamespace(prepare_bootstrap=helper)}):
+                patch.object(setup, 'import_folder'), contextlib.redirect_stdout(io.StringIO()) as output:
             result = setup.setup(self.iso, folder=self.root / 'C', work_root=self.root / 'work',
                                  product_key=key, user=True)
-        return result, helper, native, run, check
-
-    def test_nonbootable_full_image_uses_freedos_and_original_answer(self):
-        result, helper, native, run, check = self.install({'side_effect': setup.NoBootImage('no catalog')})
         self.assertEqual(result, 0)
-        helper.assert_called_once()
-        native.assert_not_called()
-        check.assert_not_called()
-        self.assertTrue(run.call_args.kwargs['bootstrap'])
-        self.assertEqual(helper.call_args.args[0], self.iso.resolve())
-        self.assertEqual(helper.call_args.kwargs['partition_offset'], setup.PARTITION_OFFSET)
-        self.assertEqual(helper.call_args.kwargs['cache_dir'], self.root / 'work/boot-cache')
-        self.assertIn(b'[BatchSetup]', helper.call_args.args[3])
+        floppy.assert_called_once()
+        self.assertEqual(floppy.call_args.args[0], self.iso.resolve())
+        self.assertIn(b'[BatchSetup]', floppy.call_args.args[2])
+        self.assertEqual(floppy.call_args.kwargs['program'], 'SETUP.EXE')
+        run.assert_called_once()
+        self.assertNotIn(key, output.getvalue())
 
-    def test_bootable_source_keeps_its_original_dos_floppy(self):
-        result, helper, native, run, check = self.install({'return_value': b'original boot floppy'})
-        self.assertEqual(result, 0)
-        helper.assert_not_called()
-        native.assert_called_once()
-        check.assert_called_once()
-        self.assertFalse(run.call_args.kwargs['bootstrap'])
-
-    def test_damaged_boot_image_is_not_silently_replaced(self):
-        with self.assertRaisesRegex(RuntimeError, 'invalid boot checksum'):
-            self.install({'side_effect': RuntimeError('invalid boot checksum')})
-        self.assertFalse((self.root / 'C').exists())
-
-    def test_main_removes_unfinished_disk_after_a_bootstrap_timeout(self):
-        import win98_boot
+    def test_main_removes_unfinished_disk_after_a_timeout(self):
+        win98_boot = setup.win98_boot
         target = self.root / 'C'
         work = self.root / 'install'
         partial = work / ('a' * 16)

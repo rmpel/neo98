@@ -1,29 +1,53 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Andreas Horvath
-"""FreeDOS OEM boot-sector helper for authenticated nonbootable Windows 98 media.
+"""The floppy that starts Setup of Windows Me, made of files of the user's CD.
+
+The retail CD of Windows Me cannot boot, and one that can only carries the same
+startup disk, so the floppy is always made here. What differs from Windows 98:
+
+- IO.SYS of a floppy is WINBOOT.EBD; WINBOOT.SYS starts from a hard disk only.
+- The boot sector is the FAT12 one inside SYS.COM. DOS of Windows Me does not
+  start from the FreeDOS sector Neo98 uses for Windows 98.
+- IO.SYS has its own XMS manager; HIMEM.SYS stays away.
+- DOS of Windows Me has no COM1 device, "ECHO text>COM1" writes nothing.
+  SAY.COM writes its arguments to the port itself.
+- SYS.COM refuses a C: without Windows ("Use Windows SETUP to make drive C:
+  bootable"). Setup does that, so nothing transfers the system before it.
 
 No Microsoft files are downloaded. The caller must authenticate the ISO first.
-See docs/FREEDOS-BOOT.md for provenance and the two-boot protocol.
 """
 from pathlib import Path
-import hashlib
 import os
 import subprocess
 import tempfile
 
 import win98_iso
 
-BOOT_DIRECTORY = Path(__file__).resolve().parent / 'freedos_boot'
-BOOT_SHA256 = '16fc322080d3363e920edd677824d3f5c0d880620decd78d0fba7ed6b1ccfcf2'
-BOOT_FILES = ('WINBOOT.SYS', 'COMMAND.COM', 'HIMEM.SYS', 'OAKCDROM.SYS',
-              'MSCDEX.EXE', 'FDISK.EXE')
+# The file on the CD and its name on the floppy.
+BOOT_FILES = {'WINBOOT.EBD': 'IO.SYS', 'COMMAND.COM': 'COMMAND.COM', 'OAKCDROM.SYS': 'OAKCDROM.SYS',
+              'MSCDEX.EXE': 'MSCDEX.EXE', 'FDISK.EXE': 'FDISK.EXE'}
+SECTOR = 512
+# The BIOS parameter block, which describes the disk and stays mformat's.
+BPB = slice(11, 62)
 
 
-def boot_sector():
-    data = (BOOT_DIRECTORY / 'win98-fat12.bin').read_bytes()
-    if len(data) != 512 or hashlib.sha256(data).hexdigest() != BOOT_SHA256:
-        raise RuntimeError('FreeDOS OEM boot sector SHA256 mismatch')
-    return data
+def say_program():
+    """SAY.COM: its arguments and a line end to the first serial port.
+
+        mov si,82h / mov cl,[80h] / xor ch,ch / dec cx / jcxz end
+        next: lodsb / call put / loop next
+        end: mov al,13 / call put / mov al,10 / call put / int 20h
+        put: mov ah,al / mov dx,3FDh / wait: in al,dx / test al,20h / jz wait
+             mov dx,3F8h / mov al,ah / out dx,al / ret
+    """
+    head = bytes.fromhex('be82008a0e800030ed49e306')
+    loop = bytes.fromhex('ace80000e2fa')
+    end = bytes.fromhex('b00de80000b00ae80000cd20')
+    put = bytes.fromhex('88c4bafd03eca82074fbbaf80388e0eec3')
+    code = bytearray(head + loop + end)
+    for call in (len(head) + 1, len(head) + len(loop) + 2, len(head) + len(loop) + 7):
+        code[call + 1:call + 3] = (len(code) - (call + 3)).to_bytes(2, 'little')
+    return bytes(code) + put
 
 
 def _run(*args):
@@ -32,9 +56,9 @@ def _run(*args):
         result = subprocess.run(tuple(map(str, args)), stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, timeout=60)
     except subprocess.TimeoutExpired:
-        raise RuntimeError(f'FreeDOS bootstrap command timed out: {args[0]}') from None
+        raise RuntimeError(f'Boot floppy command timed out: {args[0]}') from None
     if result.returncode:
-        raise RuntimeError(f'FreeDOS bootstrap command failed: {args[0]}')
+        raise RuntimeError(f'Boot floppy command failed: {args[0]}')
     return result.stdout
 
 
@@ -60,116 +84,86 @@ def _dos(text):
 
 
 def extract_boot_files(iso):
-    """Select the original SE setup boot files, not duplicate installed copies."""
+    """The boot files out of the cabinets of the CD, by their names there."""
     files = win98_iso.setup_files(Path(iso))
-    if 'BASE5.CAB' not in files:
-        raise RuntimeError('Windows 98 setup boot cabinet BASE5.CAB is missing')
-    # Select non-spanning records in BASE5 rather than duplicate CAB sets.
-    with Path(iso).open('rb') as image:
-        lba, size, flags = files['BASE5.CAB']
-        if flags & 2 or not 0 < size <= 16 * 1024 * 1024:
-            raise RuntimeError('Invalid Windows 98 boot cabinet')
-        data = win98_iso._read(image, lba * win98_iso.SECTOR, size)
-    info = win98_iso._cabinet(data, size, 'BASE5.CAB')
+    result = win98_iso._content_files(iso, files, [*BOOT_FILES, 'EBD.CAB'])
+    # The SYS.COM of the startup disk, for the boot sector in it.
+    ebd = result.pop('EBD.CAB')
+    info = win98_iso._cabinet(ebd, len(ebd), 'EBD.CAB')
+    matches = [(size, folder) for name, size, folder in info['files'] if name == 'SYS.COM']
+    if len(matches) != 1 or matches[0][1] >= 0xfffd:
+        raise RuntimeError('Missing or ambiguous startup disk file SYS.COM')
     with tempfile.TemporaryDirectory(prefix='neo98-boot-cab-') as directory:
-        cabinet = Path(directory) / 'BASE5.CAB'
-        _private_write(cabinet, data)
-        result = {}
-        for name in BOOT_FILES:
-            matches = [(size, folder) for item, size, folder in info['files'] if item == name]
-            if len(matches) != 1 or matches[0][1] >= 0xfffd:
-                raise RuntimeError(f'Missing or ambiguous setup boot file {name}')
-            result[name] = win98_iso._extract(cabinet, name, matches[0][0])
-        # EBD.CAB spans BASE4/BASE5. The existing bounded extractor follows
-        # its continuation and checks all lengths before returning the bytes.
-        ebd = win98_iso._content_files(iso, files, ['EBD.CAB'])['EBD.CAB']
-        ebd_path = Path(directory) / 'EBD.CAB'
-        _private_write(ebd_path, ebd)
-        info = win98_iso._cabinet(ebd, len(ebd), 'EBD.CAB')
-        for name in ('SYS.COM', 'RESTART.COM'):
-            matches = [(size, folder) for item, size, folder in info['files'] if item == name]
-            if len(matches) != 1 or matches[0][1] >= 0xfffd:
-                raise RuntimeError(f'Missing or ambiguous emergency boot file {name}')
-            result[name] = win98_iso._extract(ebd_path, name, matches[0][0])
-        return result
+        cabinet = Path(directory) / 'EBD.CAB'
+        _private_write(cabinet, ebd)
+        result['SYS.COM'] = win98_iso._extract(cabinet, 'SYS.COM', matches[0][0])
+    return result
 
 
-def prepare_bootstrap(iso, disk, floppy, answer, scratch, *, cache_dir=None,
-                      partition_offset=1048576, program='SETUP.EXE'):
-    """Stage two boots on an existing private FAT32 disk and fresh helper floppy.
+def boot_sector(system):
+    """The FAT12 boot sector SYS.COM writes to a floppy."""
+    at = -1
+    while (at := system.find(b'\xeb<\x90MSWIN4.1', at + 1)) >= 0:
+        sector = system[at:at + SECTOR]
+        if len(sector) == SECTOR and sector[54:59] == b'FAT12' and sector[510:] == b'\x55\xaa':
+            return sector
+    raise RuntimeError('SYS.COM of the CD holds no FAT12 boot sector')
 
-    Caller creates NEO98 directory (stage_finish), authenticates ISO, and runs
-    QEMU once with floppy, then without it after SYS_OK and a clean reboot.
-    """
-    scratch = Path(scratch)
+
+def make_bootable(floppy, sector):
+    """Put the code of `sector` in front of the floppy, around its own BPB."""
+    with Path(floppy).open('r+b') as image:
+        first = bytearray(image.read(SECTOR))
+        if len(first) != SECTOR:
+            raise RuntimeError('Boot floppy image is too small')
+        described = bytes(first[BPB])
+        first[:] = sector
+        first[BPB] = described
+        first[0x24] = 0     # BIOS drive A:
+        image.seek(0)
+        image.write(first)
+
+
+def prepare_floppy(iso, floppy, answer, scratch, *, program='SETUP.EXE'):
+    """Make the floppy that writes the MBR of the prepared disk and starts Setup
+    with `answer`. The caller has authenticated the ISO and made C:."""
+    scratch, floppy = Path(scratch), Path(floppy)
     originals = extract_boot_files(iso)
-    # cache_dir is retained in the API; the tiny GPL boot sector is bundled,
-    # so this path performs no downloads and writes nothing to the app bundle.
-    sector = boot_sector()
-    boot_path = scratch / 'freedos-oem.bin'
-    _private_write(boot_path, sector)
-    try:
-        _private_write(floppy, b'')
-        _run('mformat', '-C', '-f', '1440', '-B', boot_path, '-i', floppy, '::')
-    finally:
-        boot_path.unlink(missing_ok=True)
-    for name, destination in (('WINBOOT.SYS', 'IO.SYS'), ('COMMAND.COM', 'COMMAND.COM'),
-                              ('SYS.COM', 'SYS.COM'), ('FDISK.EXE', 'FDISK.EXE'),
-                              ('RESTART.COM', 'RESTART.COM')):
+    # Private from the start: the answer file has the product key.
+    _private_write(floppy, bytes(1440 * 1024))
+    _run('mformat', '-f', '1440', '-i', floppy, '::')
+    make_bootable(floppy, boot_sector(originals['SYS.COM']))
+    # IO.SYS first: its boot sector loads it from the first entry of the root.
+    for name, destination in BOOT_FILES.items():
         _copy(floppy, originals[name], '::' + destination, scratch)
+    _copy(floppy, say_program(), '::SAY.COM', scratch)
     _copy(floppy, _dos('[Options]\nBootGUI=0\nLogo=0\nBootDelay=0'), '::MSDOS.SYS', scratch)
-    _copy(floppy, _dos(r'SHELL=A:\COMMAND.COM A:\ /E:2048 /P'), '::CONFIG.SYS', scratch)
     _copy(floppy, _dos(r'''
-@ECHO OFF
-ECHO NEO98_DOS_BOOT>COM1
-A:\FDISK.EXE /MBR
-IF ERRORLEVEL 1 GOTO MBRFAIL
-A:\SYS.COM A: C:
-IF ERRORLEVEL 1 GOTO SYSFAIL
-ECHO NEO98_SYS_OK>COM1
-A:\RESTART.COM
-GOTO END
-:MBRFAIL
-ECHO NEO98_MBR_FAIL>COM1
-GOTO END
-:SYSFAIL
-ECHO NEO98_SYS_FAIL>COM1
-:END
-'''), '::AUTOEXEC.BAT', scratch)
-    volume = f'{disk}@@{partition_offset}'
-    for name in ('WINBOOT.SYS', 'COMMAND.COM', 'HIMEM.SYS', 'OAKCDROM.SYS', 'MSCDEX.EXE'):
-        content = originals[name]
-        destination = {'WINBOOT.SYS': '::IO.SYS', 'COMMAND.COM': '::COMMAND.COM'}.get(name, f'::/Neo98/{name}')
-        _copy(volume, content, destination, scratch)
-    _copy(volume, _dos('[Options]\nBootGUI=0\nLogo=0\nBootDelay=0\n'), '::MSDOS.SYS', scratch)
-    _copy(volume, _dos(r'''
-DEVICE=C:\NEO98\HIMEM.SYS /TESTMEM:OFF
-DEVICE=C:\NEO98\OAKCDROM.SYS /D:OEMCD001
+DEVICE=A:\OAKCDROM.SYS /D:OEMCD001
 FILES=40
 BUFFERS=20
 LASTDRIVE=Z
-SHELL=C:\COMMAND.COM C:\ /E:2048 /P
+SHELL=A:\COMMAND.COM A:\ /E:2048 /P
 '''), '::CONFIG.SYS', scratch)
-    _copy(volume, _dos(r'''
+    _copy(floppy, _dos(r'''
 @ECHO OFF
-CALL C:\NEO98\INSTALL.BAT
-'''), '::AUTOEXEC.BAT', scratch)
-    _copy(volume, _dos(r'''
-@ECHO OFF
-PATH=C:\;C:\NEO98;D:\WIN98
-ECHO NEO98_MSDOS_BOOT>COM1
-C:\NEO98\MSCDEX.EXE /D:OEMCD001 /L:D
-IF ERRORLEVEL 1 GOTO CDFAIL
-IF NOT EXIST D:\WIN98\<SETUP> GOTO CDFAIL
-ECHO NEO98_CD_OK>COM1
-REM Setup must own subsequent boots, including after its first restart.
-DEL C:\AUTOEXEC.BAT
-ECHO NEO98_SETUP_START>COM1
-D:\WIN98\<SETUP> C:\NEO98\MSBATCH.INF /IS /IE /IM
-ECHO NEO98_SETUP_RETURNED>COM1
+PATH=A:\;D:\<FOLDER>
+A:\SAY.COM NEO98_DOS_BOOT
+A:\MSCDEX.EXE /D:OEMCD001 /L:D
+IF NOT EXIST D:\<FOLDER>\<SETUP> GOTO CDFAIL
+A:\SAY.COM NEO98_CD_OK
+A:\FDISK.EXE /MBR
+IF ERRORLEVEL 1 GOTO MBRFAIL
+D:\<FOLDER>\SMARTDRV.EXE 8192
+A:\SAY.COM NEO98_SETUP_START
+D:\<FOLDER>\<SETUP> A:\MSBATCH.INF /IS /IE /IM /NM
+A:\SAY.COM NEO98_SETUP_RETURNED
 GOTO END
 :CDFAIL
-ECHO NEO98_CD_FAIL>COM1
+A:\SAY.COM NEO98_CD_FAIL
+GOTO END
+:MBRFAIL
+A:\SAY.COM NEO98_MBR_FAIL
 :END
-'''.replace('<SETUP>', program)), '::/Neo98/INSTALL.BAT', scratch)
-    _copy(volume, answer, '::/Neo98/MSBATCH.INF', scratch)
+'''.replace('<SETUP>', program).replace('<FOLDER>', win98_iso.SETUP_FOLDER)), '::AUTOEXEC.BAT', scratch)
+    _copy(floppy, answer, '::MSBATCH.INF', scratch)

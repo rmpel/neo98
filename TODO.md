@@ -17,17 +17,14 @@ Windows version on the drive.
 
 ## State
 
-Windows ME (4.90.3000, English retail) installs in QEMU and starts: desktop,
-Start menu, taskbar, Paint, and the welcome video in Media Player 7. The
-installer in this branch cannot install ME yet; that was done with a separate
-script. The existing tests have not been run on this branch.
+Windows ME (4.90.3000, English retail) installs from its CD with the setup
+assistant's installer and starts: desktop, Start menu, taskbar, Paint, and the
+welcome video in Media Player 7. Of the existing tests, only those of the
+installer, the names and the packages have been run on this branch.
 
 - `[x]` done or checked, nothing left to do
 - `[~]` works in this branch as a probe, still to be built properly
 - `[ ]` not started
-
-The `[~]` items of section 5 (installer) worked in that separate script and
-are not in this branch.
 
 ## 1. Name and identity
 
@@ -42,15 +39,16 @@ are not in this branch.
 - [~] Own bundle identifier, so both apps can be installed side by side (`tools/mac_app.py`, `tools/host_dock.mm`, `tools/host_game_machine.h`, `tools/host_game_menu.mm`). The probe uses `local.neome`; choose a real one
 - [~] Own data, settings and log folders: `~/neoME`, `~/Library/Application Support/neoME`, `~/Library/Logs/neoME` (`tools/host_settings.h`, `tools/setup_win98.py`), and no moving of folders of Neo98 or its older name
 - [~] The updater must not install a Neo98 release over neoME (`tools/update_app.py`); see below for its address
-- [~] The Windows user is `neoME` and the computer `NEOME`, no longer `NEO98` (`answer_file` in `tools/setup_win98.py`)
+- [x] The Windows user is `neoME` and the computer `NEOME`, no longer `NEO98` (`answer_file` in `tools/setup_win98.py`)
   - Only for new installations: a drive that exists keeps "Log Off NEO98..."
   - Setup writes the user name into `USER.EXE`, so checksums recorded after installation depend on it (`USER_NAME_VARIANTS` in `tools/win98_c.py`)
   - Maybe let the user choose the name in the setup assistant
 - [~] File names of the build: `neoME.app`, `neoME.dmg`, `neoME-x86_64.AppImage`, release workflow. The disk image and the Linux files have not been built yet
 - [ ] Linux: `neo98.desktop`, `share/neo98` and `lib/neo98` still carry the old name and would clash with an installed Neo98
 - [x] Decided: internal names stay (`neo98.py`, `NEO98_*`, `src/win98_*`, driver files, hardware identifiers, the log prefix `NEO98 HOST`). That keeps merging from Neo98 easy, and drives that exist keep working
+- [ ] Rename `tools/setup_win98.py`, for example to `tools/setup_winme.py`: it installs only Windows Me now. An exception to the line above. The assistants (Mac and Linux), `neo98.py`, the packages and the tests call it by name
 - [ ] The updater still looks at the releases of Neo98 (`REPOSITORY` in `tools/update_app.py`). Builds that are no release do not look at all; change it before the first release
-- [~] Texts that say "Windows 98": changed in the menu, the About panel and System Properties. Left: the setup assistant (it still installs 98 SE), game machines, error messages, and `ProductName` in `src/win98_kernel_misc.h`
+- [~] Texts that say "Windows 98": changed in the menu, the About panel and System Properties. Left: game machines, error messages, and `ProductName` in `src/win98_kernel_misc.h`
 
 ## 2. Know which Windows is on the drive
 
@@ -92,19 +90,28 @@ Found missing during the first boot, none of them stopped it:
 
 ## 5. Installer
 
-- [ ] Recognize the ME CD: a profile in `tools/win98_isos.json`; its `SETUPPP.INF` has no `OS_VERSION`, so identify it another way
-- [ ] Setup folder `WIN9X` instead of `WIN98`, and other cabinet names (boot files in `BASE2.CAB`, not `BASE5.CAB`)
-- [~] The retail CD is not bootable: build the floppy with `WINBOOT.EBD` as `IO.SYS`
-- [~] Take the FAT12 boot sector from ME's own `SYS.COM`; the bundled FreeDOS one hangs with ME
-- [~] Leave out `HIMEM.SYS`; ME has a memory manager built in
-- [~] ME's DOS cannot write to `COM1`: report progress with a small program that writes to the serial port itself
-- [~] Write the partition start (2048) into the FAT32 boot sector's hidden sectors field; without it the first start from the hard disk hangs
-- [~] Run QEMU with ACPI off (chosen as a precaution, not shown to be needed)
-- [ ] ME's texts for the setup pages that are recognized on the screen
-- [ ] Notice a hang during setup and say so, instead of waiting for the two hour limit
+Done, and proven with one complete installation from the retail CD (32 minutes):
+
+- [x] Recognize the ME CD by its system files (`tools/win98_isos.json`); it names neither version nor language. A Windows 98 CD gets a message of its own
+- [x] Setup folder `WIN9X`, ME's cabinet names, and `CATALOG.CAB`, which is no cabinet
+- [x] Always a boot floppy made of files of the CD (`tools/win98_boot.py`): `WINBOOT.EBD` as `IO.SYS`, the boot sector out of `SYS.COM`, no `HIMEM.SYS`. The FreeDOS boot sector of Neo98 is gone
+- [x] No `SYS C:`: ME's refuses an empty drive, Setup makes C: bootable itself
+- [x] `SAY.COM` for the progress reports; ME's DOS cannot write to `COM1`
+- [x] The partition start in the FAT32 boot sector's hidden sectors field; without it the first start from the hard disk hangs
+- [x] QEMU with ACPI off (a precaution, not shown to be needed)
+- [x] ME's texts for the setup pages. None of the pages came up in the test, the answer file covers them
+- [x] A hang ends the installation after 5 minutes without a disk write (47 seconds was the longest pause)
+- [x] Without a settings file the app uses `~/neoME` when Windows is there
+- [x] Texts of the setup assistant
+- [x] The logon refused its own empty password for a user name with small letters (`StartPasswordList` in `src/x86_shell.cpp`). Neo98 has the same error, it only never shows with the name NEO98
+
+Left:
+
+- [ ] Other CDs: OEM, other languages, Upgrade. Each needs its own checksums and a test
+- [ ] "Use existing installation" with the ME of a real PC has not been tried
+- [ ] The first start shows an empty blue desktop for more than 40 seconds, while Windows makes its first restore point (`RegPCH_02_RSTRUI` in `RunOnce`). Leave it out if System Restore gets switched off (section 6)
 - [ ] Autostart cleanup for ME (`tools/win98_folder.py`)
-- [ ] Without a settings file the app shows the setup assistant, even when `~/neoME/C` is there. For now `settings.ini` has to name the folder (`machine = ...`)
-- [ ] Setup assistant texts and the "Use existing installation" route for ME
+- [ ] The setup assistant on Linux: texts changed, never built or run
 
 ## 6. First boot in Neo98
 

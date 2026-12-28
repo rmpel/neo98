@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The cabinets of the Windows 98 CD on drive C:, as on a preinstalled PC.
+"""The cabinets of the Windows Me CD on drive C:, as on a preinstalled PC.
 
-Windows 98 installs drivers and components out of the cabinet files of the
-CD's WIN98 folder: the Add Printer wizard, Add/Remove Programs > Windows Setup,
-the hardware wizard. SETUPX looks there first through the source path of
-setup, HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Setup "SourcePath",
-and asks for the CD when the files are not there ("Insert Windows 98 Second
-Edition CD-ROM"). "Discover Windows 98" on the Welcome screen (TOUR98.EXE)
-starts the Windows 98 Tour out of WINDOWS\\OPTIONS\\CABS\\TOUR, else out of
-TOUR below SourcePath, and asks for the CD when DISCOVER.EXE is in neither.
-A computer maker's preinstallation copies the WIN98 folder with its TOUR to
-C:\\WINDOWS\\OPTIONS\\CABS and points SourcePath at it; this
-step does the same with the checked ISO of `neo98.py setup`, so no prompt for
-the CD comes. The value goes into the registry change journal beside the
-folder, the layer the runtime replays over the imported hives, and the step
-notes itself in the done-marker so it runs once. README.md.
+Windows installs drivers and components out of the cabinet files of the CD's
+WIN9X folder: the Add Printer wizard, Add/Remove Programs > Windows Setup, the
+hardware wizard. SETUPX looks there first through the source path of setup,
+HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Setup "SourcePath", and asks
+for the CD when the files are not there. Setup of Windows Me copies them to
+C:\\WINDOWS\\OPTIONS\\INSTALL and sets SourcePath itself, unlike that of Windows
+98. This step compares them with the checked ISO, copies what is missing, and
+writes SourcePath into the registry change journal beside the folder; that also
+helps a drive of a PC that got its Windows another way. The step notes itself
+in the done-marker so it runs once. README.md.
 
     build/analysis-venv/bin/python tools/win98_cabs.py --iso ISO [--folder FOLDER]
 """
@@ -30,29 +26,23 @@ import win98_c  # noqa: E402
 import win98_folder  # noqa: E402
 import win98_iso  # noqa: E402
 
-TARGET = ("WINDOWS", "OPTIONS", "CABS")
-SOURCE = "C:\\WINDOWS\\OPTIONS\\CABS"
+TARGET = ("WINDOWS", "OPTIONS", "INSTALL")
+SOURCE = "C:\\WINDOWS\\OPTIONS\\INSTALL"
 KEY = "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Setup"
 REG_SZ = 1
 SECTOR = 2048
-# 2: the Windows 98 Tour in TOUR as well.
 VERSION = 2
-TOUR = "TOUR"
 
 
 def iso_files(iso):
-    """(name, offset, size) of every file in the ISO's WIN98 folder and below
-    its TOUR, the Tour's as 'TOUR/SUB/NAME.EXT'."""
-    files = [(name, lba * SECTOR, size)
-             for name, (lba, size, flags) in win98_iso.setup_files(iso).items()
-             if not flags & 2]
-    files += [(f"{TOUR}/{name}", lba * SECTOR, size)
-              for name, (lba, size) in win98_iso.setup_tree(iso, TOUR).items()]
-    return files
+    """(name, offset, size) of every file in the setup folder of the ISO."""
+    return [(name, lba * SECTOR, size)
+            for name, (lba, size, flags) in win98_iso.setup_files(iso).items()
+            if not flags & 2]
 
 
 def copy(iso, folder):
-    """Copy the WIN98 folder of `iso` to WINDOWS\\OPTIONS\\CABS of `folder`;
+    """Copy the setup folder of `iso` to WINDOWS\\OPTIONS\\INSTALL of `folder`;
     an identical file stays. Returns (files, bytes)."""
     target = Path(folder).joinpath(*TARGET)
     target.mkdir(parents=True, exist_ok=True)
@@ -80,7 +70,7 @@ def copy(iso, folder):
                 while left:
                     chunk = image.read(min(left, 1 << 20))
                     if not chunk:
-                        raise RuntimeError(f"{iso} ends inside WIN98\\{name}")
+                        raise RuntimeError(f"{iso} ends inside {name}")
                     out.write(chunk)
                     left -= len(chunk)
     return files, total

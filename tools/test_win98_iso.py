@@ -30,10 +30,10 @@ def record(name, lba, size, flags=0):
     return data
 
 
-def iso_bytes(entries):
-    """One PVD, a root directory and a WIN98 directory; no boot image."""
+def iso_bytes(entries, folder='WIN9X'):
+    """One PVD, a root directory and a WIN9X directory; no boot image."""
     image = bytearray(22 * w.SECTOR)
-    root = record('WIN98', 21, w.SECTOR, 2)
+    root = record(folder, 21, w.SECTOR, 2)
     image[20*w.SECTOR:20*w.SECTOR+len(root)] = root
     directory = bytearray()
     for name, payload in entries:
@@ -76,8 +76,8 @@ def cabinet(entries, *, next_name=None, folder=0):
             + struct.pack('<IHH', 0, len(payload), len(payload)) + payload)
 
 
-def metadata(version='4,10,0,2222', language='EN', product='1'):
-    return f'[data]\nProductType={product}\n[Strings]\nLANG="{language}"\nOS_VERSION="{version}"\n'.encode()
+def metadata(product='1'):
+    return f'[data]\nProductType={product}\n[Strings]\nSubVersionString = " "\n'.encode()
 
 
 class IsoValidationTests(unittest.TestCase):
@@ -100,7 +100,7 @@ class IsoValidationTests(unittest.TestCase):
     def make(self, *, inf=None, payloads=None, extra=(), cab=None):
         entries = [('SETUP.EXE', b'setup'), ('SMARTDRV.EXE', b'smartdrv'),
                    ('PRECOPY1.CAB', cabinet([('SETUPPP.INF', metadata() if inf is None else inf)])),
-                   ('WIN98_21.CAB', cabinet(self.payloads if payloads is None else payloads) if cab is None else cab)]
+                   ('WIN_21.CAB', cabinet(self.payloads if payloads is None else payloads) if cab is None else cab)]
         self.iso.write_bytes(iso_bytes(entries + list(extra)))
         return self.iso
 
@@ -129,15 +129,24 @@ class IsoValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(w.CompatibilityError, 'Missing required setup file'):
             self.validate()
 
-    def test_first_edition(self):
-        self.make(inf=metadata(version='4,10,0,1998'))
-        with self.assertRaisesRegex(w.CompatibilityError, 'OS_VERSION'):
+    def test_windows_98_cd_is_named(self):
+        self.iso.write_bytes(iso_bytes([('SETUP.EXE', b'setup'), ('SMARTDRV.EXE', b'smartdrv')], 'WIN98'))
+        with self.assertRaisesRegex(w.CompatibilityError, 'This is a Windows 98 CD'):
             self.validate()
 
-    def test_other_language(self):
-        self.make(inf=metadata(language='DE'))
-        with self.assertRaisesRegex(w.CompatibilityError, 'language'):
+    def test_cd_of_something_else(self):
+        self.iso.write_bytes(iso_bytes([('SETUP.EXE', b'setup')], 'GAME'))
+        with self.assertRaisesRegex(w.CompatibilityError, 'expected a Windows Me CD'):
             self.validate()
+
+    def test_signature_catalogue_is_no_cabinet(self):
+        self.make(extra=[('CATALOG.CAB', b'0\x83 signed data')])
+        self.assertEqual(self.validate()['media_type'], 'full')
+
+    def test_profile_gives_version_and_language(self):
+        self.make()
+        result = self.validate()
+        self.assertEqual((result['os_version'], result['language']), ('4.90.3000', 'EN'))
 
     def test_upgrade_despite_matching_critical_files(self):
         self.make(inf=metadata(product='2'))
@@ -152,19 +161,17 @@ class IsoValidationTests(unittest.TestCase):
                     self.validate()
 
     def test_duplicate_metadata(self):
-        for inf in (metadata()+b'LANG=EN\n', metadata()+b'[DATA]\nproducttype=2\n'):
-            with self.assertRaisesRegex(w.CompatibilityError, 'Duplicate'):
-                w._metadata(inf)
+        with self.assertRaisesRegex(w.CompatibilityError, 'Duplicate'):
+            w._product_type(metadata() + b'[DATA]\nproducttype=2\n')
 
     def test_product_type_must_be_in_data_section(self):
-        self.assertIsNone(w._metadata(b'[Strings]\nProductType=1\n')[2])
+        self.assertIsNone(w._product_type(b'[Strings]\nProductType=1\n'))
 
     def test_comments_quotes_and_case_in_metadata(self):
-        self.assertEqual(w._metadata(b'[data]\n producttype = "9" ; full\n[strings]\nlang="EN"\nos_version=4,10,0,2222'),
-                         ('4,10,0,2222', 'EN', '9'))
+        self.assertEqual(w._product_type(b'[Data]\n producttype = "9" ; full\n[strings]\n'), '9')
 
     def test_missing_cab_chain_member(self):
-        self.make(cab=cabinet(self.payloads, next_name='WIN98_22.CAB'))
+        self.make(cab=cabinet(self.payloads, next_name='WIN_22.CAB'))
         with self.assertRaisesRegex(w.CompatibilityError, 'Missing cabinet chain member'):
             self.validate()
 
@@ -239,7 +246,8 @@ class IsoValidationTests(unittest.TestCase):
 
     def test_translated_setup_name(self):
         self.iso.write_bytes(iso_bytes([('INSTALAR.EXE', b'setup'), ('SMARTDRV.EXE', b'smartdrv')]))
-        self.assertIn('INSTALAR.EXE', w.setup_files(self.iso))
+        with patch.object(w, 'SETUP_PROGRAMS', {'EN': 'SETUP.EXE', 'ES': 'INSTALAR.EXE'}):
+            self.assertIn('INSTALAR.EXE', w.setup_files(self.iso))
 
     def test_setup_name_of_another_language(self):
         self.make()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Bounded ISO9660 inspection and Windows 98 SE content validation.
+"""Bounded ISO9660 inspection and Windows Me content validation.
 
 Only cabextract is required beyond Python's standard library. Profiles pin the
 original files used by the native runtime; matching setup metadata alone does
@@ -26,8 +26,13 @@ EXTRACT_TIMEOUT = 30
 # What a copy into the temporary directory leaves free there.
 MIN_FREE_SPACE = 64 << 20
 MANIFEST = Path(__file__).with_name('win98_isos.json')
-# Setup's name in the WIN98 folder: the Spanish CD translates it.
-SETUP_PROGRAMS = {'EN': 'SETUP.EXE', 'DE': 'SETUP.EXE', 'ES': 'INSTALAR.EXE'}
+# The folder of Setup on the CD, and that of a Windows 98 CD.
+SETUP_FOLDER = 'WIN9X'
+OTHER_FOLDER = 'WIN98'
+# Setup's name in that folder.
+SETUP_PROGRAMS = {'EN': 'SETUP.EXE'}
+# The signatures of the system files (PKCS #7), no cabinet despite its name.
+NOT_CABINETS = ('CATALOG.CAB',)
 SAFE_NAME = re.compile(r'[A-Z0-9_][A-Z0-9_.-]{0,126}\Z')
 
 
@@ -56,7 +61,7 @@ def _both(data, offset, width):
 
 
 def setup_files(iso: Path) -> dict:
-    """Return uppercase WIN98 names mapped to (LBA, size, flags)."""
+    """Return uppercase names of the setup folder mapped to (LBA, size, flags)."""
     with Path(iso).open('rb') as image:
         image.seek(0, 2)
         image_size = image.tell()
@@ -105,7 +110,7 @@ def setup_files(iso: Path) -> dict:
             if name.endswith(';1'):
                 name = name[:-2]
             if not SAFE_NAME.fullmatch(name) or name in ('.', '..') or '..' in name:
-                if root:  # Only WIN98 is ever looked up there.
+                if root:  # Only the setup folder is ever looked up there.
                     return None, (lba, size, flags)
                 _fail(f'Unsafe ISO9660 filename: {raw!r}')
             return name, (lba, size, flags)
@@ -137,100 +142,14 @@ def setup_files(iso: Path) -> dict:
 
         _, root = record(pvd[156:156 + pvd[156]])
         entries = directory(root, root=True)
-        if 'WIN98' not in entries:
-            _fail('ISO has no WIN98 setup directory')
-        files = directory(entries['WIN98'])
+        if SETUP_FOLDER not in entries:
+            if OTHER_FOLDER in entries:
+                _fail('This is a Windows 98 CD. neoME installs Windows Me; for Windows 98 use Neo98')
+            _fail(f'ISO has no {SETUP_FOLDER} setup directory; expected a Windows Me CD')
+        files = directory(entries[SETUP_FOLDER])
         for name in (next((n for n in SETUP_PROGRAMS.values() if n in files), 'SETUP.EXE'), 'SMARTDRV.EXE'):
             if name not in files or files[name][2] & 2 or not files[name][1]:
-                _fail(f'WIN98 is missing a normal file {name}')
-        return files
-
-
-JOLIET_ESCAPES = (b'%/@', b'%/C', b'%/E')
-JOLIET_NAME = re.compile(r'[A-Z0-9_~][A-Z0-9_.~-]{0,126}\Z')
-MAX_TREE_FILES = 4096
-
-
-def setup_tree(iso: Path, folder: str) -> dict:
-    """The files below WIN98\\<folder>, as {'SUB/NAME.EXT': (LBA, size)}.
-
-    The names are the Joliet ones when the image has a Joliet volume: Windows
-    98 reads the CD through it, and the Windows 98 Tour in WIN98\\TOUR links
-    to its folder ~INTRO, whose ISO9660 name is _INTRO. An image without
-    Joliet gives the ISO9660 names. Missing folder: an empty result.
-    """
-    with Path(iso).open('rb') as image:
-        image.seek(0, 2)
-        image_size = image.tell()
-        volume = joliet = None
-        for sector in range(16, 80):
-            descriptor = _read(image, sector * SECTOR, SECTOR)
-            if descriptor[1:7] != b'CD001\x01':
-                _fail('Invalid ISO9660 volume descriptor')
-            if descriptor[0] == 1 and volume is None:
-                volume = descriptor
-            elif descriptor[0] == 2 and descriptor[88:91] in JOLIET_ESCAPES:
-                joliet = descriptor
-            elif descriptor[0] == 255:
-                break
-        if joliet is not None:
-            volume = joliet
-        if volume is None or _both(volume, 128, 2) != SECTOR:
-            _fail('Missing or invalid ISO9660 primary volume')
-        limit = min(_both(volume, 80, 4) * SECTOR, image_size)
-
-        def entries(lba, size, looking=False):
-            if size > MAX_DIRECTORY or not size or lba * SECTOR + size > limit:
-                _fail('Invalid or oversized ISO9660 directory')
-            data = _read(image, lba * SECTOR, size)
-            at = 0
-            while at < size:
-                length = data[at]
-                if not length:
-                    at = (at // SECTOR + 1) * SECTOR
-                    continue
-                if length < 34 or at + length > size:
-                    _fail('Truncated ISO9660 directory record')
-                record = data[at:at + length]
-                at += length
-                raw = record[33:33 + record[32]]
-                if raw in (b'\0', b'\1'):
-                    continue
-                if record[25] & ~3 or record[26] or record[27]:
-                    _fail('Unsupported ISO9660 interleaved or multi-extent file')
-                try:
-                    name = (raw.decode('utf-16-be') if joliet is not None else raw.decode('ascii')).upper()
-                except UnicodeDecodeError:
-                    _fail('Undecodable ISO9660 filename')
-                name = name.split(';', 1)[0]
-                if not JOLIET_NAME.fullmatch(name) or '..' in name:
-                    if looking:  # Only the folder on the way to the tree matters.
-                        continue
-                    _fail(f'Unsafe ISO9660 filename: {raw!r}')
-                lba_, size_ = _both(record, 2, 4), _both(record, 10, 4)
-                if lba_ * SECTOR > limit or size_ > limit - lba_ * SECTOR:
-                    _fail('ISO9660 extent exceeds the declared volume')
-                yield name, lba_, size_, record[25] & 2
-
-        root = volume[156:156 + 34]
-        here = (_both(root, 2, 4), _both(root, 10, 4))
-        for part in ('WIN98', folder.upper()):
-            found = next((e for e in entries(*here, looking=True) if e[0] == part and e[3]), None)
-            if found is None:
-                return {}
-            here = found[1:3]
-        files, pending = {}, [('', here, 0)]
-        while pending:
-            prefix, (lba, size), depth = pending.pop()
-            for name, lba_, size_, directory in entries(lba, size):
-                if directory:
-                    if depth >= 8:
-                        _fail('ISO9660 folders nested too deep')
-                    pending.append((prefix + name + '/', (lba_, size_), depth + 1))
-                else:
-                    files[prefix + name] = (lba_, size_)
-                    if len(files) > MAX_TREE_FILES:
-                        _fail('Too many files in an ISO9660 folder')
+                _fail(f'{SETUP_FOLDER} is missing a normal file {name}')
         return files
 
 
@@ -298,7 +217,7 @@ def _cabinet_index(image, files):
     result = {}
     total = 0
     for name, (lba, size, flags) in files.items():
-        if name.endswith('.CAB'):
+        if name.endswith('.CAB') and name not in NOT_CABINETS:
             if flags & 2:
                 _fail(f'Cabinet is a directory: {name}')
             total += size
@@ -445,43 +364,33 @@ def _content_files(iso, files, wanted):
             return result
 
 
-def _metadata(data):
-    section, values = '', {}
+def _product_type(data):
+    section, value = '', None
     for line in data.decode('cp1252').splitlines():
         line = line.split(';', 1)[0].strip()
         if line.startswith('[') and line.endswith(']'):
             section = line[1:-1].strip().upper()
-        elif '=' in line:
-            key, value = line.split('=', 1)
-            key = key.strip().upper()
-            if ((section == 'STRINGS' and key in ('OS_VERSION', 'LANG')) or
-                    (section == 'DATA' and key == 'PRODUCTTYPE')):
-                if key in values:
-                    _fail(f'Duplicate SETUPPP.INF {key}')
-                values[key] = value.strip().strip('"')
-    return values.get('OS_VERSION'), values.get('LANG'), values.get('PRODUCTTYPE')
+        elif '=' in line and section == 'DATA':
+            key, found = line.split('=', 1)
+            if key.strip().upper() == 'PRODUCTTYPE':
+                if value is not None:
+                    _fail('Duplicate SETUPPP.INF PRODUCTTYPE')
+                value = found.strip().strip('"')
+    return value
 
 
 def content_record(iso: Path, *, digest=None) -> dict:
-    """Validate unknown media against the pinned SE files of its language and return provenance."""
+    """Validate unknown media against the pinned files of Windows Me and return provenance.
+
+    SETUPPP.INF of Windows Me gives neither version nor language, unlike that
+    of Windows 98; the pinned files of a profile stand for both."""
     iso = Path(iso)
     profiles = json.loads(MANIFEST.read_text())['content_profiles']
     files = setup_files(iso)
-    metadata = _content_files(iso, files, ['SETUPPP.INF'])
-    version, language, product_type = _metadata(metadata['SETUPPP.INF'])
-    languages = sorted({p['language'] for p in profiles})
-    if language not in languages:
-        _fail(f'Unsupported SETUPPP.INF language {language!r}; expected ' + ' or '.join(languages))
-    # setup_files took the name of any language.
-    program = SETUP_PROGRAMS[language]
-    if program not in files or files[program][2] & 2 or not files[program][1]:
-        _fail(f'WIN98 is missing a normal file {program}')
-    candidates = [p for p in profiles if p['os_version'] == version and p['language'] == language]
-    if not candidates:
-        _fail(f'Unsupported SETUPPP.INF OS_VERSION {version!r}; expected Windows 98 SE 4,10,0,2222')
-    if any(product_type in p.get('upgrade_product_types', []) for p in candidates):
-        _fail('Windows 98 SE Upgrade media is unsupported; use validated Full install media')
-    candidates = [p for p in candidates if product_type in p.get('full_product_types', [])]
+    product_type = _product_type(_content_files(iso, files, ['SETUPPP.INF'])['SETUPPP.INF'])
+    if any(product_type in p.get('upgrade_product_types', []) for p in profiles):
+        _fail('Windows Me Upgrade media is unsupported; use validated Full install media')
+    candidates = [p for p in profiles if product_type in p.get('full_product_types', [])]
     if not candidates:
         _fail(f'Unsupported SETUPPP.INF ProductType {product_type!r}; expected validated Full install media')
     wanted = sorted({name for profile in candidates for name in profile['files']})
@@ -494,6 +403,9 @@ def content_record(iso: Path, *, digest=None) -> dict:
         if mismatch:
             mismatches.append(mismatch)
             continue
+        program = SETUP_PROGRAMS[profile['language']]
+        if program not in files or files[program][2] & 2 or not files[program][1]:
+            _fail(f'{SETUP_FOLDER} is missing a normal file {program}')
         if digest is None:
             hasher = hashlib.sha256()
             with iso.open('rb') as image:
@@ -503,7 +415,8 @@ def content_record(iso: Path, *, digest=None) -> dict:
         if not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest):
             _fail('Invalid ISO SHA-256 digest')
         return {'name': profile['name'], 'size': iso.stat().st_size,
-                'sha256': digest, 'profile': profile['id'], 'language': language,
-                'os_version': version, 'product_type': product_type,
+                'sha256': digest, 'profile': profile['id'], 'language': profile['language'],
+                'os_version': profile['os_version'], 'product_type': product_type,
                 'media_type': 'full', 'validation': 'content'}
-    _fail('Incompatible critical setup file: ' + ', '.join(mismatches))
+    _fail('This CD is not a supported Windows Me 4.90.3000 (English). Incompatible critical setup file: '
+          + ', '.join(mismatches))

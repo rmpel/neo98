@@ -175,6 +175,10 @@ void Application::StartPasswordList()
     const unsigned zero[2] = {};
     Store(memory, zero, sizeof zero);
     Store(memory + 8, user, sizeof user);
+    // MPRSERV asks for the list with the name in capitals, and the name is part
+    // of its key: made for "neoME", the list refuses its own empty password.
+    const unsigned upper[] = {memory + 8};
+    Api("CharUpperA", upper);
     const unsigned file = memory + 8 + sizeof user;
     // GetCacheFileName finds the list by [Password Lists] of SYSTEM.INI.
     const unsigned query[] = {memory + 8, file, 260};

@@ -17,7 +17,6 @@ the app carries a copy of them in `neoME.app/Contents/Resources`.
 | [DOSBox Pure](https://github.com/schellingb/dosbox-pure) | DOS programs | GPL-2.0-or-later |
 | [SDL](https://www.libsdl.org) (SDL 3 with sdl2-compat on the Mac, SDL 2.30 in the Linux package) | Window, input, sound and game controllers | zlib |
 | [stb](https://github.com/nothings/stb) | TrueType text in DOS windows and Linux media pictures | MIT |
-| [FreeDOS](https://github.com/FDOS/kernel) boot sector | Starting Windows Setup from CDs that can't boot on their own | GPL-2.0-or-later |
 
 FEX brings a few libraries of its own:
 [fmt](https://github.com/fmtlib/fmt) (MIT),
@@ -71,11 +70,11 @@ source code and the build recipe are in that repository at that revision.
 
 ## Source code for the GPL parts
 
-Unicorn, DOSBox Pure and the FreeDOS boot sector are licensed under the GPL,
+Unicorn and DOSBox Pure are licensed under the GPL,
 like Neo98 itself. That's why every release on GitHub links to their
 complete source code, at exactly the versions used for that release and
-including Neo98's changes: `unicorn-source.tar.gz`,
-`dosbox-pure-source.tar.gz` and `freedos-boot-source.tar.gz`. The unchanged
+including Neo98's changes: `unicorn-source.tar.gz` and
+`dosbox-pure-source.tar.gz`. The unchanged
 source archives of QEMU, mtools and cabextract from the setup toolkit are
 there as well. They are published in a release of their own, "Third-party
 sources", in this repository; releases built from the same versions and

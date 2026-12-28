@@ -222,8 +222,7 @@ product keys or files that don't belong in the repository.
 
 `python3 tools/make_release_assets.py` builds everything that goes on a
 GitHub release: `neoME.dmg`, the Neo98 source archive, the source archives
-of the GPL components in the app (Unicorn, DOSBox Pure and the FreeDOS boot
-sector) and `SHA256SUMS`. The GitHub workflow in `.github/workflows` does
+of the GPL components in the app (Unicorn and DOSBox Pure) and `SHA256SUMS`. The GitHub workflow in `.github/workflows` does
 the same when a `v*` tag is pushed.
 
 The Mac app names the oldest macOS it starts on by its own files

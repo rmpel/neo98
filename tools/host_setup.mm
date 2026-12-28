@@ -177,14 +177,14 @@ bool Occupied(const std::string &folder)
     }
     return taken;
 }
-// ~/Neo98, or ~/Windows 98 where that name is taken by something else (on a
-// Mac ~/Neo98 is also ~/neo98, which may be a checkout of this project).
+// ~/neoME, or ~/Windows Me where that name is taken by something else (on a
+// Mac ~/neoME is also ~/neome, which may be a checkout of this project).
 std::string FreeDefaultMachine()
 {
     const std::string folder = HostSettings::DefaultMachine();
     if (HostSettings::Ready(folder))
         return folder;
-    return Occupied(folder) ? HostSettings::Home() + "/Windows 98" : folder;
+    return Occupied(folder) ? HostSettings::Home() + "/Windows Me" : folder;
 }
 // Whether the folder is a drive C: with Windows on it, whoever put it there:
 // the files the import asks for (REQUIRED in tools/win98_import.py). A drive
@@ -236,7 +236,7 @@ std::string ImportFolder(const std::string &source, const std::string &wanted)
     };
     if (!wanted.empty() && wanted[0] == '/' && free(wanted))
         return wanted;
-    const std::string usual = HostSettings::Home() + "/Windows 98";
+    const std::string usual = HostSettings::Home() + "/Windows Me";
     for (int number = 0; number < 100; ++number)
     {
         const std::string folder = number == 0   ? HostSettings::DefaultMachine()
@@ -352,11 +352,11 @@ void AssistantMenu()
     };
     window.contentView = view;
     formViews = [NSMutableArray array];
-    titleLabel = Label(view, Tr(@"Install Windows 98"), NSMakeRect(24, h - 52, w - 48, 28), 20, true);
+    titleLabel = Label(view, Tr(@"Install Windows Me"), NSMakeRect(24, h - 52, w - 48, 28), 20, true);
     descriptionLabel = Label(view, @"", NSMakeRect(24, h - 100, w - 48, 34));
     const NSUInteger formStart = view.subviews.count;
     CGFloat y = h - 136;
-    Label(view, Tr(@"Windows 98 SE image, choose a file or drop it here:"), NSMakeRect(24, y, w - 48, 18));
+    Label(view, Tr(@"Windows Me image, choose a file or drop it here:"), NSMakeRect(24, y, w - 48, 18));
     isoField = Field(view, Tr(@"ISO, ZIP or 7z file"), NSMakeRect(24, y - 28, w - 48 - 110, 24));
     isoButton = Button(view, Tr(@"Choose…"), self, @selector(chooseIso:), NSMakeRect(w - 24 - 104, y - 32, 104, 32));
     y -= 64;
@@ -434,9 +434,9 @@ void AssistantMenu()
     [window setContentSize:NSMakeSize(600, height)];
     titleLabel.frame = NSMakeRect(24, height - 52, 552, 28);
     descriptionLabel.frame = NSMakeRect(24, height - 100, 552, 34);
-    titleLabel.stringValue = Tr(!form && importing ? @"Import Windows 98" : @"Install Windows 98");
+    titleLabel.stringValue = Tr(!form && importing ? @"Import Windows Me" : @"Install Windows Me");
     descriptionLabel.stringValue = Tr(form
-        ? @"Install from an English, German or Spanish Windows 98 SE full-version ISO, ZIP or 7z. For the Windows of "
+        ? @"Install from an English Windows Me full-version ISO, ZIP or 7z. For the Windows of "
           @"an old PC, choose the copy of its drive C: with “Use existing installation…”."
         : importing ? @"neoME copies the installation. The original stays as it is."
                     : @"Windows Setup will restart several times.");
@@ -501,7 +501,7 @@ void AssistantMenu()
         opens.push_back(Utf8(url.path));
         Say("open " + Utf8(url.path) + " kept");
         messageLabel.textColor = NSColor.secondaryLabelColor;
-        messageLabel.stringValue = Tr(@"%@ will open when Windows 98 is ready.", Utf8(url.lastPathComponent));
+        messageLabel.stringValue = Tr(@"%@ will open when Windows Me is ready.", Utf8(url.lastPathComponent));
     }
 }
 - (void)message:(const std::string &)text
@@ -529,7 +529,7 @@ void AssistantMenu()
 }
 - (void)chooseIso:(id)sender
 {
-    if (NSString *path = [self choose:@"Choose a Windows 98 SE image" files:YES])
+    if (NSString *path = [self choose:@"Choose a Windows Me image" files:YES])
         isoField.stringValue = path;
 }
 - (void)chooseFolder:(id)sender
@@ -553,7 +553,7 @@ void AssistantMenu()
     if (found.empty())
     {
         Say("existing " + folder + " refused");
-        [self message:"No Windows 98 installation found in: " + folder +
+        [self message:"No Windows Me installation found in: " + folder +
                       ". Choose the folder that contains the WINDOWS folder."];
         return;
     }
@@ -572,7 +572,7 @@ void AssistantMenu()
     if (!headless)
     {
         NSAlert *alert = [NSAlert new];
-        alert.messageText = Tr(@"Import this Windows 98 installation?");
+        alert.messageText = Tr(@"Import this Windows Me installation?");
         alert.informativeText =
             [NSString stringWithFormat:Tr(@"neoME copies %@ to %@ and starts Windows from the copy. The original stays as it is."),
                                        Text(source), Text(folder)];
@@ -604,7 +604,7 @@ void AssistantMenu()
     if (!folder.empty() && folder[0] == '/' && !HostSettings::Ready(folder) && HoldsWindows(folder))
         return [self existing:folder];
     if (iso.empty() || !HostSettings::Exists(iso))
-        return [self message:"Choose a Windows 98 SE ISO, ZIP or 7z file."];
+        return [self message:"Choose a Windows Me ISO, ZIP or 7z file."];
     if (folder.empty() || folder[0] != '/')
         return [self message:"Choose an install location."];
     if (HostSettings::Ready(folder))
@@ -984,12 +984,12 @@ bool chosen = false, chosen_restart = false;
     }
     else if (!found.empty())
     {
-        alert.messageText = Tr(@"This Windows 98 has to be imported first");
+        alert.messageText = Tr(@"This Windows Me has to be imported first");
         alert.informativeText = Tr(@"After restarting, the assistant will offer to copy it into a machine of its own.");
     }
     else
     {
-        alert.messageText = Tr(@"This folder has no Windows 98 installation");
+        alert.messageText = Tr(@"This folder has no Windows Me installation");
         alert.informativeText = Tr(@"After restarting, the assistant will help you set up Windows in this folder.");
     }
     [alert addButtonWithTitle:Tr(@"Restart now")];

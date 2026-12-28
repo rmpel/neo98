@@ -58,7 +58,6 @@ IDENTIFIER = 'local.neome'
 SETUP_FILES = ('setup_win98.py', 'win98_import.py', 'win98_c.py', 'win98_folder.py', 'win98_short_names.py',
                'win98_time_zone.py', 'win98_glide_driver.py', 'win98_first_boot.py', 'win98_cabs.py', 'win98_iso.py', 'win98_source.py', 'win98_boot.py',
                'import_registry.py', 'provenance.py', 'win98_isos.json', 'update_app.py')
-SETUP_DIRECTORIES = ('freedos_boot',)
 SYSTEM_PREFIXES = ('/usr/lib/', '/System/')
 
 
@@ -591,8 +590,6 @@ def build_app(build=True, target=APP):
     subprocess.run(['codesign', '--force', '--sign', identity, *signing_options, str(helper)], check=True, capture_output=True)
     for name in SETUP_FILES:
         shutil.copyfile(ROOT / 'tools' / name, resources / 'setup/tools' / name)
-    for name in SETUP_DIRECTORIES:
-        shutil.copytree(ROOT / 'tools' / name, resources / 'setup/tools' / name)
     # The setup toolkit (tools/setup_toolkit.py): what installing Windows from
     # the user's ISO needs, so the app needs no Homebrew and no Xcode tools.
     toolkit = ROOT / 'build/setup-toolkit'
@@ -603,7 +600,6 @@ def build_app(build=True, target=APP):
     shutil.copyfile(ROOT / 'COPYING', resources / 'COPYING')
     shutil.copyfile(ROOT / 'THIRD_PARTY.md', resources / 'THIRD_PARTY.md')
     shutil.copytree(ROOT / 'LICENSES', resources / 'LICENSES')
-    shutil.copyfile(ROOT / 'docs/FREEDOS-BOOT.md', resources / 'FREEDOS-BOOT.md')
     build_icon(resources / 'neoME.icns', target.with_name(target.name + '.icon'))
     write_release(resources, 'macos-arm64')
     commit = revision()

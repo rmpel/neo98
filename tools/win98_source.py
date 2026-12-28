@@ -216,7 +216,7 @@ def installation_iso(source):
         yield source
         return
     if suffix not in ('.zip', '.7z'):
-        raise RuntimeError('Choose a Windows 98 SE ISO or a ZIP/7z archive containing exactly one ISO.')
+        raise RuntimeError('Choose a Windows Me ISO or a ZIP/7z archive containing exactly one ISO.')
     print('setup: validate installation archive and extract ISO', flush=True)
     try:
         with tempfile.TemporaryDirectory(prefix='neo98-install-source-') as temporary:

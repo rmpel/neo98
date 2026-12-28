@@ -107,7 +107,7 @@ def main():
                 def choose(image=False):
                     current = window('Set up neoME')
                     x.click(current['x'] + (490 if image else 180), current['y'] + 115)
-                    title = 'Choose an ISO, ZIP or 7z file' if image else 'Choose a Windows 98 folder'
+                    title = 'Choose an ISO, ZIP or 7z file' if image else 'Choose a Windows Me folder'
                     dialog = wait(lambda: window(title))
                     time.sleep(.25)
                     dialog = window(title)

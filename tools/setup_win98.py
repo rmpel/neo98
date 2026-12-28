@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Andreas Horvath
-"""Set up drive C: of NEO98 once, from a supported Windows 98 SE ISO.
+"""Set up drive C: of neoME once, from a supported Windows Me ISO.
 
 `python3 neo98.py setup --iso...` accepts known ISO hashes and other images
 whose setup metadata and system files match tools/win98_isos.json. It
-installs Windows 98 headless in QEMU onto a raw
+installs Windows Me headless in QEMU onto a raw
 disk under build/setup-win98/<ISO-checksum>/, then copies the installation
 once into the Win98 folder (build/win98-c, tools/win98_c.py) with the real
 8.3 aliases in its sidecars, imports the registry, generates every asset that
@@ -38,18 +38,17 @@ sys.path.insert(0, str(ROOT / "tools"))
 import win98_c    # noqa: E402
 import win98_time_zone    # noqa: E402
 import win98_glide_driver    # noqa: E402
+import win98_boot    # noqa: E402
 import win98_cabs    # noqa: E402
 import win98_iso    # noqa: E402
 import win98_source    # noqa: E402
 SECTOR = 512
-CD_SECTOR = 2048
 DISK_BYTES = 2 * 1024 * 1024 * 1024
 PARTITION_START = 2048
 PARTITION_OFFSET = PARTITION_START * SECTOR
 MILESTONES = {
     "NEO98_DOS_BOOT": "DOS started",
     "NEO98_CD_OK": "installation CD found",
-    "NEO98_SYS_OK": "C: made bootable",
     "NEO98_SETUP_START": "Windows Setup started",
     "NEO98_SETUP_COMPLETE": "Windows reached the first desktop",
 }
@@ -76,7 +75,7 @@ def check_space(work, folder):
             path = path.parent
         free = shutil.disk_usage(path).free
         if free < INSTALL_SPACE:
-            raise RuntimeError(f"Not enough free disk space to install Windows 98: {INSTALL_SPACE >> 20} MiB "
+            raise RuntimeError(f"Not enough free disk space to install Windows Me: {INSTALL_SPACE >> 20} MiB "
                                f"required, {free >> 20} MiB available.")
 
 
@@ -95,66 +94,6 @@ def use_work_for_temporary_files(work_root):
     directory.mkdir(parents=True, mode=0o700)
     tempfile.tempdir = str(directory)
     return directory
-
-
-def check_boot_files(boot_image, scratch_root=None):
-    with tempfile.TemporaryDirectory(dir=scratch_root or BUILD) as temp:
-        floppy = Path(temp) / "boot.img"
-        private_write(floppy, boot_image)
-        required = ("IO.SYS", "MSDOS.SYS", "COMMAND.COM", "HIMEM.SYS",
-                    "OAKCDROM.SYS", "MSCDEX.EXE", "FDISK.EXE", "EBD.CAB")
-        for name in required:
-            result = subprocess.run(("mdir", "-a", "-i", str(floppy), f"::{name}"),
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if result.returncode:
-                raise RuntimeError(f"ISO boot image is missing {name}")
-
-
-class NoBootImage(RuntimeError):
-    """A valid installation CD has no embedded El Torito start image."""
-
-
-def inspect_iso(iso):
-    """Accept a BIOS El Torito floppy image and the standard WIN98 setup tree."""
-    win98_iso.setup_files(iso)
-    with iso.open("rb") as image:
-        volume_bytes, catalog = None, None
-        for block in range(16, 64):
-            image.seek(block * CD_SECTOR)
-            header = image.read(CD_SECTOR)
-            if len(header) != CD_SECTOR or header[1:7] != b"CD001\x01":
-                raise RuntimeError("Truncated or invalid ISO9660 volume descriptors")
-            if header[0] == 1:
-                volume_bytes = struct.unpack_from("<I", header, 80)[0] * CD_SECTOR
-            if header[:7] == b"\x00CD001\x01" and header[7:39].rstrip(b"\0 ") == b"EL TORITO SPECIFICATION":
-                catalog = struct.unpack_from("<I", header, 71)[0]
-            if header[0] == 255:
-                break
-        if volume_bytes is None:
-            raise RuntimeError("Expected an ISO9660 Windows 98 CD")
-        if catalog is None:
-            raise NoBootImage("ISO has no El Torito boot catalog")
-        if (catalog + 1) * CD_SECTOR > volume_bytes:
-            raise RuntimeError("El Torito boot catalog lies outside the ISO volume")
-        image.seek(catalog * CD_SECTOR)
-        table = image.read(CD_SECTOR)
-        if len(table) != CD_SECTOR:
-            raise RuntimeError("Truncated El Torito boot catalog")
-        validation, boot = table[:32], table[32:64]
-        if (validation[0] != 1 or validation[1] != 0 or validation[30:32] != b"\x55\xaa"
-                or sum(struct.unpack("<16H", validation)) & 0xffff):
-            raise RuntimeError("Invalid x86 El Torito catalog")
-        floppy_bytes = {1: 1200 * 1024, 2: 1440 * 1024, 3: 2880 * 1024}.get(boot[1])
-        if boot[0] != 0x88 or not floppy_bytes:
-            raise RuntimeError("This ISO needs a BIOS El Torito floppy boot image")
-        boot_offset = struct.unpack_from("<I", boot, 8)[0] * CD_SECTOR
-        if boot_offset + floppy_bytes > volume_bytes:
-            raise RuntimeError("El Torito floppy boot image lies outside the ISO volume")
-        image.seek(boot_offset)
-        floppy = image.read(floppy_bytes)
-        if len(floppy) != floppy_bytes or floppy[510:512] != b"\x55\xaa":
-            raise RuntimeError("Truncated El Torito floppy boot image")
-        return floppy
 
 
 def private_write(path, data):
@@ -203,6 +142,15 @@ def prepare_disk(path):
     with path.open("r+b") as disk:
         disk.write(mbr)
     run("mformat", "-i", f"{path}@@{PARTITION_OFFSET}", "-F", "-v", "NEOME", "::")
+    # mformat knows nothing in front of the volume. The boot sector finds IO.SYS
+    # by the "hidden sectors" there, and SYS.COM keeps the field: with 0 the
+    # first start from the hard disk hangs.
+    with path.open("r+b") as disk:
+        disk.seek(PARTITION_OFFSET)
+        boot = disk.read(SECTOR)
+        for sector in (0, struct.unpack_from("<H", boot, 50)[0]):  # and its backup
+            disk.seek(PARTITION_OFFSET + sector * SECTOR + 28)
+            disk.write(struct.pack("<I", PARTITION_START))
 
 
 # What depends on the language of the CD: the name of Setup, the locale and keyboard of the
@@ -215,24 +163,8 @@ LANGUAGES = {
            "dialogs": (("user information", ("ret",), "user information confirmed"),
                        ("license agreement", ("tab", "space", "ret"), "license accepted"),
                        ("windows product key", ("ret",), "product key confirmed"),
-                       ("windows 98 saved all information", ("ret",), "start wizard finished"),
+                       ("setup saved all the information", ("ret",), "start wizard finished"),
                        ("automatically adjust clock", ("ret",), "date and time confirmed"))},
-    "DE": {"setup": win98_iso.SETUP_PROGRAMS["DE"], "locale": "L0407", "keyboard": "KEYBOARD_00000407",
-           "key_rejected": r"product key ist ung|eingegebene product key|ohne g.ltigen product key|ru-legit",
-           "dialogs": (("benutzerangaben", ("ret",), "user information confirmed"),
-                       ("lizenzvertrag", ("tab", "space", "ret"), "license accepted"),
-                       ("windows product id", ("ret",), "product key confirmed"),
-                       ("informationen wurden gespeichert", ("ret",), "start wizard finished"),
-                       ("uhr automatisch auf sommer", ("ret",), "date and time confirmed"))},
-    # The locale and keyboard the CD has as its defaults (Default_Locale of
-    # LOCALE.INF, Default_Keyboard of MULTILNG.INF): Mexico, Latin American.
-    "ES": {"setup": win98_iso.SETUP_PROGRAMS["ES"], "locale": "L080A", "keyboard": "KEYBOARD_0000080A",
-           "key_rejected": r"clave del producto escrita no|sin una clave del producto|antipirater",
-           "dialogs": (("n del usuario", ("ret",), "user information confirmed"),
-                       ("contrato de licencia", ("tab", "space", "ret"), "license accepted"),
-                       ("clave del producto windows", ("ret",), "product key confirmed"),
-                       ("98 ha guardado toda la", ("ret",), "start wizard finished"),
-                       ("el horario de verano", ("ret",), "date and time confirmed"))},
 }
 # The language of the CD being installed; _setup_iso sets it from the ISO.
 language = "EN"
@@ -299,73 +231,23 @@ HKLM,"Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce","NEO98Finish",,"C:\
 ''')
 
 
-def prepare_floppy(floppy, boot_image, product_key, scratch):
-    private_write(floppy, boot_image)
-    # JO.SYS is the CD's three-second boot selector. It defaults to the hard
-    # disk and would silently skip our AUTOEXEC.BAT in a headless run.
-    if subprocess.run(("mdir", "-a", "-i", str(floppy), "::JO.SYS"),
-                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
-        run("mdel", "-i", str(floppy), "::JO.SYS")
-    boot_cab = scratch / "EBD.CAB"
-    run("mcopy", "-i", str(floppy), "::EBD.CAB", str(boot_cab))
-    system = subprocess.run(("cabextract", "-p", "-F", "SYS.COM", str(boot_cab)),
-                            check=True, stdout=subprocess.PIPE).stdout
-    if len(system) < 1000:
-        raise RuntimeError("Boot image has no usable SYS.COM in EBD.CAB")
-    fat_copy(floppy, system, "::SYS.COM", scratch)
-    fat_copy(floppy, dos_text('''
-DEVICE=A:\\HIMEM.SYS /TESTMEM:OFF
-DEVICE=A:\\OAKCDROM.SYS /D:OEMCD001
-FILES=40
-BUFFERS=20
-LASTDRIVE=Z
-'''), "::CONFIG.SYS", scratch)
-    fat_copy(floppy, dos_text('''
-@ECHO OFF
-PATH=A:\\;D:\\WIN98
-ECHO NEO98_DOS_BOOT>COM1
-A:\\MSCDEX.EXE /D:OEMCD001 /L:D
-IF ERRORLEVEL 1 GOTO CDFAIL
-ECHO NEO98_CD_OK>COM1
-A:\\FDISK.EXE /MBR
-IF ERRORLEVEL 1 GOTO MBRFAIL
-A:\\SYS.COM C:
-IF ERRORLEVEL 1 GOTO SYSFAIL
-ECHO NEO98_SYS_OK>COM1
-D:\\WIN98\\SMARTDRV.EXE 8192
-ECHO NEO98_SETUP_START>COM1
-D:\\WIN98\\<SETUP> A:\\MSBATCH.INF /IS /IE /IM
-ECHO NEO98_SETUP_RETURNED>COM1
-GOTO END
-:CDFAIL
-ECHO NEO98_CD_FAIL>COM1
-GOTO END
-:SYSFAIL
-ECHO NEO98_SYS_FAIL>COM1
-GOTO END
-:MBRFAIL
-ECHO NEO98_MBR_FAIL>COM1
-:END
-'''.replace("<SETUP>", LANGUAGES[language]["setup"])), "::AUTOEXEC.BAT", scratch)
-    fat_copy(floppy, answer_file(product_key), "::MSBATCH.INF", scratch)
-
-
 def stage_finish(disk, scratch):
     volume = f"{disk}@@{PARTITION_OFFSET}"
     run("mmd", "-i", volume, "::NEO98")
+    fat_copy(volume, win98_boot.say_program(), "::/Neo98/SAY.COM", scratch)
     fat_copy(volume, dos_text('''
 @ECHO OFF
 IF EXIST C:\\NEO98\\MSBATCH.INF DEL C:\\NEO98\\MSBATCH.INF
 IF EXIST C:\\WINDOWS\\MSBATCH.INF DEL C:\\WINDOWS\\MSBATCH.INF
 ECHO NEO98_SETUP_COMPLETE>C:\\NEO98.DONE
-ECHO NEO98_SETUP_COMPLETE>COM1
+C:\\NEO98\\SAY.COM NEO98_SETUP_COMPLETE
 RUNDLL32.EXE USER.EXE,ExitWindows
 '''), "::/Neo98/FINISH.BAT", scratch)
 
 
 def qemu_args(iso, disk, floppy, serial, monitor):
     firmware = toolkit() / "share/qemu" if toolkit() else None
-    args = ["qemu-system-i386", *(["-L", str(firmware)] if firmware and firmware.is_dir() else []), "-M", "pc", "-accel", "tcg", "-cpu", "pentium2",
+    args = ["qemu-system-i386", *(["-L", str(firmware)] if firmware and firmware.is_dir() else []), "-M", "pc,acpi=off", "-accel", "tcg", "-cpu", "pentium2",
             "-m", "128", "-smp", "1", "-vga", "cirrus", "-nic", "none",
             "-display", "none", "-no-reboot", "-serial", f"file:{serial}",
             "-monitor", f"unix:{monitor},server=on,wait=off",
@@ -551,10 +433,10 @@ class SetupPreview:
             self.reset()
 
 
-def run_setup(iso, disk, floppy, work, timeout, resume=False, preview=None, bootstrap=False):
+def run_setup(iso, disk, floppy, work, timeout, resume=False, preview=None):
     live = SetupPreview(work / "monitor.sock", work, preview)
     try:
-        return _run_setup(iso, disk, floppy, work, timeout, resume, live, bootstrap)
+        return _run_setup(iso, disk, floppy, work, timeout, resume, live)
     finally:
         live.close()
 
@@ -568,6 +450,26 @@ def send_keys(monitor, *keys):
             connection.sendall(f"sendkey {key}\n".encode())
             monitor_reply(connection)
             time.sleep(0.25)
+
+
+# How long Setup may leave the disk alone. It writes its log files all the time,
+# at least every 47 s in an installation of 32 minutes on an M1 Max; a guest
+# that hangs, in the hardware detection for example, never does again.
+QUIET_LIMIT = 5 * 60
+
+
+class DiskWatch:
+    """Since when nothing has been written to the disk of the guest."""
+    def __init__(self, disk):
+        self.disk, self.state, self.since, self.longest = disk, None, time.monotonic(), 0
+
+    def quiet(self):
+        info = self.disk.stat()
+        now, state = time.monotonic(), (info.st_mtime_ns, info.st_blocks)
+        if state != self.state:
+            self.state, self.since = state, now
+        self.longest = max(self.longest, now - self.since)
+        return now - self.since
 
 
 class KeyRejected(RuntimeError):
@@ -602,7 +504,7 @@ def handle_setup_dialog(monitor, screen, handled):
         return
 
 
-def _run_setup(iso, disk, floppy, work, timeout, resume, live, bootstrap=False):
+def _run_setup(iso, disk, floppy, work, timeout, resume, live):
     serial = work / "serial.log"
     qemu_log = work / "qemu.log"
     monitor = live
@@ -612,12 +514,13 @@ def _run_setup(iso, disk, floppy, work, timeout, resume, live, bootstrap=False):
     seen = (set(MILESTONES) - {"NEO98_SETUP_COMPLETE"}) if resume else set()
     next_screen_check = 10
     completed_at = None
+    watch = DiskWatch(disk)
     for boot in range(8):
         live.reset()
         handled_dialogs = {}
         if time.monotonic() - started >= timeout:
             raise RuntimeError(f"Windows Setup timed out after {timeout}s; see {serial}")
-        # QEMU can stop delivering interrupts after a Win98 soft reboot.
+        # QEMU can stop delivering interrupts after a soft reboot of Windows.
         # -no-reboot exits at each guest reboot; a fresh process restores the
         # BIOS timer before Windows continues from the persistent disk.
         serial.unlink(missing_ok=True)
@@ -660,6 +563,9 @@ def _run_setup(iso, disk, floppy, work, timeout, resume, live, bootstrap=False):
                         raise RuntimeError(f"DOS did not boot; see {qemu_log}")
                     if "NEO98_SETUP_START" not in seen and elapsed > 600:
                         raise RuntimeError(f"Windows Setup did not start; see {serial}")
+                    if watch.quiet() > QUIET_LIMIT and "NEO98_SETUP_START" in seen and not completed_at:
+                        raise RuntimeError(f"Windows Setup hangs: nothing written to the disk for "
+                                           f"{QUIET_LIMIT // 60} minutes. Click Install to try again; see {serial}")
                     if completed_at and time.monotonic() - completed_at > 30:
                         # Let ExitWindows flush files, then stop if it has not
                         # shut down the virtual PC itself.
@@ -694,12 +600,12 @@ def _run_setup(iso, disk, floppy, work, timeout, resume, live, bootstrap=False):
                     monitor.unlink(missing_ok=True)
         if "NEO98_SETUP_COMPLETE" in seen:
             break
-        bootstrap_reboot = bootstrap and boot == 0 and "NEO98_SYS_OK" in seen
-        if process.returncode != 0 or ("NEO98_SETUP_START" not in seen and not bootstrap_reboot):
+        if process.returncode != 0 or "NEO98_SETUP_START" not in seen:
             raise RuntimeError(f"QEMU stopped before Setup completed; see {qemu_log} and {serial}")
         print("setup: guest reboot; restarting QEMU", flush=True)
     else:
         raise RuntimeError("Windows Setup rebooted too many times")
+    print(f"setup: longest time without a disk write: {int(watch.longest)} s", flush=True)
     if "NEO98_SETUP_COMPLETE" not in seen:
         raise RuntimeError(f"Windows Setup did not reach the first desktop; see {qemu_log} and {serial}")
 
@@ -912,16 +818,16 @@ def read_product_key(given=None):
     than the temporary answer file, a log or an error text."""
     if given is None:
         if not sys.stdin.isatty():
-            raise KeyMissing("Run setup in a terminal to paste your Windows 98 product key")
+            raise KeyMissing("Run setup in a terminal to paste your Windows Me product key")
         try:
-            given = getpass.getpass("Windows 98 product key (input hidden): ")
+            given = getpass.getpass("Windows Me product key (input hidden): ")
         except (EOFError, KeyboardInterrupt) as error:
-            raise KeyMissing("No Windows 98 product key supplied") from error
+            raise KeyMissing("No Windows Me product key supplied") from error
     compact_key = given.strip().upper().replace("-", "").replace(" ", "")
     if not compact_key:
-        raise KeyMissing("No Windows 98 product key supplied")
+        raise KeyMissing("No Windows Me product key supplied")
     if not re.fullmatch(r"[A-Z0-9]{25}", compact_key):
-        raise KeyMissing("Expected a Windows 98 product key with 25 letters and digits")
+        raise KeyMissing("Expected a Windows Me product key with 25 letters and digits")
     return "-".join(compact_key[index:index + 5] for index in range(0, 25, 5))
 
 
@@ -951,7 +857,7 @@ def _setup_iso(iso=None, timeout=7200, reset=False, folder=None, work_root=None,
     if iso is None:
         if not win98_c.ready(folder):
             raise RuntimeError(f"Choose an ISO to set up {folder}")
-        print(f"Windows 98 is already installed in {folder}")
+        print(f"Windows Me is already installed in {folder}")
         if not user:
             complete(folder)
         return 0
@@ -959,12 +865,12 @@ def _setup_iso(iso=None, timeout=7200, reset=False, folder=None, work_root=None,
     if not iso.is_file():
         raise RuntimeError(f"ISO not found: {iso}")
     if win98_c.ready(folder):
-        print(f"Windows 98 is already installed in {folder}")
+        print(f"Windows Me is already installed in {folder}")
         if not user:
             complete(folder, iso)
         else:
             # The assistant with the CD over a finished folder brings in what
-            # a newer setup copies from it (the Windows 98 Tour).
+            # a newer setup copies from it.
             check_source_iso(folder, check_iso(iso))
             if win98_cabs.apply(iso, folder):
                 print(f"setup: files of the CD copied to {win98_cabs.SOURCE}", flush=True)
@@ -985,7 +891,7 @@ def _setup_iso(iso=None, timeout=7200, reset=False, folder=None, work_root=None,
         if not keep_install:
             # The folder is drive C: now; the disk image is not read again.
             shutil.rmtree(work, ignore_errors=True)
-        print(f"Windows 98 ready: drive C: is {folder}", flush=True)
+        print(f"Windows Me ready: drive C: is {folder}", flush=True)
         return 0
 
     if reset and state.is_file():
@@ -996,15 +902,6 @@ def _setup_iso(iso=None, timeout=7200, reset=False, folder=None, work_root=None,
         # The installation is done; only the copy into the folder is left.
         return finish()
     require_commands()
-    bootstrap = False
-    try:
-        boot_image = inspect_iso(iso)
-    except NoBootImage:
-        boot_image = None
-        bootstrap = True
-        print("setup: preparing the installation disk", flush=True)
-    else:
-        check_boot_files(boot_image, work_root)
     if disk.is_file():
         try:
             validate_disk(disk)
@@ -1028,17 +925,11 @@ def _setup_iso(iso=None, timeout=7200, reset=False, folder=None, work_root=None,
             scratch = Path(temp)
             prepare_disk(disk)
             stage_finish(disk, scratch)
-            if bootstrap:
-                import win98_boot
-                win98_boot.prepare_bootstrap(iso, disk, floppy, answer_file(product_key), scratch,
-                                             cache_dir=work_root / "boot-cache",
-                                             partition_offset=PARTITION_OFFSET,
-                                             program=LANGUAGES[language]["setup"])
-            else:
-                prepare_floppy(floppy, boot_image, product_key, scratch)
+            win98_boot.prepare_floppy(iso, floppy, answer_file(product_key), scratch,
+                                      program=LANGUAGES[language]["setup"])
         del product_key
-        print("setup: starting headless Windows 98 installation", flush=True)
-        run_setup(iso, disk, floppy, work, timeout, preview=preview, bootstrap=bootstrap)
+        print("setup: starting headless Windows Me installation", flush=True)
+        run_setup(iso, disk, floppy, work, timeout, preview=preview)
         validate_disk(disk)
         private_write(state, (json.dumps({"iso_sha256": iso_hash, "status": "complete"}, indent=2)
                               + "\n").encode())

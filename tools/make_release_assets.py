@@ -100,11 +100,6 @@ def source_assets(output):
         archive = fetch(name)
         suffix = ''.join(archive.suffixes[-2:])
         shutil.copy2(archive, output / f'{name}-{TOOLKIT[name]["version"]}-source{suffix}')
-    # FreeDOS boot sources, macros, license and build recipe, also in Neo98's own tree.
-    with reproducible_tar(output / 'freedos-boot-source.tar.gz') as archive:
-        for path in sorted((ROOT / 'tools/freedos_boot').rglob('*')):
-            if path.is_file(): add_bytes(archive, 'freedos-boot/' + path.relative_to(ROOT / 'tools/freedos_boot').as_posix(), path.read_bytes())
-        add_bytes(archive, 'freedos-boot/BUILD.md', (ROOT / 'docs/FREEDOS-BOOT.md').read_bytes())
     checksums(output)
 
 

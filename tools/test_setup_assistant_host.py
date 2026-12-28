@@ -119,7 +119,7 @@ def main():
                                      NEO98_HOST_INPUT=f'0:wait=Progman;1:menu=settings;1:menu=settings={other};1:menu=quit'),
                          out / 'existing.log')
     lines = wizard(log)
-    check('folder without Windows 98 refused', f'existing {empty} refused' in lines)
+    check('folder without Windows Me refused', f'existing {empty} refused' in lines)
     check('machine folder accepted and written to settings.ini',
           f'existing {machine} accepted' in lines and f'ready machine={machine}' in lines
           and f'NEO98 HOST app settings={settings / "settings.ini"} machine={machine} ' in log)

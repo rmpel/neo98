@@ -1710,6 +1710,11 @@ int main(int real_argc, char **real_argv)
         host_first_option = 1;
         if (const int code = HostUpdate::Command(real_argc, real_argv, HostMachineState::Engines()); code >= 0) return code;
         HostSettings::Load(settings);
+        // Without settings a finished machine in the usual place is the one
+        // that is meant, not a reason to install Windows again. Not with
+        // settings of its own folder: a test must not start the user's Windows.
+        if (settings.machine.empty() && !getenv("NEO98_SETTINGS_DIR") && HostSettings::Ready(HostSettings::DefaultMachine()))
+            settings.machine = HostSettings::DefaultMachine();
         if (const int code = GameMachineCommand(real_argc, real_argv); code >= 0) return code;
         if (const int code = GameMachineStateCommand(real_argc, real_argv); code >= 0) return code;
         // A prepared update goes in before anything of this version runs and

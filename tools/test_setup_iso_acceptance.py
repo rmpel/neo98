@@ -7,7 +7,6 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 import shutil
-import struct
 import subprocess
 import tempfile
 import unittest
@@ -101,77 +100,16 @@ class Acceptance(unittest.TestCase):
         source = Path(setup.__file__).parent
         for name in mac_app.SETUP_FILES:
             shutil.copyfile(source / name, scripts / name)
-        for name in mac_app.SETUP_DIRECTORIES:
-            shutil.copytree(source / name, scripts / name)
         program = '/usr/bin/python3'
         if not Path(program).is_file():
             program = shutil.which('python3')
         result = subprocess.run([program, '-I', '-c',
                                  'import sys; sys.path.insert(0, sys.argv[1]); '
                                  'import setup_win98, win98_boot; '
-                                 'from pathlib import Path; '
-                                 'assert (Path(win98_boot.__file__).parent / "freedos_boot/win98-fat12.bin").is_file(); '
-                                 'assert (Path(win98_boot.__file__).parent / "freedos_boot/COPYING").is_file(); '
                                  'print("setup imported")', str(scripts)],
                                 cwd=self.root, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(result.stdout.strip(), 'setup imported')
-
-
-class BootLayout(unittest.TestCase):
-    def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temporary.cleanup)
-        self.iso = Path(self.temporary.name) / 'boot.iso'
-        self.floppy = bytearray(1440 * 1024)
-        self.floppy[510:512] = b'\x55\xaa'
-        self.image = bytearray(22 * setup.CD_SECTOR + len(self.floppy))
-        for block, kind in ((16, 1), (17, 0), (18, 255)):
-            self.image[block * 2048:block * 2048 + 7] = bytes([kind]) + b'CD001\x01'
-        struct.pack_into('<I', self.image, 16 * 2048 + 80, len(self.image) // 2048)
-        record = 17 * 2048
-        self.image[record + 7:record + 39] = b'EL TORITO SPECIFICATION'.ljust(32, b' ')
-        struct.pack_into('<I', self.image, record + 71, 20)
-        catalog = 20 * 2048
-        self.image[catalog] = 1
-        self.image[catalog + 30:catalog + 32] = b'\x55\xaa'
-        struct.pack_into('<H', self.image, catalog + 28,
-                         -sum(struct.unpack_from('<16H', self.image, catalog)) & 0xffff)
-        self.image[catalog + 32:catalog + 34] = b'\x88\x02'
-        struct.pack_into('<I', self.image, catalog + 40, 22)
-        self.image[22 * 2048:] = self.floppy
-
-    def inspect(self):
-        self.iso.write_bytes(self.image)
-        # The content reader has its own malformed-ISO tests. These tests
-        # exercise boot-layout validation independently of CAB contents.
-        with patch.object(setup.win98_iso, 'setup_files', return_value={}):
-            return setup.inspect_iso(self.iso)
-
-    def test_supported_floppy_layout_is_preserved(self):
-        self.assertEqual(self.inspect(), self.floppy)
-
-    def test_boot_record_can_precede_the_primary_descriptor(self):
-        primary = self.image[16 * 2048:17 * 2048]
-        boot = self.image[17 * 2048:18 * 2048]
-        self.image[16 * 2048:17 * 2048] = boot
-        self.image[17 * 2048:18 * 2048] = primary
-        self.assertEqual(self.inspect(), self.floppy)
-
-    def test_catalog_cannot_point_past_the_declared_volume(self):
-        struct.pack_into('<I', self.image, 17 * 2048 + 71, len(self.image) // 2048)
-        with self.assertRaisesRegex(RuntimeError, 'catalog lies outside'):
-            self.inspect()
-
-    def test_boot_image_cannot_point_past_the_declared_volume(self):
-        struct.pack_into('<I', self.image, 20 * 2048 + 40, 23)
-        with self.assertRaisesRegex(RuntimeError, 'boot image lies outside'):
-            self.inspect()
-
-    def test_bad_boot_catalog_checksum_is_rejected(self):
-        self.image[20 * 2048 + 4] = 1
-        with self.assertRaisesRegex(RuntimeError, 'Invalid x86 El Torito'):
-            self.inspect()
 
 
 if __name__ == '__main__':

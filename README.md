@@ -11,7 +11,8 @@ neoME is a fork of [Neo98](https://github.com/horvath456/neo98) by Andreas Horva
 ## State
 
 - Windows Me (4.90.3000, English retail) starts: desktop, Start menu, taskbar, Paint, and the welcome video in Media Player 7.
-- There is no download, and the setup assistant cannot install Windows Me yet. It still only knows the Windows 98 SE CD.
+- The setup assistant installs Windows Me from an image of your CD, without questions; that took 32 minutes on an M1 Max. It accepts the English full version. A product key is needed.
+- There is no download yet; build it from source.
 - A Windows 98 drive does not belong in neoME: it tells every program that it is Windows 4.90. Use Neo98 for that.
 - The Linux version has not been built or tried.
 

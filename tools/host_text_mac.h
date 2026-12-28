@@ -151,8 +151,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Mostrar los iconos del escritorio",
         @"One Dock icon per program" :
             @"Un icono en el Dock por programa",
-        @"Mouse wheel scrolls the focused window (Windows 98 behavior)" :
-            @"La rueda del mouse desplaza la ventana activa (como en Windows 98)",
+        @"Mouse wheel scrolls the focused window (Windows Me behavior)" :
+            @"La rueda del mouse desplaza la ventana activa (como en Windows Me)",
         @"Window" :
             @"Ventana",
         @"Minimize" :
@@ -231,8 +231,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Elige el ejecutable del juego en la unidad C:. La máquina de juego solo ejecuta ese programa y guarda sus archivos por separado.",
         @"Open \"%@\"" :
             @"Abrir «%@»",
-        @"Normally, this program runs alongside other Windows 98 programs.\n\nA game machine gives it a separate window, private saves, pause controls and saved states." :
-            @"Normalmente, este programa se ejecuta junto a los demás programas de Windows 98.\n\nUna máquina de juego le da una ventana aparte, partidas propias, pausa y estados guardados.",
+        @"Normally, this program runs alongside other Windows Me programs.\n\nA game machine gives it a separate window, private saves, pause controls and saved states." :
+            @"Normalmente, este programa se ejecuta junto a los demás programas de Windows Me.\n\nUna máquina de juego le da una ventana aparte, partidas propias, pausa y estados guardados.",
         @"Open normally" :
             @"Abrir normalmente",
         @"Open as game machine" :
@@ -343,12 +343,12 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Carpeta de la máquina cambiada",
         @"%@ will be drive C: after the next machine restart." :
             @"%@ será la unidad C: cuando se reinicie la máquina.",
-        @"This Windows 98 has to be imported first" :
-            @"Primero hay que importar este Windows 98",
+        @"This Windows Me has to be imported first" :
+            @"Primero hay que importar este Windows Me",
         @"After restarting, the assistant will offer to copy it into a machine of its own." :
             @"Después de reiniciar, el asistente ofrecerá copiarlo en una máquina propia.",
-        @"This folder has no Windows 98 installation" :
-            @"Esta carpeta no tiene Windows 98 instalado",
+        @"This folder has no Windows Me installation" :
+            @"Esta carpeta no tiene Windows Me instalado",
         @"After restarting, the assistant will help you set up Windows in this folder." :
             @"Después de reiniciar, el asistente te ayudará a instalar Windows en esta carpeta.",
         @"Restart now" :
@@ -361,18 +361,18 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Seleccionar todo",
         @"Set up neoME" :
             @"Configurar neoME",
-        @"Install Windows 98" :
-            @"Instalar Windows 98",
-        @"Import Windows 98" :
-            @"Importar Windows 98",
-        @"Install from an English, German or Spanish Windows 98 SE full-version ISO, ZIP or 7z. For the Windows of an old PC, choose the copy of its drive C: with “Use existing installation…”." :
-            @"Usa un ISO, ZIP o 7z de Windows 98 SE completo en español, inglés o alemán. Si es de un PC antiguo, elige la copia de su unidad C: en «Usar instalación existente…».",
+        @"Install Windows Me" :
+            @"Instalar Windows Me",
+        @"Import Windows Me" :
+            @"Importar Windows Me",
+        @"Install from an English Windows Me full-version ISO, ZIP or 7z. For the Windows of an old PC, choose the copy of its drive C: with “Use existing installation…”." :
+            @"Usa un ISO, ZIP o 7z de Windows Me completo en inglés. Si es de un PC antiguo, elige la copia de su unidad C: en «Usar instalación existente…».",
         @"neoME copies the installation. The original stays as it is." :
             @"neoME copia la instalación. El original no cambia.",
         @"Windows Setup will restart several times." :
             @"El instalador de Windows se reiniciará varias veces.",
-        @"Windows 98 SE image, choose a file or drop it here:" :
-            @"Imagen de Windows 98 SE: elige un archivo o arrástralo aquí:",
+        @"Windows Me image, choose a file or drop it here:" :
+            @"Imagen de Windows Me: elige un archivo o arrástralo aquí:",
         @"ISO, ZIP or 7z file" :
             @"Archivo ISO, ZIP o 7z",
         @"Choose…" :
@@ -401,20 +401,20 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Todo listo para instalar.",
         @"Missing: %@" :
             @"Falta: %@",
-        @"%@ will open when Windows 98 is ready." :
-            @"%@ se abrirá cuando Windows 98 esté listo.",
-        @"Choose a Windows 98 SE image" :
-            @"Elige una imagen de Windows 98 SE",
+        @"%@ will open when Windows Me is ready." :
+            @"%@ se abrirá cuando Windows Me esté listo.",
+        @"Choose a Windows Me image" :
+            @"Elige una imagen de Windows Me",
         @"Choose an install location" :
             @"Elige una ubicación para la instalación",
         @"Choose an existing installation" :
             @"Elige una instalación existente",
-        @"No Windows 98 installation found in: %@. Choose the folder that contains the WINDOWS folder." :
-            @"No se encontró Windows 98 en: %@. Elige la carpeta que contiene la carpeta WINDOWS.",
+        @"No Windows Me installation found in: %@. Choose the folder that contains the WINDOWS folder." :
+            @"No se encontró Windows Me en: %@. Elige la carpeta que contiene la carpeta WINDOWS.",
         @"Choose an install location that has no Windows yet." :
             @"Elige una ubicación que todavía no tenga Windows.",
-        @"Import this Windows 98 installation?" :
-            @"¿Importar esta instalación de Windows 98?",
+        @"Import this Windows Me installation?" :
+            @"¿Importar esta instalación de Windows Me?",
         @"neoME copies %@ to %@ and starts Windows from the copy. The original stays as it is." :
             @"neoME copia %@ en %@ e inicia Windows desde la copia. El original no cambia.",
         @"Import" :
@@ -423,8 +423,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"No se pudo crear la carpeta: %@",
         @"Starting the import…" :
             @"Iniciando la importación…",
-        @"Choose a Windows 98 SE ISO, ZIP or 7z file." :
-            @"Elige un archivo ISO, ZIP o 7z de Windows 98 SE.",
+        @"Choose a Windows Me ISO, ZIP or 7z file." :
+            @"Elige un archivo ISO, ZIP o 7z de Windows Me.",
         @"Choose an install location." :
             @"Elige una ubicación para la instalación.",
         @"Some required tools are missing. Run in Terminal: %@, then click \"Check again\"." :
@@ -453,14 +453,12 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"comprobando el ISO",
         @"preparing the installation disk" :
             @"preparando el disco de instalación",
-        @"starting headless Windows 98 installation" :
-            @"iniciando la instalación de Windows 98",
+        @"starting headless Windows Me installation" :
+            @"iniciando la instalación de Windows Me",
         @"DOS started" :
             @"DOS iniciado",
         @"installation CD found" :
             @"CD de instalación encontrado",
-        @"C: made bootable" :
-            @"unidad C: preparada para arrancar",
         @"Windows Setup started" :
             @"instalador de Windows iniciado",
         @"Windows reached the first desktop" :
@@ -487,12 +485,12 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"importando el registro y generando los recursos",
         @"recording checksums" :
             @"registrando las sumas de comprobación",
-        @"copying Windows 98" :
-            @"copiando Windows 98",
-        @"preparing Windows 98" :
-            @"preparando Windows 98",
-        @"Windows 98 ready in %@" :
-            @"Windows 98 listo en %@",
+        @"copying Windows Me" :
+            @"copiando Windows Me",
+        @"preparing Windows Me" :
+            @"preparando Windows Me",
+        @"Windows Me ready in %@" :
+            @"Windows Me listo en %@",
     };
     return texts;
 }

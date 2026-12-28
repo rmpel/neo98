@@ -213,7 +213,7 @@ jobs:
           else
             printf '%s\n' \
               "Source code of the GPL components inside the Neo98 packages: Unicorn and DOSBox Pure" \
-              "with Neo98's changes, the FreeDOS boot sector, and QEMU, mtools and cabextract of the" \
+              "with Neo98's changes, and QEMU, mtools and cabextract of the" \
               "setup toolkit. Every Neo98 release links to the sources it was built from; Neo98's own" \
               "source code is the source archive of that release." > sources-notes.md
             gh release create "$sources" sources/* --target "$GITHUB_SHA" --latest=false \

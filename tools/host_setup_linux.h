@@ -39,7 +39,7 @@ struct Picker
     void Show()
     {
         if (chooser) return;
-        chooser = gtk_file_chooser_native_new(directory ? "Choose a Windows 98 folder" : "Choose an ISO, ZIP or 7z file",
+        chooser = gtk_file_chooser_native_new(directory ? "Choose a Windows Me folder" : "Choose an ISO, ZIP or 7z file",
             parent, directory ? GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER : GTK_FILE_CHOOSER_ACTION_OPEN, "Choose", "Cancel");
         // The setup window is modal. Its input grab must pass to this child.
         gtk_native_dialog_set_modal(GTK_NATIVE_DIALOG(chooser), TRUE);
@@ -90,15 +90,15 @@ inline bool FirstRun(int argc, char **argv)
         "Cancel", GTK_RESPONSE_CANCEL, "Start", GTK_RESPONSE_OK, nullptr);
     gtk_window_set_default_size(GTK_WINDOW(window), 650, 510);
     GtkWidget *box = gtk_dialog_get_content_area(GTK_DIALOG(window)); gtk_container_set_border_width(GTK_CONTAINER(box), 20);
-    GtkWidget *intro = gtk_label_new("Choose your Windows 98 installation folder or import it from a ZIP archive.\n"
-        "neoME can install a new machine from a Windows 98 SE ISO, including one inside a ZIP or 7z archive.");
+    GtkWidget *intro = gtk_label_new("Choose your Windows Me installation folder or import it from a ZIP archive.\n"
+        "neoME can install a new machine from a Windows Me ISO, including one inside a ZIP or 7z archive.");
     gtk_label_set_line_wrap(GTK_LABEL(intro), TRUE); gtk_box_pack_start(GTK_BOX(box), intro, FALSE, FALSE, 8);
     GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8); gtk_box_pack_start(GTK_BOX(box), row, FALSE, FALSE, 8);
     GtkWidget *folder = gtk_button_new_with_label("Choose an existing folder…"), *image = gtk_button_new_with_label("Choose an ISO, ZIP or 7z file…");
     gtk_box_pack_start(GTK_BOX(row), folder, TRUE, TRUE, 0); gtk_box_pack_start(GTK_BOX(row), image, TRUE, TRUE, 0);
-    GtkWidget *source = gtk_entry_new(); gtk_entry_set_placeholder_text(GTK_ENTRY(source), "Windows 98 folder, ISO, ZIP or 7z");
+    GtkWidget *source = gtk_entry_new(); gtk_entry_set_placeholder_text(GTK_ENTRY(source), "Windows Me folder, ISO, ZIP or 7z");
     gtk_box_pack_start(GTK_BOX(box), source, FALSE, FALSE, 4);
-    GtkWidget *target = gtk_entry_new(); const std::string destination = DataDirectory() + "/Machines/Windows98";
+    GtkWidget *target = gtk_entry_new(); const std::string destination = DataDirectory() + "/Machines/WindowsMe";
     gtk_entry_set_text(GTK_ENTRY(target), destination.c_str());
     gtk_box_pack_start(GTK_BOX(box), gtk_label_new("Destination folder for an import or new installation"), FALSE, FALSE, 4);
     gtk_box_pack_start(GTK_BOX(box), target, FALSE, FALSE, 4);
@@ -106,7 +106,7 @@ inline bool FirstRun(int argc, char **argv)
     // a sticker need to be compared with it.
     GtkWidget *key = gtk_entry_new();
     gtk_entry_set_max_length(GTK_ENTRY(key), 64);
-    gtk_entry_set_placeholder_text(GTK_ENTRY(key), "Windows 98 product key, required only for ISO installation");
+    gtk_entry_set_placeholder_text(GTK_ENTRY(key), "Windows Me product key, required only for ISO installation");
     gtk_box_pack_start(GTK_BOX(box), key, FALSE, FALSE, 8);
     GtkWidget *preview = gtk_image_new();
     gtk_box_pack_start(GTK_BOX(box), preview, FALSE, FALSE, 4);

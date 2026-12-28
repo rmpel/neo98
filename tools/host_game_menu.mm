@@ -336,7 +336,7 @@ OpenAs AskOpen(const std::string &program, bool &never)
     {
         NSAlert *alert = [NSAlert new];
         alert.messageText = Tr(@"Open \"%@\"", program);
-        alert.informativeText = Tr(@"Normally, this program runs alongside other Windows 98 programs.\n\n"
+        alert.informativeText = Tr(@"Normally, this program runs alongside other Windows Me programs.\n\n"
                                 @"A game machine gives it a separate window, private "
                                 @"saves, pause controls and saved states.");
         [alert addButtonWithTitle:Tr(@"Open normally")];

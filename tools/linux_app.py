@@ -234,7 +234,6 @@ def package(no_build=False, *, release=False, image=False):
         raise RuntimeError('libshaderc.so.1 is missing: install libshaderc-dev or run python3 tools/build_shaderc.py')
 
     for name in SETUP_FILES: shutil.copy2(ROOT / 'tools' / name, scripts / name)
-    shutil.copytree(ROOT / 'tools/freedos_boot', scripts / 'freedos_boot')
     for name in ('NEO98HW.EXE', 'NEO98CAP.DRV', 'NEO98FF.DLL', 'CAMERA.EXE', 'CAMERA.LNK'):
         shutil.copy2(ROOT / 'build/host-devices' / name, staging / 'usr/share/neo98' / name)
     for name in (('MEDIACTR.EXE', 'MEDIACTR.LNK', 'service.neo98')
@@ -274,7 +273,6 @@ def package(no_build=False, *, release=False, image=False):
     shutil.copy2(ROOT / 'COPYING', staging / 'COPYING')
     shutil.copy2(ROOT / 'THIRD_PARTY.md', staging / 'THIRD_PARTY.md')
     shutil.copytree(ROOT / 'LICENSES', staging / 'LICENSES')
-    shutil.copy2(ROOT / 'docs/FREEDOS-BOOT.md', staging / 'FREEDOS-BOOT.md')
     shutil.copy2(ROOT / 'third_party/dosbox-pure/LICENSE', staging / 'DOSBox-Pure-LICENSE')
     subprocess.run(['desktop-file-validate', str(staging / 'neo98.desktop')], check=True)
     if release:

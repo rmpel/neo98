@@ -55,7 +55,7 @@ def validate(root):
     root = Path(root)
     missing = [name for name in REQUIRED if not (root / name).is_file()]
     if missing:
-        raise RuntimeError('Windows 98 files missing: ' + ', '.join(missing))
+        raise RuntimeError('Windows Me files missing: ' + ', '.join(missing))
     return root
 
 
@@ -90,7 +90,7 @@ def copy_folder(source, target):
                             errors='replace')
     if result.returncode:
         lines = result.stderr.strip().splitlines()
-        raise RuntimeError('Could not copy the Windows 98 folder: ' + (lines[-1] if lines else 'cp failed'))
+        raise RuntimeError('Could not copy the Windows Me folder: ' + (lines[-1] if lines else 'cp failed'))
     unlock(target)
 
 
@@ -101,14 +101,14 @@ def import_machine(source, target):
     if source.is_dir():
         # Before anything is made: the destination could lie in the source.
         missing = [name for name in REQUIRED if not spelled(source, name)]
-        if missing: raise RuntimeError('Windows 98 files missing: ' + ', '.join(missing))
+        if missing: raise RuntimeError('Windows Me files missing: ' + ', '.join(missing))
         if target.resolve().is_relative_to(source):
             raise RuntimeError('The destination must not be inside the source folder.')
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.neo98-import-', dir=target.parent) as temporary:
         staging = Path(temporary) / 'C'
         if source.is_dir():
-            print('setup: copying Windows 98', flush=True)
+            print('setup: copying Windows Me', flush=True)
             copy_folder(source, staging)
             journal = win98_c.journal(source)
             if journal.is_file(): shutil.copy2(journal, Path(temporary) / 'C.registry')
@@ -125,7 +125,7 @@ def import_machine(source, target):
             candidates = [p.parent for p in extracted.rglob('*')
                           if p.name.upper() == 'WINDOWS' and p.is_dir() and spelled(p, 'EXPLORER.EXE')]
             if len(candidates) != 1:
-                raise RuntimeError('The ZIP must contain exactly one Windows 98 drive C:.')
+                raise RuntimeError('The ZIP must contain exactly one Windows Me drive C:.')
             shutil.move(str(candidates[0]), staging)
             journal = win98_c.journal(candidates[0])
             if journal.is_file(): shutil.copy2(journal, Path(temporary) / 'C.registry')
@@ -138,7 +138,7 @@ def import_machine(source, target):
             import win98_time_zone
             import win98_glide_driver
             import win98_short_names
-            print('setup: preparing Windows 98', flush=True)
+            print('setup: preparing Windows Me', flush=True)
             journal = Path(temporary) / 'C.registry'
             win98_folder.cleanup(staging, staging, journal)
             try:
@@ -164,7 +164,7 @@ def import_machine(source, target):
         os.rename(staging, target)
         journal = Path(temporary) / 'C.registry'
         if journal.is_file(): os.rename(journal, win98_c.journal(target))
-    print(f'setup: Windows 98 ready in {target}', flush=True)
+    print(f'setup: Windows Me ready in {target}', flush=True)
 
 
 def stop_on_terminate():
