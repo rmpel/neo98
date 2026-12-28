@@ -148,13 +148,27 @@ def install(inf_name, install_section, hkr):
     return values, table
 
 
+def own_client(hive_tree):
+    """Whether setup installed Client for Microsoft Networks and no Family
+    Logon, as Windows Me's does. Windows 95 has no Capabilities on the Dial-Up
+    Adapter and gets no network."""
+    adapter = hive_tree.get('enum\\root\\net\\0000')
+    return ('enum\\network\\family\\0000' not in hive_tree and 'enum\\network\\vredir\\0000' in hive_tree
+            and (CLASS + '\\NetClient\\0000').lower() in hive_tree
+            and adapter is not None and any(n == 'Capabilities' for n, _, _ in adapter[3]))
+
+
 def additions(hive_tree, user_tree=None):
     """Keys and values to add: [(hive, path, [(name, type, payload)], source)].
 
     The network is completed as Windows 98's setup leaves it (Microsoft
     Family Logon, the client key NetClient\\0000); an installation without
-    them, such as a Windows 95 set up without a network, gets nothing."""
-    if 'enum\\network\\family\\0000' not in hive_tree or (CLASS + '\\NetClient\\0000').lower() not in hive_tree:
+    them, such as a Windows 95 set up without a network, gets nothing.
+    Windows Me's setup leaves Client for Microsoft Networks there instead
+    (own_client): the card's TCP/IP gets a second instance of that client, and
+    the client, the primary logon and its mark stay as setup made them."""
+    if not own_client(hive_tree) and ('enum\\network\\family\\0000' not in hive_tree
+                                      or (CLASS + '\\NetClient\\0000').lower() not in hive_tree):
         return []
     grouped = {}
 
@@ -184,6 +198,15 @@ def additions(hive_tree, user_tree=None):
                         ('ProviderName', hardware['Maker']), ('DriverDate', hardware['DriverDate']),
                         ('MatchingDeviceId', hardware['NetCompatibleId'])):
         put('SYSTEM.DAT', card, name, SZ, value.encode('cp1252'), 'device installer, NETAMD.INF')
+    # Windows Me's NETAMD.INF is an NDIS 5 one without the entries the Network
+    # panel knows a card by. NETDI adds them when it installs such a driver;
+    # the lines are in NETDI.DLL.
+    if own_client(hive_tree):
+        for path, name, value in ((card, 'DevLoader', '*ndis'), (card, 'EnumPropPages', 'netdi.dll,EnumPropPages'),
+                                  (card + '\\Ndi', 'DeviceID', hardware['NetCompatibleId']),
+                                  (card + '\\Ndi\\Interfaces', 'DefUpper', 'ndis5'),
+                                  (card + '\\Ndi\\Interfaces', 'DefLower', 'ethernet')):
+            put('SYSTEM.DAT', path, name, SZ, value.encode('cp1252'), 'device installer, NETDI.DLL')
     # Its enumerator key, as a root-enumerated card with the Dial-Up
     # Adapter's instance (Enum\Root\Net\0000) as the pattern for the flags.
     enum_card = 'Enum\\Root\\Net\\0001'
@@ -217,65 +240,70 @@ def additions(hive_tree, user_tree=None):
     clone('Enum\\Network\\MSTCP\\0000', 'Enum\\Network\\MSTCP\\0001',
           {'Driver': b'NetTrans\\0001', 'MasterCopy': b'Enum\\Network\\MSTCP\\0001'})
 
-    # Client for Microsoft Networks, NETCLI.INF model VREDIR.
-    client = CLASS + '\\NetClient\\0001'
-    values, table = install('NETCLI.INF', 'VREDIR.ndi', client)
-    for (path, name), (kind, payload) in values.items():
-        put('SYSTEM.DAT', path, name, kind, payload, 'NETCLI.INF [VREDIR.ndi] AddReg')
-    # VREDIR.Install without the lines that name a program of CopyFiles that
-    # an original of the port would load outside the network settings: the
-    # network provider MSNP32.DLL (MPRSERV in MPREXE.EXE loads every provider
-    # of NetworkProvider\Order when Explorer starts and says "Unable to load
-    # the dynamic link library: msnp32.dll" in a box "Windows Networking"
-    # when it is missing), the print provider MSPP32.DLL (SPOOLSS reads
-    # Print\Providers) and WinPopup under
-    # OptionalComponents. The HKCR lines (the shell extensions of MSNP32.DLL)
-    # are not read by addreg.
-    values, _ = install('NETCLI.INF', 'VREDIR.Install', client)
-    for (path, name), (kind, payload) in values.items():
-        lowered = path.lower()
-        if any(part in lowered for part in ('print\\providers', 'optionalcomponents', 'networkprovider')):
-            continue
-        put('SYSTEM.DAT', path, name, kind, payload, 'NETCLI.INF [VREDIR.Install] AddReg')
-    family = dict((n, (k, v)) for n, k, v in hive_tree[(CLASS + '\\NetClient\\0000').lower()][3])
-    client_description = table['vredir.devicedesc']
-    for name, value in (('DriverDesc', client_description),
-                        ('InfSection', 'VREDIR.ndi'), ('InfPath', 'NETCLI.INF'), ('ProviderName', table['v_ms'])):
-        put('SYSTEM.DAT', client, name, SZ, value.encode('cp1252'), 'device installer, NETCLI.INF')
-    put('SYSTEM.DAT', client, 'DriverDate', *family['DriverDate'], 'as NetClient\\0000 (Setup)')
-    put('SYSTEM.DAT', client + '\\Ndi', 'InstallInf', SZ, b'', 'as NetClient\\0000\\Ndi')
-    # The device installer turns the defaults of the interfaces into the
-    # bound ones, as for FAMILY (Ndi\Interfaces Upper and Lower).
-    put('SYSTEM.DAT', client + '\\Ndi\\Interfaces', 'Upper', SZ, b'winnet4,vredir', 'device installer, DefUpper')
-    put('SYSTEM.DAT', client + '\\Ndi\\Interfaces', 'Lower', SZ, b'netbios,ipxDHost', 'device installer, DefLower')
-    # One instance of each client per TCP/IP instance, the first the master
-    # copy (as FAMILY\0000 for the Dial-Up Adapter's TCP/IP).
-    pattern = dict((n, (k, v)) for n, k, v in hive_tree['enum\\network\\family\\0000'][3])
-    for index in ('0000', '0001'):
-        vredir = 'Enum\\Network\\VREDIR\\' + index
-        for name, value in (('Class', 'NetClient'), ('Driver', 'NetClient\\0001'),
-                            ('MasterCopy', 'Enum\\Network\\VREDIR\\0000'),
-                            ('DeviceDesc', client_description), ('CompatibleIDs', 'VREDIR'),
-                            ('Mfg', table['v_ms']), ('ClassGUID', '{4d36e973-e325-11ce-bfc1-08002be10318}')):
-            put('SYSTEM.DAT', vredir, name, SZ, value.encode('cp1252'), 'device installer, NETCLI.INF')
-        put('SYSTEM.DAT', vredir, 'ConfigFlags', *pattern['ConfigFlags'], 'as Enum\\Network\\FAMILY\\0000')
-        grouped.setdefault(('SYSTEM.DAT', (vredir + '\\Bindings').lower()),
-                           {'path': vredir + '\\Bindings', 'values': {}, 'source': 'as FAMILY\\0000\\Bindings'})
-    family_copy = 'Enum\\Network\\FAMILY\\0001'
-    for name, (kind, payload) in pattern.items():
-        put('SYSTEM.DAT', family_copy, name, kind,
-            b'Enum\\Network\\FAMILY\\0000' if name == 'MasterCopy' else payload, 'as Enum\\Network\\FAMILY\\0000')
-    grouped.setdefault(('SYSTEM.DAT', (family_copy + '\\Bindings').lower()),
-                       {'path': family_copy + '\\Bindings', 'values': {}, 'source': 'as FAMILY\\0000\\Bindings'})
-    put('SYSTEM.DAT', 'Enum\\Network\\MSTCP\\0000\\Bindings', 'VREDIR\\0000', SZ, b'', 'binding of the client')
-    lan_bindings = grouped[('SYSTEM.DAT', 'enum\\network\\mstcp\\0001\\bindings')]['values']
-    lan_bindings.clear()
-    for name in ('FAMILY\\0001', 'VREDIR\\0001'):
-        put('SYSTEM.DAT', 'Enum\\Network\\MSTCP\\0001\\Bindings', name, SZ, b'', 'binding of the LAN TCP/IP')
-    # Windows Logon as the primary network logon: no client is the default
-    # of its type (see removals) and PrimaryProvider is empty, what NETDI
-    # writes when no client is the primary one.
-    put('SYSTEM.DAT', 'Network\\Logon', 'PrimaryProvider', SZ, b'', 'NETCPL, Primary Network Logon: Windows Logon')
+    if own_client(hive_tree):
+        clone('Enum\\Network\\VREDIR\\0000', 'Enum\\Network\\VREDIR\\0001')
+        grouped[('SYSTEM.DAT', 'enum\\network\\mstcp\\0001\\bindings')]['values'].clear()
+        put('SYSTEM.DAT', 'Enum\\Network\\MSTCP\\0001\\Bindings', 'VREDIR\\0001', SZ, b'', 'binding of the LAN TCP/IP')
+    else:
+        # Client for Microsoft Networks, NETCLI.INF model VREDIR.
+        client = CLASS + '\\NetClient\\0001'
+        values, table = install('NETCLI.INF', 'VREDIR.ndi', client)
+        for (path, name), (kind, payload) in values.items():
+            put('SYSTEM.DAT', path, name, kind, payload, 'NETCLI.INF [VREDIR.ndi] AddReg')
+        # VREDIR.Install without the lines that name a program of CopyFiles that
+        # an original of the port would load outside the network settings: the
+        # network provider MSNP32.DLL (MPRSERV in MPREXE.EXE loads every provider
+        # of NetworkProvider\Order when Explorer starts and says "Unable to load
+        # the dynamic link library: msnp32.dll" in a box "Windows Networking"
+        # when it is missing), the print provider MSPP32.DLL (SPOOLSS reads
+        # Print\Providers) and WinPopup under
+        # OptionalComponents. The HKCR lines (the shell extensions of MSNP32.DLL)
+        # are not read by addreg.
+        values, _ = install('NETCLI.INF', 'VREDIR.Install', client)
+        for (path, name), (kind, payload) in values.items():
+            lowered = path.lower()
+            if any(part in lowered for part in ('print\\providers', 'optionalcomponents', 'networkprovider')):
+                continue
+            put('SYSTEM.DAT', path, name, kind, payload, 'NETCLI.INF [VREDIR.Install] AddReg')
+        family = dict((n, (k, v)) for n, k, v in hive_tree[(CLASS + '\\NetClient\\0000').lower()][3])
+        client_description = table['vredir.devicedesc']
+        for name, value in (('DriverDesc', client_description),
+                            ('InfSection', 'VREDIR.ndi'), ('InfPath', 'NETCLI.INF'), ('ProviderName', table['v_ms'])):
+            put('SYSTEM.DAT', client, name, SZ, value.encode('cp1252'), 'device installer, NETCLI.INF')
+        put('SYSTEM.DAT', client, 'DriverDate', *family['DriverDate'], 'as NetClient\\0000 (Setup)')
+        put('SYSTEM.DAT', client + '\\Ndi', 'InstallInf', SZ, b'', 'as NetClient\\0000\\Ndi')
+        # The device installer turns the defaults of the interfaces into the
+        # bound ones, as for FAMILY (Ndi\Interfaces Upper and Lower).
+        put('SYSTEM.DAT', client + '\\Ndi\\Interfaces', 'Upper', SZ, b'winnet4,vredir', 'device installer, DefUpper')
+        put('SYSTEM.DAT', client + '\\Ndi\\Interfaces', 'Lower', SZ, b'netbios,ipxDHost', 'device installer, DefLower')
+        # One instance of each client per TCP/IP instance, the first the master
+        # copy (as FAMILY\0000 for the Dial-Up Adapter's TCP/IP).
+        pattern = dict((n, (k, v)) for n, k, v in hive_tree['enum\\network\\family\\0000'][3])
+        for index in ('0000', '0001'):
+            vredir = 'Enum\\Network\\VREDIR\\' + index
+            for name, value in (('Class', 'NetClient'), ('Driver', 'NetClient\\0001'),
+                                ('MasterCopy', 'Enum\\Network\\VREDIR\\0000'),
+                                ('DeviceDesc', client_description), ('CompatibleIDs', 'VREDIR'),
+                                ('Mfg', table['v_ms']), ('ClassGUID', '{4d36e973-e325-11ce-bfc1-08002be10318}')):
+                put('SYSTEM.DAT', vredir, name, SZ, value.encode('cp1252'), 'device installer, NETCLI.INF')
+            put('SYSTEM.DAT', vredir, 'ConfigFlags', *pattern['ConfigFlags'], 'as Enum\\Network\\FAMILY\\0000')
+            grouped.setdefault(('SYSTEM.DAT', (vredir + '\\Bindings').lower()),
+                               {'path': vredir + '\\Bindings', 'values': {}, 'source': 'as FAMILY\\0000\\Bindings'})
+        family_copy = 'Enum\\Network\\FAMILY\\0001'
+        for name, (kind, payload) in pattern.items():
+            put('SYSTEM.DAT', family_copy, name, kind,
+                b'Enum\\Network\\FAMILY\\0000' if name == 'MasterCopy' else payload, 'as Enum\\Network\\FAMILY\\0000')
+        grouped.setdefault(('SYSTEM.DAT', (family_copy + '\\Bindings').lower()),
+                           {'path': family_copy + '\\Bindings', 'values': {}, 'source': 'as FAMILY\\0000\\Bindings'})
+        put('SYSTEM.DAT', 'Enum\\Network\\MSTCP\\0000\\Bindings', 'VREDIR\\0000', SZ, b'', 'binding of the client')
+        lan_bindings = grouped[('SYSTEM.DAT', 'enum\\network\\mstcp\\0001\\bindings')]['values']
+        lan_bindings.clear()
+        for name in ('FAMILY\\0001', 'VREDIR\\0001'):
+            put('SYSTEM.DAT', 'Enum\\Network\\MSTCP\\0001\\Bindings', name, SZ, b'', 'binding of the LAN TCP/IP')
+        # Windows Logon as the primary network logon: no client is the default
+        # of its type (see removals) and PrimaryProvider is empty, what NETDI
+        # writes when no client is the primary one.
+        put('SYSTEM.DAT', 'Network\\Logon', 'PrimaryProvider', SZ, b'', 'NETCPL, Primary Network Logon: Windows Logon')
 
     # Mark the Internet Connection Wizard as complete.
     put('USER.DAT', '.DEFAULT\\Software\\Microsoft\\Internet Connection Wizard', 'Completed', BINARY,
@@ -336,7 +364,7 @@ def removals(hive_tree):
     (src/registry_hives.h): Windows 95 set up without Family Logon marks
     Client for Microsoft Networks.
     """
-    if not additions(hive_tree):
+    if own_client(hive_tree) or not additions(hive_tree):
         return []
     return [('SYSTEM.DAT', CLASS + '\\NetClient\\0000\\Ndi\\Default',
              'NETCPL, Primary Network Logon: Windows Logon')]

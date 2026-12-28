@@ -607,6 +607,7 @@ class Import
     Vec<Chosen_Value> group_values;
     U error = 0;
     bool network = false; // the network additions were made
+    bool own_client = false; // to the client of setup, not Family Logon
     explicit Import(Arena &a) : arena(a), builder(a) {}
 
     // Decodes both complete hives. Zero, or the error of
@@ -647,7 +648,8 @@ class Import
         // primary goes with it (tools/network_setup.py, removals). Without
         // that setup the hives keep their own primary logon, mark and
         // PrimaryProvider together.
-        if (network)
+        // Windows Me's own client keeps all three as well.
+        if (network && !own_client)
             Remove(0, Text("System\\CurrentControlSet\\Services\\Class\\NetClient\\0000\\Ndi\\Default"));
         HardwareRemovals();
         if (arena.failed || keys.failed || values.failed || made.failed || groups.failed || group_values.failed ||
@@ -886,21 +888,23 @@ class Import
         if (!netamd.Parse(input.netamd, input.netamd_size, builder) ||
             !netcli.Parse(input.netcli, input.netcli_size, builder))
             return false;
-        const Str *description = netamd.String(Text("*pnp828c.devicedesc"));
-        const Str *microsoft = netamd.String(Text("v_ms")), *amd = netamd.String(Text("v_amd"));
         const Str *client_description = netcli.String(Text("vredir.devicedesc"));
         const Str *client_microsoft = netcli.String(Text("v_ms"));
         const U dial_up = system.Find(Text("Enum\\Root\\Net\\0000"));
         const U family_class = system.Find(Text("System\\CurrentControlSet\\Services\\Class\\NetClient\\0000"));
         const U family = system.Find(Text("Enum\\Network\\FAMILY\\0000"));
-        if (!description || !microsoft || !amd || !client_description || !client_microsoft || dial_up == None ||
-            family_class == None || family == None)
+        if (!client_description || !client_microsoft || dial_up == None || family_class == None)
+            return false;
+        // Windows Me's setup installs Client for Microsoft Networks and no
+        // Family Logon (tools/network_setup.py, own_client).
+        own_client = family == None;
+        if (own_client && system.Find(Text("Enum\\Network\\VREDIR\\0000")) == None)
             return false;
         const Tree::Value *config = system.ValueOf(dial_up, Text("ConfigFlags"));
         const Tree::Value *capabilities = system.ValueOf(dial_up, Text("Capabilities"));
         const Tree::Value *driver_date = system.ValueOf(family_class, Text("DriverDate"));
-        const Tree::Value *family_config = system.ValueOf(family, Text("ConfigFlags"));
-        if (!config || !capabilities || !driver_date || !family_config)
+        const Tree::Value *family_config = own_client ? nullptr : system.ValueOf(family, Text("ConfigFlags"));
+        if (!config || !capabilities || !driver_date || (!own_client && !family_config))
             return false;
 
         // The card, NETAMD.INF model *pnp828c (PCIpcnet.ndi).
@@ -924,6 +928,19 @@ class Import
         PutText(0, card, "ProviderName", Text(Neo98Hardware::Maker));
         PutText(0, card, "DriverDate", Text(Neo98Hardware::DriverDate));
         PutText(0, card, "MatchingDeviceId", Text(Neo98Hardware::NetCompatibleId));
+        // Windows Me's NETAMD.INF is an NDIS 5 one without the entries the
+        // Network panel knows a card by. NETDI adds them when it installs
+        // such a driver; the lines are in NETDI.DLL.
+        if (own_client)
+        {
+            const Str card_ndi = builder.Join(card, Text("\\Ndi"));
+            const Str card_interfaces = builder.Join(card, Text("\\Ndi\\Interfaces"));
+            PutText(0, card, "DevLoader", Text("*ndis"));
+            PutText(0, card, "EnumPropPages", Text("netdi.dll,EnumPropPages"));
+            PutText(0, card_ndi, "DeviceID", Text(Neo98Hardware::NetCompatibleId));
+            PutText(0, card_interfaces, "DefUpper", Text("ndis5"));
+            PutText(0, card_interfaces, "DefLower", Text("ethernet"));
+        }
         // Its enumerator key, as a root-enumerated card with the Dial-Up
         // Adapter's instance as the pattern for the flags.
         const Str enum_card = Text("Enum\\Root\\Net\\0001");
@@ -944,81 +961,93 @@ class Import
         static const Rename renamed[] = {{"Driver", "NetTrans\\0001"}, {"MasterCopy", "Enum\\Network\\MSTCP\\0001"}};
         Clone("Enum\\Network\\MSTCP\\0000", "Enum\\Network\\MSTCP\\0001", renamed, 2);
 
-        // Client for Microsoft Networks, NETCLI.INF model VREDIR.
-        const Str client = builder.Join(Text(Class), Text("\\NetClient\\0001"));
+        if (own_client)
         {
-            Vec<Added> added;
-            if (!Install(netcli, "VREDIR.ndi", client, added))
+            Clone("Enum\\Network\\VREDIR\\0000", "Enum\\Network\\VREDIR\\0001");
+            const U lan = GroupOf(0, Text("Enum\\Network\\MSTCP\\0001\\Bindings"), false);
+            if (lan == None)
                 return false;
-            for (U i = 0; i < added.count; ++i)
-                Put(0, added[i].path, added[i].name, added[i].type, added[i].payload);
+            groups[lan].first = groups[lan].last = None;
+            PutText(0, Text("Enum\\Network\\MSTCP\\0001\\Bindings"), "VREDIR\\0001", Str{});
         }
+        else
         {
-            // VREDIR.Install without the providers and WinPopup; see
-            // tools/network_setup.py.
-            Vec<Added> added;
-            if (!Install(netcli, "VREDIR.Install", client, added))
-                return false;
-            for (U i = 0; i < added.count; ++i)
+            // Client for Microsoft Networks, NETCLI.INF model VREDIR.
+            const Str client = builder.Join(Text(Class), Text("\\NetClient\\0001"));
             {
-                const Str lowered = builder.Lowered(added[i].path);
-                bool skip = false;
-                static const char *const left_out[] = {"print\\providers", "optionalcomponents", "networkprovider"};
-                for (const char *part : left_out)
-                {
-                    const U n = (U)strlen(part);
-                    for (U at = 0; at + n <= lowered.n && !skip; ++at)
-                        skip = !memcmp(lowered.p + at, part, n);
-                }
-                if (!skip)
+                Vec<Added> added;
+                if (!Install(netcli, "VREDIR.ndi", client, added))
+                    return false;
+                for (U i = 0; i < added.count; ++i)
                     Put(0, added[i].path, added[i].name, added[i].type, added[i].payload);
             }
+            {
+                // VREDIR.Install without the providers and WinPopup; see
+                // tools/network_setup.py.
+                Vec<Added> added;
+                if (!Install(netcli, "VREDIR.Install", client, added))
+                    return false;
+                for (U i = 0; i < added.count; ++i)
+                {
+                    const Str lowered = builder.Lowered(added[i].path);
+                    bool skip = false;
+                    static const char *const left_out[] = {"print\\providers", "optionalcomponents", "networkprovider"};
+                    for (const char *part : left_out)
+                    {
+                        const U n = (U)strlen(part);
+                        for (U at = 0; at + n <= lowered.n && !skip; ++at)
+                            skip = !memcmp(lowered.p + at, part, n);
+                    }
+                    if (!skip)
+                        Put(0, added[i].path, added[i].name, added[i].type, added[i].payload);
+                }
+            }
+            PutText(0, client, "DriverDesc", *client_description);
+            PutText(0, client, "InfSection", Text("VREDIR.ndi"));
+            PutText(0, client, "InfPath", Text("NETCLI.INF"));
+            PutText(0, client, "ProviderName", *client_microsoft);
+            Put(0, client, Text("DriverDate"), driver_date->type, {(const char *)driver_date->data, driver_date->size});
+            const Str ndi = builder.Join(client, Text("\\Ndi")), interfaces = builder.Join(client, Text("\\Ndi\\Interfaces"));
+            PutText(0, ndi, "InstallInf", Str{});
+            PutText(0, interfaces, "Upper", Text("winnet4,vredir"));
+            PutText(0, interfaces, "Lower", Text("netbios,ipxDHost"));
+            // One instance of each client per TCP/IP instance, the first the
+            // master copy.
+            static const char *const instances[] = {"0000", "0001"};
+            for (const char *index : instances)
+            {
+                const Str vredir = builder.Join(Text("Enum\\Network\\VREDIR\\"), Text(index));
+                PutText(0, vredir, "Class", Text("NetClient"));
+                PutText(0, vredir, "Driver", Text("NetClient\\0001"));
+                PutText(0, vredir, "MasterCopy", Text("Enum\\Network\\VREDIR\\0000"));
+                PutText(0, vredir, "DeviceDesc", *client_description);
+                PutText(0, vredir, "CompatibleIDs", Text("VREDIR"));
+                PutText(0, vredir, "Mfg", *client_microsoft);
+                PutText(0, vredir, "ClassGUID", Text("{4d36e973-e325-11ce-bfc1-08002be10318}"));
+                Put(0, vredir, Text("ConfigFlags"), family_config->type,
+                    {(const char *)family_config->data, family_config->size});
+                GroupOf(0, builder.Join(vredir, Text("\\Bindings")), true);
+            }
+            const Str family_copy = Text("Enum\\Network\\FAMILY\\0001");
+            for (U k = 0; k < system.keys[family].values; ++k)
+            {
+                const auto &value = system.values[system.keys[family].first_value + k];
+                if (Same(value.name, Text("MasterCopy")))
+                    Put(0, family_copy, value.name, value.type, Text("Enum\\Network\\FAMILY\\0000"));
+                else
+                    PutLike(0, family_copy, value);
+            }
+            GroupOf(0, Text("Enum\\Network\\FAMILY\\0001\\Bindings"), true);
+            PutText(0, Text("Enum\\Network\\MSTCP\\0000\\Bindings"), "VREDIR\\0000", Str{});
+            const U lan = GroupOf(0, Text("Enum\\Network\\MSTCP\\0001\\Bindings"), false);
+            if (lan == None)
+                return false;
+            groups[lan].first = groups[lan].last = None;
+            PutText(0, Text("Enum\\Network\\MSTCP\\0001\\Bindings"), "FAMILY\\0001", Str{});
+            PutText(0, Text("Enum\\Network\\MSTCP\\0001\\Bindings"), "VREDIR\\0001", Str{});
+            // Windows Logon as the primary network logon.
+            PutText(0, Text("Network\\Logon"), "PrimaryProvider", Str{});
         }
-        PutText(0, client, "DriverDesc", *client_description);
-        PutText(0, client, "InfSection", Text("VREDIR.ndi"));
-        PutText(0, client, "InfPath", Text("NETCLI.INF"));
-        PutText(0, client, "ProviderName", *client_microsoft);
-        Put(0, client, Text("DriverDate"), driver_date->type, {(const char *)driver_date->data, driver_date->size});
-        const Str ndi = builder.Join(client, Text("\\Ndi")), interfaces = builder.Join(client, Text("\\Ndi\\Interfaces"));
-        PutText(0, ndi, "InstallInf", Str{});
-        PutText(0, interfaces, "Upper", Text("winnet4,vredir"));
-        PutText(0, interfaces, "Lower", Text("netbios,ipxDHost"));
-        // One instance of each client per TCP/IP instance, the first the
-        // master copy.
-        static const char *const instances[] = {"0000", "0001"};
-        for (const char *index : instances)
-        {
-            const Str vredir = builder.Join(Text("Enum\\Network\\VREDIR\\"), Text(index));
-            PutText(0, vredir, "Class", Text("NetClient"));
-            PutText(0, vredir, "Driver", Text("NetClient\\0001"));
-            PutText(0, vredir, "MasterCopy", Text("Enum\\Network\\VREDIR\\0000"));
-            PutText(0, vredir, "DeviceDesc", *client_description);
-            PutText(0, vredir, "CompatibleIDs", Text("VREDIR"));
-            PutText(0, vredir, "Mfg", *client_microsoft);
-            PutText(0, vredir, "ClassGUID", Text("{4d36e973-e325-11ce-bfc1-08002be10318}"));
-            Put(0, vredir, Text("ConfigFlags"), family_config->type,
-                {(const char *)family_config->data, family_config->size});
-            GroupOf(0, builder.Join(vredir, Text("\\Bindings")), true);
-        }
-        const Str family_copy = Text("Enum\\Network\\FAMILY\\0001");
-        for (U k = 0; k < system.keys[family].values; ++k)
-        {
-            const auto &value = system.values[system.keys[family].first_value + k];
-            if (Same(value.name, Text("MasterCopy")))
-                Put(0, family_copy, value.name, value.type, Text("Enum\\Network\\FAMILY\\0000"));
-            else
-                PutLike(0, family_copy, value);
-        }
-        GroupOf(0, Text("Enum\\Network\\FAMILY\\0001\\Bindings"), true);
-        PutText(0, Text("Enum\\Network\\MSTCP\\0000\\Bindings"), "VREDIR\\0000", Str{});
-        const U lan = GroupOf(0, Text("Enum\\Network\\MSTCP\\0001\\Bindings"), false);
-        if (lan == None)
-            return false;
-        groups[lan].first = groups[lan].last = None;
-        PutText(0, Text("Enum\\Network\\MSTCP\\0001\\Bindings"), "FAMILY\\0001", Str{});
-        PutText(0, Text("Enum\\Network\\MSTCP\\0001\\Bindings"), "VREDIR\\0001", Str{});
-        // Windows Logon as the primary network logon.
-        PutText(0, Text("Network\\Logon"), "PrimaryProvider", Str{});
 
         // Mark the Internet Connection Wizard as complete.
         Put(1, Text(".DEFAULT\\Software\\Microsoft\\Internet Connection Wizard"), Text("Completed"), 3,
