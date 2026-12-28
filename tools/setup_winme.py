@@ -714,6 +714,26 @@ def foreign_folder(folder):
     return bool(names) and win98_c.SIDECAR not in names
 
 
+def system_restore_off(journal):
+    """Switch System Restore of a new installation off, as Disable System
+    Restore in System Properties > Performance > File System does.
+
+    Setup leaves a RunOnce command that makes a first restore point. There is
+    nothing to restore yet, and the desktop waited for it: 77 seconds to the
+    first taskbar, 30 without it. SystemRestore "N" is ME's own switch; its
+    System Restore then says that it is off and how to turn it on.
+    """
+    import win98_folder
+    windows = "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\"
+    monitor = "HKEY_LOCAL_MACHINE\\System\\CurrentControlSet\\Services\\VxD\\VxDMon"
+    records = [win98_folder.journal_record(4, windows + "RunOnce", "RegPCH_02_RSTRUI"),
+               win98_folder.journal_record(4, windows + "RunServices", "*StateMgr"),
+               win98_folder.journal_record(3, monitor, "SystemRestore") + struct.pack("<II", 1, 2) + b"N\0"]
+    journal = Path(journal)
+    existing = journal.read_bytes() if journal.is_file() else b""
+    journal.write_bytes(win98_folder.journal_bytes(records, existing))
+
+
 def import_folder(disk, iso, folder=None, user=False, iso_path=None):
     """Copy the installation into the Win98 folder once and finish it.
 
@@ -738,6 +758,7 @@ def import_folder(disk, iso, folder=None, user=False, iso_path=None):
     if report["truncated"]:
         raise RuntimeError("Truncated files on the installed disk: " + ", ".join(report["truncated"][:10]))
     win98_folder.cleanup(folder, folder, journal)
+    system_restore_off(journal)
     # The zone of the answer file, as TIMEDATE.CPL /Z would have set it.
     win98_time_zone.apply(folder, journal)
     # What the setup of the Glide driver writes.

@@ -93,6 +93,23 @@ class Disk(unittest.TestCase):
                     self.assertEqual(struct.unpack_from('<I', boot, 28)[0], setup.PARTITION_START)
 
 
+class SystemRestore(unittest.TestCase):
+    def test_new_installation_has_it_switched_off(self):
+        from win98_folder import JOURNAL_SIGNATURE, journal_record, journal_walk
+        before = JOURNAL_SIGNATURE + journal_record(4, 'HKEY_LOCAL_MACHINE\\Kept', 'value')
+        with tempfile.TemporaryDirectory() as directory:
+            journal = Path(directory) / 'C.registry'
+            journal.write_bytes(before)
+            setup.system_restore_off(journal)
+            once = journal.read_bytes()
+            setup.system_restore_off(journal)
+            self.assertEqual(journal.read_bytes(), once)
+        self.assertTrue(once.startswith(before))
+        self.assertEqual([(kind, name) for kind, _, name in journal_walk(once[len(JOURNAL_SIGNATURE):])],
+                         [(4, 'value'), (4, 'RegPCH_02_RSTRUI'), (4, '*StateMgr'), (3, 'SystemRestore')])
+        self.assertTrue(once.endswith(b'SystemRestore' + struct.pack('<II', 1, 2) + b'N\0'))
+
+
 class BootSelection(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

@@ -109,7 +109,7 @@ Left:
 
 - [ ] Other CDs: OEM, other languages, Upgrade. Each needs its own checksums and a test
 - [ ] "Use existing installation" with the ME of a real PC has not been tried
-- [ ] The first start shows an empty blue desktop for more than 40 seconds, while Windows makes its first restore point (`RegPCH_02_RSTRUI` in `RunOnce`). Leave it out if System Restore gets switched off (section 6)
+- [x] New installations have System Restore switched off, with ME's own switch (`system_restore_off` in `tools/setup_winme.py`). Its first restore point held up the desktop: the first taskbar came after 77 seconds, now after 30
 - [ ] Autostart cleanup for ME (`tools/win98_folder.py`)
 - [ ] The setup assistant on Linux: texts changed, never built or run
 
@@ -124,7 +124,8 @@ Left:
 - [ ] Internet Explorer and Control Panel closed at once when started on their own; try them from the desktop
 - [ ] Notepad, compressed folders
 - [ ] Movie Maker, Help and Support
-- [ ] System Restore and PC Health: support them or switch them off
+- [ ] System Restore: off in new installations. Does it work when somebody turns it on? Imported drives keep their setting
+- [ ] PC Health (`PCHSchd` in `Run`): support it or switch it off
 - [ ] Hibernation: hide it or handle it
 - [ ] DirectX, sound, DOS programs and games
 
