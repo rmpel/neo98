@@ -68,6 +68,11 @@ class Preferences
         enabled = !game.empty() || !drives.ram || (override && *override);
         if (!enabled)
             return true;
+        // As in the app on the Mac: next to the log, and next to drive C:.
+        // The defaults of the options are relative, and the desktop starts
+        // the app in the home directory or somewhere it cannot write.
+        options.reports = HostSettings::LogDirectory() + "/crash-reports";
+        options.printer = HostSettings::PrintDirectory(drives.drive_c ? drives.drive_c : HostVolume::DefaultDriveC());
         HostSettings::FileOverride() =
             !game.empty() ? HostGameMachine::SettingsFile(game)
             : override && *override

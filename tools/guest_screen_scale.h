@@ -28,18 +28,18 @@ constexpr int CanvasWidth = 800, CanvasHeight = 600;
 
 // A host window pixel (0..canvas_width-1, 0..canvas_height-1) to the guest's own
 // current screen. Clamped to the guest screen, the way a real pointer never
-// leaves its own monitor.
+// leaves its own monitor. The last pixel of the canvas is the last one of the
+// guest: on a larger mode than the canvas the division stops before it, and a
+// program that scrolls at the edge of the screen waits for that pixel.
 inline void CanvasToGuest(int &x, int &y, int guest_width, int guest_height,
                           int canvas_width = CanvasWidth, int canvas_height = CanvasHeight)
 {
     if (guest_width <= 0 || guest_height <= 0 || canvas_width <= 0 || canvas_height <= 0)
         return;
-    x = (int)((long long)x * guest_width / canvas_width);
-    y = (int)((long long)y * guest_height / canvas_height);
+    x = x >= canvas_width - 1 ? guest_width - 1 : (int)((long long)x * guest_width / canvas_width);
+    y = y >= canvas_height - 1 ? guest_height - 1 : (int)((long long)y * guest_height / canvas_height);
     if (x < 0) x = 0;
-    if (x >= guest_width) x = guest_width - 1;
     if (y < 0) y = 0;
-    if (y >= guest_height) y = guest_height - 1;
 }
 
 // The inverse: a point the guest gave in its own current screen (a

@@ -60,6 +60,10 @@ def _both(data, offset, width):
     return a
 
 
+def _normal_file(files, name):
+    return name in files and not (files[name][2] & 2) and files[name][1] > 0
+
+
 def setup_files(iso: Path) -> dict:
     """Return uppercase names of the setup folder mapped to (LBA, size, flags)."""
     with Path(iso).open('rb') as image:
@@ -148,7 +152,7 @@ def setup_files(iso: Path) -> dict:
             _fail(f'ISO has no {SETUP_FOLDER} setup directory; expected a Windows Me CD')
         files = directory(entries[SETUP_FOLDER])
         for name in (next((n for n in SETUP_PROGRAMS.values() if n in files), 'SETUP.EXE'), 'SMARTDRV.EXE'):
-            if name not in files or files[name][2] & 2 or not files[name][1]:
+            if not _normal_file(files, name):
                 _fail(f'{SETUP_FOLDER} is missing a normal file {name}')
         return files
 

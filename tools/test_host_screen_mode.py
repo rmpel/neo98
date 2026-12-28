@@ -14,6 +14,8 @@ stores it with CDS_UPDATEREGISTRY:
 - the change succeeds, the screen and the host's canvas are 1470x956 and the
   registry holds Resolution 1470,956 (before, the size of the host's screen
   was never stored, and choosing it in Display Properties did nothing);
+- the same screen with larger pixels is offered as well: 980x636, one and a
+  half points per pixel; 734x478, two points, is below 800x600 and is not;
 - on the Mac, in full screen the picture fills the window with its
   proportions kept and nothing kept free at the top: SDL's dummy driver
   gives a window of 1024x768, and the canvas shows centred at 0,51 1024x665
@@ -114,7 +116,7 @@ def main():
         binary = build_host()
     server, display = (None, None) if MAC else private_screen(1470, 956)
     try:
-        first_code, first = run(binary, out, 'host-1', ['0:wait=|offered 1 stored 0 1470x956', '0:idle=500',
+        first_code, first = run(binary, out, 'host-1', ['0:wait=|offered 1 scaled 1 small 0 stored 0 1470x956', '0:idle=500',
                                                         '1:menu=fullscreen', '2:idle=500', '3:menu=quit'], display)
         registry = (out / 'registry').read_bytes() if (out / 'registry').exists() else b''
         second_code, second = run(binary, out, 'host-2', ['0:wait=|screen 1470x956', '0:idle=500', '1:menu=quit'],
@@ -127,8 +129,8 @@ def main():
     view = re.search(r'^NEO98 HOST view scale=\d+ fullscreen=1 window=(\d+)x(\d+) guest=(-?\d+),(-?\d+),(\d+)x(\d+)$',
                      first, re.M)
     checks = {
-        'the mode is offered and stored, the screen is 1470x956':
-            'input wait=|offered 1 stored 0 1470x956 reached' in first,
+        'the mode is offered and stored, the screen is 1470x956, 980x636 is offered and 734x478 is not':
+            'input wait=|offered 1 scaled 1 small 0 stored 0 1470x956 reached' in first,
         "the host's canvas follows": re.search(r'^NEO98 HOST canvas 1470x956 ', first, re.M) is not None,
         'the registry holds Resolution 1470,956': b'1470,956' in registry,
         'in full screen the picture fills the window, centred, nothing kept free at the top':

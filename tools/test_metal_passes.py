@@ -30,11 +30,15 @@ def main():
     source = ROOT / 'tools/host_metal.mm'
     if args.baseline:
         text = args.baseline.read_text()
-        text = text.replace('class MetalBackend final', 'unsigned long long baseline_passes = 0;\nclass MetalBackend final')
-        text = text.replace('        encoder = [command_buffer renderCommandEncoderWithDescriptor:pass];',
-                            '        ++baseline_passes;\n        encoder = [command_buffer renderCommandEncoderWithDescriptor:pass];')
-        text = text.replace('namespace HostMetal\n{',
-                            'namespace HostMetal\n{\nunsigned long long RenderPasses() { return baseline_passes; }', 1)
+        if 'RenderPasses()' not in text:
+            text = text.replace('class MetalBackend final', 'unsigned long long baseline_passes = 0;\nclass MetalBackend final')
+            text = text.replace('        encoder = [command_buffer renderCommandEncoderWithDescriptor:pass];',
+                                '        ++baseline_passes;\n        encoder = [command_buffer renderCommandEncoderWithDescriptor:pass];')
+            text = text.replace('namespace HostMetal\n{',
+                                'namespace HostMetal\n{\nunsigned long long RenderPasses() { return baseline_passes; }', 1)
+        if 'ScanoutPixels(' not in text:
+            text += ('\nnamespace HostMetal { const unsigned char *ScanoutPixels('
+                     'const unsigned char *, int, int) { return nullptr; } }\n')
         source = args.output / 'baseline.mm'
         source.write_text(text)
     binary = args.output / 'test-metal-passes'

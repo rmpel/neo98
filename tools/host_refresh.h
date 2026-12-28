@@ -56,6 +56,15 @@ inline std::chrono::microseconds Interval(unsigned shown)
 {
     return std::chrono::microseconds(960000 / shown);
 }
+// A timed Present of the previous frame can block the guest for a whole
+// vblank just before its next paced Flip. Allow half a period of jitter.
+// The grace interval expires even if the guest stops flipping altogether.
+inline bool AwaitingFlip(std::chrono::steady_clock::time_point now,
+                         std::chrono::steady_clock::time_point last_flip,
+                         std::chrono::microseconds period)
+{
+    return last_flip != std::chrono::steady_clock::time_point{} && now - last_flip < period * 3 / 2;
+}
 // The items of View > Refresh rate: the rates the monitor can show, the chosen
 // one in any case (settings.ini may name one that is not of the list), and
 // the one of the monitor.

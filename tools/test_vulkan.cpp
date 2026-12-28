@@ -2,8 +2,10 @@
 #include "../src/gpu_backend.h"
 #include "host_vulkan.h"
 #include "vulkan_texture.h"
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 static void Test16(unsigned green_bits)
@@ -465,6 +467,108 @@ static void TestClippedSky(Gpu::Backend &gpu)
     gpu.Release(surface.bits,pixels.size()*4);
     puts("VULKAN CLIPPED SKY PASS: indexed and expanded lists cover all viewport edges");
 }
+// D3DRENDERSTATE_DITHERENABLE on a 16-bit target: a colour between two steps
+// becomes a mix of both, also when the picture is read again after a draw
+// without the state. After a clear it is rounded; 32 bits never dither.
+static void TestDither(Gpu::Backend &gpu)
+{
+    struct Vertex { float x, y, z, rhw; unsigned color; };
+    const Vertex quad[] = {{0, 0, 0, 1, 0xff646464}, {64, 0, 0, 1, 0xff646464},
+                           {0, 64, 0, 1, 0xff646464}, {64, 64, 0, 1, 0xff646464}};
+    Gpu::Draw draw;
+    draw.primitive = Gpu::TriangleStrip;
+    draw.fvf = 0x44;
+    draw.stride = sizeof(Vertex);
+    draw.vertices = reinterpret_cast<const unsigned char *>(quad);
+    draw.vertex_count = 4;
+    draw.primitive_count = 2;
+    for (const bool wide : {false, true})
+    {
+        std::vector<unsigned> bytes(64 * 64);
+        Gpu::Surface s;
+        s.bits = reinterpret_cast<unsigned char *>(bytes.data());
+        s.width = s.height = 64;
+        s.pitch = wide ? 256 : 128;
+        s.bit_count = wide ? 32 : 16;
+        s.r_mask = wide ? 0xff0000 : 0x7c00;
+        s.g_mask = wide ? 0xff00 : 0x3e0;
+        s.b_mask = wide ? 0xff : 0x1f;
+        for (const bool on : {true, false})
+        {
+            Gpu::State state;
+            state.viewport_width = state.viewport_height = 64;
+            state.render[22] = 1;
+            state.render[26] = on;
+            assert(gpu.Begin(s, nullptr));
+            gpu.Clear(1, 0xff000000, 1, 0, nullptr, 0, state);
+            gpu.Draw(draw, state);
+            gpu.End();
+            gpu.Sync(s, false);
+            if (on)
+            {
+                const auto before = bytes;
+                Gpu::State plain = state;
+                plain.render[26] = 0;
+                plain.render[168] = 0;
+                assert(gpu.Begin(s, nullptr));
+                gpu.Draw(draw, plain);
+                gpu.End();
+                gpu.Sync(s, false);
+                assert(bytes == before);
+            }
+            const unsigned *full = nullptr;
+            const unsigned short *written = nullptr;
+            const bool kept = gpu.FullColor(s.bits, 64, 64, s.pitch, full, written);
+            assert(kept == (on && !wide));
+            if (kept)
+            {
+                // The full colour is there, and it survives a CPU write to a
+                // part of the picture and the drawing that follows.
+                for (unsigned i = 0; i < 64 * 64; ++i)
+                    assert((full[i] & 0xffffff) == 0x646464 && !memcmp(&written[i], s.bits + i * 2, 2));
+                gpu.Sync(s, true);
+                const unsigned short red = 0x7c00;
+                memcpy(s.bits + 2 * 70, &red, 2);
+                Gpu::Draw corner = draw;
+                corner.primitive = Gpu::TriangleList;
+                corner.vertex_count = 3;
+                corner.primitive_count = 1;
+                const Vertex small[] = {{40, 40, 0, 1, 0xff00ff00}, {60, 40, 0, 1, 0xff00ff00}, {40, 60, 0, 1, 0xff00ff00}};
+                corner.vertices = reinterpret_cast<const unsigned char *>(small);
+                assert(gpu.Begin(s, nullptr));
+                gpu.Draw(corner, state);
+                gpu.End();
+                gpu.Sync(s, false);
+                assert(gpu.FullColor(s.bits, 64, 64, s.pitch, full, written));
+                assert((full[70] & 0xffffff) == 0x0000ff && (full[71] & 0xffffff) == 0x646464);
+                assert((full[45 * 64 + 45] & 0xffffff) == 0x00ff00);
+                assert(!gpu.FullColor(s.bits, 64, 32, s.pitch, full, written));
+                // Back to the plain picture for the levels below.
+                assert(gpu.Begin(s, nullptr));
+                gpu.Draw(draw, state);
+                gpu.End();
+                gpu.Sync(s, false);
+            }
+            unsigned low = ~0u, high = 0, sum = 0;
+            for (unsigned i = 0; i < 64 * 64; ++i)
+            {
+                unsigned v = 0;
+                memcpy(&v, s.bits + i * (wide ? 4 : 2), wide ? 4 : 2);
+                v &= wide ? 0xff : 0x1f;
+                low = std::min(low, v); high = std::max(high, v); sum += v;
+            }
+            if (wide) assert(low == 100 && high == 100);
+            else if (!on) assert(low == 12 && high == 12);
+            else
+            {
+                assert(low == 12 && high == 13);
+                const double mean = sum / 4096.0 * 255 / 31;
+                assert(mean > 98 && mean < 102);
+            }
+        }
+        gpu.Release(s.bits, bytes.size() * 4);
+    }
+}
 int main()
 {
     Test16(5);
@@ -483,6 +587,7 @@ int main()
     TestPackedClip(*gpu);
     TestResidentReads(*gpu);
     TestPrimitiveRanges(*gpu);
+    if (!getenv("NEO98_D3D_DITHER")) TestDither(*gpu);
     std::vector<unsigned> pixels(64 * 64, 0x00ffffff);
     Gpu::Surface surface;
     surface.bits = reinterpret_cast<unsigned char *>(pixels.data());

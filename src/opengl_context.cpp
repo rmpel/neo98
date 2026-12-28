@@ -2,6 +2,7 @@
 // The OpenGL 1.1 state machine of the NEO98 installable client driver. See
 // src/opengl_context.h for the interface.
 #include "opengl_context.h"
+#include "opengl_evaluator.h"
 #include "win98_opengl_dispatch.h"
 #include "render_profile.h"
 #include <algorithm>
@@ -68,7 +69,7 @@ constexpr U CapPointSmooth = 0xb10, CapLineSmooth = 0xb20, CapLineStipple = 0xb2
             CapFog = 0xb60, CapDepthTest = 0xb71, CapStencilTest = 0xb90, CapNormalize = 0xba1,
             CapAlphaTest = 0xbc0, CapDither = 0xbd0, CapBlend = 0xbe2, CapLogicOp = 0xbf1,
             CapColorLogicOp = 0xbf2, CapIndexLogicOp = 0xbf1, CapScissorTest = 0xc11, CapTextureGenS = 0xc60,
-            CapTextureGenT = 0xc61, CapTextureGenR = 0xc62, CapTextureGenQ = 0xc63, CapAutoNormal = 0xd80,
+            CapTextureGenT = 0xc61, CapTextureGenR = 0xc62, CapTextureGenQ = 0xc63, CapAutoNormal = 0xd80, Map1First = 0xd90, Map2First = 0xdb0,
             CapPolygonOffsetFill = 0x8037, CapPolygonOffsetLine = 0x2a02, CapPolygonOffsetPoint = 0x2a01;
 constexpr U UnpackSwapBytes = 0xcf0, UnpackLsbFirst = 0xcf1, UnpackRowLength = 0xcf2, UnpackSkipRows = 0xcf3,
             UnpackSkipPixels = 0xcf4, UnpackAlignment = 0xcf5, PackSwapBytes = 0xd00, PackLsbFirst = 0xd01,
@@ -362,6 +363,9 @@ struct Attributes
     float depth_scale = 1.0f, depth_bias = 0.0f;
     // GL_EVAL_BIT
     bool auto_normal = false;
+    bool map_on[2][EvalKinds] = {};              // GL_MAP1_x and GL_MAP2_x
+    int grid1_segments = 1, grid2_segments[2] = {1, 1};
+    double grid1[2] = {0, 1}, grid2[4] = {0, 1, 0, 1};
 };
 
 // Client state, glPushClientAttrib.
@@ -558,6 +562,10 @@ struct Context::State
     std::vector<Gpu::State> snapshots;
     bool state_dirty = true;
 
+    // The maps of the evaluators, for glMap1 and glMap2. glPushAttrib saves
+    // which ones are enabled, not the maps.
+    EvalMap maps[2][EvalKinds];
+
     // Selection and feedback: the render mode only; nothing is recorded.
     U render_mode = E::Render;
     // GL_PROXY_TEXTURE_1D and _2D: what a glTexImage would have made, width,
@@ -570,6 +578,14 @@ struct Context::State
         a.lights[0].diffuse[0] = a.lights[0].diffuse[1] = a.lights[0].diffuse[2] = 1.0f;
         a.lights[0].specular[0] = a.lights[0].specular[1] = a.lights[0].specular[2] = 1.0f;
         a.draw_buffer = a.read_buffer = f.double_buffer ? E::Back : E::Front;
+        for (auto &dimension : maps)
+            for (U kind = 0; kind < EvalKinds; ++kind)
+            {
+                const int n = EvalComponents[kind];
+                auto &points = dimension[kind].points;
+                points.assign(n, kind == EvalColor || kind == EvalIndex ? 1.0f : 0.0f);
+                if (kind == EvalNormal || kind == EvalTexCoord4 || kind == EvalVertex4) points[n - 1] = 1.0f;
+            }
         default_1d.target = E::Texture1D;
         default_2d.target = E::Texture2D;
         default_1d.handle = NewHandle();
@@ -1599,6 +1615,49 @@ int ListPointers(const Context::State &s, U slot, const U *a, PointerArg *out)
 }
 } // namespace
 
+// The arguments of glMap1 and glMap2, and where they stand.
+struct MapCall
+{
+    int dimensions = 1;
+    bool doubles = false;
+    U kind = EvalKinds;
+    int components = 0;
+    int stride[2] = {0, 0}, order[2] = {1, 1};
+    double domain[4] = {0, 1, 0, 1};
+    int stride_arg[2] = {0, 0}, points_arg = 0;
+    U error = 0;
+
+    static bool Is(U slot) { return slot == S::Map1d || slot == S::Map1f || slot == S::Map2d || slot == S::Map2f; }
+    MapCall(U slot, const U *w)
+        : dimensions(slot == S::Map2d || slot == S::Map2f ? 2 : 1), doubles(slot == S::Map1d || slot == S::Map2d)
+    {
+        kind = w[0] - (dimensions == 2 ? E::Map2First : E::Map1First);
+        if (kind >= EvalKinds) { error = E::InvalidEnum; return; }
+        components = EvalComponents[kind];
+        int at = 1;
+        for (int d = 0; d < dimensions; ++d)
+        {
+            for (int k = 0; k < 2; ++k)
+            {
+                domain[d * 2 + k] = doubles ? Double(w + at) : Float(w[at]);
+                at += doubles ? 2 : 1;
+            }
+            stride_arg[d] = at;
+            stride[d] = int(w[at++]);
+            order[d] = int(w[at++]);
+            if (domain[d * 2] == domain[d * 2 + 1] || stride[d] < components || order[d] < 1 || order[d] > EvalMaxOrder)
+                error = E::InvalidValue;
+        }
+        points_arg = at;
+    }
+    unsigned PointBytes() const { return unsigned(components) * (doubles ? 8 : 4); }
+    // The guest address of control point (i, j).
+    U Point(const U *w, int i, int j) const
+    {
+        return w[points_arg] + (U(i) * U(stride[0]) + U(j) * U(stride[1])) * (doubles ? 8 : 4);
+    }
+};
+
 // Commands that run at once even while a list is being compiled.
 static bool NeverCompiled(U slot)
 {
@@ -1651,6 +1710,11 @@ class Executor
     void Attribute(const AttributeCall &c, const U *w);
     void Vertex(const float v[4]);
     void RasterPos(const float v[4]);
+    void MapPoints(U slot, const U *w);
+    void GetMap(U target, U query, U address, U slot);
+    void EvalCoord(int dimensions, double u, double v);
+    void EvalPoint(int dimensions, int i, int j);
+    void EvalMesh(int dimensions, U mode, const int *range);
     void Enable(U cap, bool on);
     bool IsEnabled(U cap);
     void Light(U light, U pname, const float *v);
@@ -1776,9 +1840,147 @@ void Executor::Attribute(const AttributeCall &c, const U *w)
     case FamilyIndex:
         a.index = v[0];
         break;
+    case FamilyEval1:
+    case FamilyEval2:
+        EvalCoord(c.count, v[0], v[1]);
+        break;
     default:
-        break;   // evaluators are not built
+        break;
     }
+}
+
+// -- Evaluators ---------------------------------------------------------------
+void Executor::MapPoints(U slot, const U *w)
+{
+    const MapCall call(slot, w);
+    if (call.error) { s.Error(call.error); return; }
+    EvalMap map;
+    memcpy(map.order, call.order, sizeof map.order);
+    memcpy(map.domain, call.domain, sizeof map.domain);
+    map.points.resize(size_t(call.order[0]) * call.order[1] * call.components);
+    float *out = map.points.data();
+    for (int i = 0; i < call.order[0]; ++i)
+        for (int j = 0; j < call.order[1]; ++j, out += call.components)
+            ReadFloats(call.Point(w, i, j), out, call.components, call.doubles);
+    s.maps[call.dimensions - 1][call.kind] = std::move(map);
+}
+
+void Executor::GetMap(U target, U query, U address, U slot)
+{
+    const int dimensions = target >= E::Map2First ? 2 : 1;
+    const U kind = target - (dimensions == 2 ? E::Map2First : E::Map1First);
+    if (kind >= EvalKinds) { s.Error(E::InvalidEnum); return; }
+    const EvalMap &map = s.maps[dimensions - 1][kind];
+    std::vector<double> values;
+    switch (query)
+    {
+    case 0xa00: values.assign(map.points.begin(), map.points.end()); break;             // COEFF
+    case 0xa01: values.assign(map.order, map.order + dimensions); break;                // ORDER
+    case 0xa02: values.assign(map.domain, map.domain + 2 * dimensions); break;          // DOMAIN
+    default: s.Error(E::InvalidEnum); return;
+    }
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        const U at = address + U(i) * (slot == S::GetMapdv ? 8 : 4);
+        if (slot == S::GetMapdv) g.Write(at, &values[i], 8);
+        else if (slot == S::GetMapfv) { const float f = float(values[i]); g.Write(at, &f, 4); }
+        else { const int32_t n = int32_t(std::lround(values[i])); g.Write(at, &n, 4); }
+    }
+}
+
+// One vertex from the enabled maps. The current colour, normal and texture
+// coordinates serve for this vertex only and keep their values.
+void Executor::EvalCoord(int dimensions, double u, double v)
+{
+    const bool *on = a.map_on[dimensions - 1];
+    const EvalMap *maps = s.maps[dimensions - 1];
+    if (!s.inside || (!on[EvalVertex3] && !on[EvalVertex4])) return;
+    float color[4], normal[3], texcoord[4];
+    memcpy(color, a.color, 16);
+    memcpy(normal, a.normal, 12);
+    memcpy(texcoord, a.units[0].texcoord, 16);
+
+    if (on[EvalColor]) maps[EvalColor].At(4, u, v, a.color);
+    for (U kind = EvalTexCoord4; kind >= EvalTexCoord1; --kind)
+        if (on[kind])
+        {
+            float t[4] = {0, 0, 0, 1};
+            maps[kind].At(EvalComponents[kind], u, v, t);
+            memcpy(a.units[0].texcoord, t, 16);
+            break;
+        }
+    const U kind = on[EvalVertex4] ? EvalVertex4 : EvalVertex3;
+    float p[4] = {0, 0, 0, 1};
+    if (dimensions == 2 && a.auto_normal)
+    {
+        // The normal is the cross product of the two directions of the surface.
+        double du[4] = {}, dv[4] = {};
+        maps[kind].At(EvalComponents[kind], u, v, p, du, dv);
+        // The slopes of x/w, up to the factor 1/w^2 that the length takes out.
+        if (kind == EvalVertex4)
+            for (int k = 0; k < 3; ++k)
+            {
+                du[k] = du[k] * p[3] - p[k] * du[3];
+                dv[k] = dv[k] * p[3] - p[k] * dv[3];
+            }
+        const double n[3] = {du[1] * dv[2] - du[2] * dv[1], du[2] * dv[0] - du[0] * dv[2], du[0] * dv[1] - du[1] * dv[0]};
+        const double length = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+        for (int k = 0; k < 3; ++k) a.normal[k] = length > 0.0 ? float(n[k] / length) : 0.0f;
+    }
+    else
+    {
+        if (on[EvalNormal]) maps[EvalNormal].At(3, u, v, a.normal);
+        maps[kind].At(EvalComponents[kind], u, v, p);
+    }
+    Vertex(p);
+
+    memcpy(a.color, color, 16);
+    memcpy(a.normal, normal, 12);
+    memcpy(a.units[0].texcoord, texcoord, 16);
+}
+
+// A point of the grid of glMapGrid. The last one is the end of the grid itself.
+void Executor::EvalPoint(int dimensions, int i, int j)
+{
+    auto at = [](int k, int segments, const double *ends) {
+        return k == segments ? ends[1] : ends[0] + k * (ends[1] - ends[0]) / segments;
+    };
+    if (dimensions == 1) EvalCoord(1, at(i, a.grid1_segments, a.grid1), 0.0);
+    else EvalCoord(2, at(i, a.grid2_segments[0], a.grid2), at(j, a.grid2_segments[1], a.grid2 + 2));
+}
+
+// range: the first and last point in u, and in v for a surface.
+void Executor::EvalMesh(int dimensions, U mode, const int *range)
+{
+    if (mode != E::Point && mode != E::Line && (mode != E::Fill || dimensions == 1)) { s.Error(E::InvalidEnum); return; }
+    const bool *on = a.map_on[dimensions - 1];
+    if (!on[EvalVertex3] && !on[EvalVertex4]) return;
+    const int64_t i1 = range[0], i2 = range[1], j1 = dimensions == 2 ? range[2] : 0, j2 = dimensions == 2 ? range[3] : 0;
+    auto draw = [&](U primitive, auto &&points) {
+        s.inside = true;
+        s.mode = primitive;
+        s.vertices.clear();
+        points();
+        Assemble(s);
+        s.inside = false;
+    };
+    auto point = [&](int64_t i, int64_t j) { EvalPoint(dimensions, int(i), int(j)); };
+    if (mode == E::Point)
+        draw(E::Points, [&] {
+            for (int64_t j = j1; j <= j2; ++j)
+                for (int64_t i = i1; i <= i2; ++i) point(i, j);
+        });
+    else if (mode == E::Line)
+    {
+        for (int64_t j = j1; j <= j2; ++j)
+            draw(E::LineStrip, [&] { for (int64_t i = i1; i <= i2; ++i) point(i, j); });
+        if (dimensions == 2)
+            for (int64_t i = i1; i <= i2; ++i)
+                draw(E::LineStrip, [&] { for (int64_t j = j1; j <= j2; ++j) point(i, j); });
+    }
+    else
+        for (int64_t j = j1; j < j2; ++j)
+            draw(E::QuadStrip, [&] { for (int64_t i = i1; i <= i2; ++i) { point(i, j); point(i, j + 1); } });
 }
 
 void Executor::RasterPos(const float v[4])
@@ -1808,6 +2010,8 @@ void Executor::Enable(U cap, bool on)
     s.Changed();
     if (cap >= E::Light0 && cap < E::Light0 + 8) { a.light_on[cap - E::Light0] = on; return; }
     if (cap >= E::ClipPlane0 && cap < E::ClipPlane0 + 6) { a.clip_on[cap - E::ClipPlane0] = on; return; }
+    if (cap >= E::Map1First && cap < E::Map1First + EvalKinds) { a.map_on[0][cap - E::Map1First] = on; return; }
+    if (cap >= E::Map2First && cap < E::Map2First + EvalKinds) { a.map_on[1][cap - E::Map2First] = on; return; }
     switch (cap)
     {
     case E::CapPointSmooth: a.point_smooth = on; break;
@@ -1842,8 +2046,7 @@ void Executor::Enable(U cap, bool on)
         s.Error(E::InvalidEnum);
         break;
     default:
-        // The evaluator maps (0xd90..0xdb8) and anything else without effect here.
-        if (!(cap >= 0xd90 && cap <= 0xdb8)) s.Error(E::InvalidEnum);
+        s.Error(E::InvalidEnum);
         break;
     }
 }
@@ -1852,6 +2055,8 @@ bool Executor::IsEnabled(U cap)
 {
     if (cap >= E::Light0 && cap < E::Light0 + 8) return a.light_on[cap - E::Light0];
     if (cap >= E::ClipPlane0 && cap < E::ClipPlane0 + 6) return a.clip_on[cap - E::ClipPlane0];
+    if (cap >= E::Map1First && cap < E::Map1First + EvalKinds) return a.map_on[0][cap - E::Map1First];
+    if (cap >= E::Map2First && cap < E::Map2First + EvalKinds) return a.map_on[1][cap - E::Map2First];
     switch (cap)
     {
     case E::CapPointSmooth: return a.point_smooth;
@@ -2445,7 +2650,11 @@ void Executor::Get(U pname, float *out, int &n, bool &is_bool)
     case 0x81a8: put({float(s.client.lock_first)}); return;
     case 0x81a9: put({float(s.client.lock_count)}); return;
     case 0xd3a: put({2048, 2048}); return;                     // MAX_VIEWPORT_DIMS
-    case 0xd30: put({8}); return;                              // MAX_EVAL_ORDER
+    case 0xd30: put({float(EvalMaxOrder)}); return;            // MAX_EVAL_ORDER
+    case 0xdd0: put({float(a.grid1[0]), float(a.grid1[1])}); return;   // MAP1_GRID_DOMAIN
+    case 0xdd1: put({float(a.grid1_segments)}); return;                // MAP1_GRID_SEGMENTS
+    case 0xdd2: put({float(a.grid2[0]), float(a.grid2[1]), float(a.grid2[2]), float(a.grid2[3])}); return;
+    case 0xdd3: put({float(a.grid2_segments[0]), float(a.grid2_segments[1])}); return;
     case 0xd34: put({256}); return;                            // MAX_PIXEL_MAP_TABLE
     case 0xd37: put({64}); return;                             // MAX_NAME_STACK_DEPTH
     case 0xb31: put({64}); return;                             // MAX_LIST_NESTING
@@ -2998,7 +3207,7 @@ U Executor::Run(U slot, const U *w)
             n.lighting = old.lighting; n.line_smooth = old.line_smooth; n.line_stipple = old.line_stipple;
             n.logic_op = old.logic_op; n.normalize = old.normalize; n.point_smooth = old.point_smooth;
             n.polygon_smooth = old.polygon_smooth; n.polygon_stipple = old.polygon_stipple; n.scissor_test = old.scissor_test;
-            n.stencil_test = old.stencil_test;
+            n.stencil_test = old.stencil_test; memcpy(n.map_on, old.map_on, sizeof n.map_on);
             for (unsigned u = 0; u < 2; ++u) {
                 n.units[u].texture_1d = old.units[u].texture_1d; n.units[u].texture_2d = old.units[u].texture_2d;
                 memcpy(n.units[u].gen_on, old.units[u].gen_on, sizeof n.units[u].gen_on);
@@ -3013,7 +3222,12 @@ U Executor::Run(U slot, const U *w)
             n.draw_buffer = old.draw_buffer; n.clear_index = old.clear_index; n.index_mask = old.index_mask;
         }
         if (mask & 0x8000) memcpy(n.hints, old.hints, sizeof n.hints);
-        if (mask & 0x10000) n.auto_normal = old.auto_normal;
+        if (mask & 0x10000)
+        {
+            n.auto_normal = old.auto_normal; memcpy(n.map_on, old.map_on, sizeof n.map_on);
+            n.grid1_segments = old.grid1_segments; memcpy(n.grid2_segments, old.grid2_segments, sizeof n.grid2_segments);
+            memcpy(n.grid1, old.grid1, sizeof n.grid1); memcpy(n.grid2, old.grid2, sizeof n.grid2);
+        }
         if (mask & 0x20000) n.list_base = old.list_base;
         if (mask & 0x40000)
         {
@@ -3448,7 +3662,7 @@ U Executor::Run(U slot, const U *w)
         }
         return 0;
     }
-    case S::GetMapdv: case S::GetMapfv: case S::GetMapiv: return 0;
+    case S::GetMapdv: case S::GetMapfv: case S::GetMapiv: GetMap(w[0], w[1], w[2], slot); return 0;
 
     // -- Selection and feedback: the modes, without records ------------------------
     case S::RenderMode:
@@ -3462,10 +3676,34 @@ U Executor::Run(U slot, const U *w)
     case S::PopName: case S::PushName:
         return 0;
 
-    // -- Evaluators: not built ----------------------------------------------------------
-    case S::Map1d: case S::Map1f: case S::Map2d: case S::Map2f: case S::MapGrid1d: case S::MapGrid1f:
-    case S::MapGrid2d: case S::MapGrid2f: case S::EvalMesh1: case S::EvalPoint1: case S::EvalMesh2: case S::EvalPoint2:
+    // -- Evaluators -------------------------------------------------------------
+    case S::Map1d: case S::Map1f: case S::Map2d: case S::Map2f: MapPoints(slot, w); return 0;
+    case S::MapGrid1d: case S::MapGrid1f:
+        if (int(w[0]) < 1) { s.Error(E::InvalidValue); return 0; }
+        a.grid1_segments = int(w[0]);
+        for (int k = 0; k < 2; ++k) a.grid1[k] = slot == S::MapGrid1d ? Double(w + 1 + k * 2) : F(w, 1 + k);
         return 0;
+    case S::MapGrid2d: case S::MapGrid2f:
+    {
+        const bool doubles = slot == S::MapGrid2d;
+        const int second = doubles ? 5 : 3;   // the arguments for v
+        if (int(w[0]) < 1 || int(w[second]) < 1) { s.Error(E::InvalidValue); return 0; }
+        for (int d = 0; d < 2; ++d)
+        {
+            const U *from = w + d * second;
+            a.grid2_segments[d] = int(from[0]);
+            for (int k = 0; k < 2; ++k) a.grid2[d * 2 + k] = doubles ? Double(from + 1 + k * 2) : F(from, 1 + k);
+        }
+        return 0;
+    }
+    case S::EvalPoint1: EvalPoint(1, int(w[0]), 0); return 0;
+    case S::EvalPoint2: EvalPoint(2, int(w[0]), int(w[1])); return 0;
+    case S::EvalMesh1: case S::EvalMesh2:
+    {
+        const int range[4] = {int(w[1]), int(w[2]), slot == S::EvalMesh2 ? int(w[3]) : 0, slot == S::EvalMesh2 ? int(w[4]) : 0};
+        EvalMesh(slot == S::EvalMesh2 ? 2 : 1, w[0], range);
+        return 0;
+    }
 
     default:
         return 0;
@@ -3646,6 +3884,23 @@ unsigned Context::Call(unsigned slot, const unsigned *args, Guest &guest)
                     }
                 }
                 c.packed_image = true;
+            }
+            else if (MapCall::Is(slot))
+            {
+                // The control points go into the list without the gaps between them.
+                const MapCall call(slot, args);
+                if (!call.error)
+                {
+                    const unsigned bytes = call.PointBytes();
+                    size_t at = s.compiled.data.size();
+                    c.args[call.points_arg] = ListBase + U(at);
+                    c.args[call.stride_arg[0]] = U(call.order[1] * call.components);
+                    if (call.dimensions == 2) c.args[call.stride_arg[1]] = U(call.components);
+                    s.compiled.data.resize(at + size_t(call.order[0]) * call.order[1] * bytes);
+                    for (int i = 0; i < call.order[0]; ++i)
+                        for (int j = 0; j < call.order[1]; ++j, at += bytes)
+                            guest.Read(call.Point(args, i, j), s.compiled.data.data() + at, bytes);
+                }
             }
             else
             {

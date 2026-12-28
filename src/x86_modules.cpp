@@ -992,7 +992,10 @@ void Application::TerminateModules()
 // LoadLibraryEx32W brings into a 16-bit task sees KERNEL32 there.
 unsigned Application::NullModuleIndex()
 {
-    if (modules[0].kind != 4)
+    // The MS-DOS window (kind 5) has the program or PIF at index 0,
+    // with no Win32 image and a handle of zero. A session hook DLL in
+    // WINOLDAP sees KERNEL32 too (docs/DOS-WINDOW-HOOKS.md).
+    if (modules[0].kind != 4 && modules[0].kind != 5)
         return 0;
     for (unsigned i = 1; i < module_watermark; ++i)
         if (modules[i].kind && !modules[i].unloading && Same(Leaf(modules[i].path), "KERNEL32.DLL"))

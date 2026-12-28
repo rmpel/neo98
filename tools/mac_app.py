@@ -26,7 +26,7 @@ Mac without this checkout, without Homebrew and without Python:
     Contents/Resources/neoME.icns the icon, drawn by this file
     Contents/Resources/release.json only in the packages of the release workflow: this app updates itself
                                        (write_release, docs/UPDATES.md)
-    Contents/Info.plist names the app as opener of.exe,.com,.bat,.pif,.lnk,.scr and viewer of.iso and.cue,
+    Contents/Info.plist names the app as opener of.exe,.com,.bat,.pif,.lnk,.scr and viewer of.iso,.nrg and.cue,
                                        and the service "Open as game machine" for.exe and.com in the Finder
 
 The signature is ad hoc; nothing is notarised.
@@ -483,8 +483,8 @@ def info_plist(version, revision, minimum):
                           ('com.microsoft.batch-file', 'at.andreas-horvath.neo98.bat')),
             document_type('Windows shortcut', ('lnk', 'pif'), 'Shell',
                           ('at.andreas-horvath.neo98.lnk', 'at.andreas-horvath.neo98.pif'), 'Default'),
-            document_type('CD image', ('iso', 'cue'), 'Viewer',
-                          ('public.iso-image', 'at.andreas-horvath.neo98.cue')),
+            document_type('CD image', ('iso', 'cue', 'nrg'), 'Viewer',
+                          ('public.iso-image', 'at.andreas-horvath.neo98.cue', 'at.andreas-horvath.neo98.nrg')),
         ],
         'UTImportedTypeDeclarations': [
             imported_type('com.microsoft.windows-executable', 'Windows program', ('exe',),
@@ -494,6 +494,7 @@ def info_plist(version, revision, minimum):
             imported_type('at.andreas-horvath.neo98.bat', 'Windows batch file', ('bat',), ('public.text',)),
             imported_type('at.andreas-horvath.neo98.lnk', 'Windows shortcut', ('lnk',)),
             imported_type('at.andreas-horvath.neo98.pif', 'DOS program shortcut', ('pif',)),
+            imported_type('at.andreas-horvath.neo98.nrg', 'Nero disc image', ('nrg',), ('public.data',)),
             imported_type('at.andreas-horvath.neo98.cue', 'CUE sheet', ('cue',), ('public.text',)),
         ],
     }

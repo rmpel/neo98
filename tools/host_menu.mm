@@ -129,7 +129,7 @@ std::string com_endpoints[4];
         Push(Action::Report);
     else if ([name isEqualToString:@"cdrom-insert"])
     {
-        const auto path = Choose(@"Mount an ISO image or folder as a CD-ROM", true);
+        const auto path = Choose(@"Mount an ISO, CUE, NRG or folder as a CD-ROM", true);
         if (!path.empty())
             Push(Action::InsertCdrom, 0, path);
     }
@@ -554,7 +554,7 @@ bool Install()
         Item(machine, @"Send Ctrl+Alt+Delete", @"ctrl-alt-delete", @"\x7f",
              NSEventModifierFlagControl | NSEventModifierFlagOption);
         [machine addItem:[NSMenuItem separatorItem]];
-        Item(machine, @"Mount ISO or folder as CD-ROM …", @"cdrom-insert", nil);
+        Item(machine, @"Mount ISO, CUE, NRG or folder as CD-ROM …", @"cdrom-insert", nil);
         eject_item = Item(machine, @"Eject CD-ROM", @"cdrom-eject", nil);
         cdrom_info = Info(machine);
         [machine addItem:[NSMenuItem separatorItem]];

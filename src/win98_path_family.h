@@ -172,7 +172,7 @@ template <class E> U CurrentDirectory(E &e, State &s, U capacity, U output)
         if (!s.oem_current)
         {
             s.oem_current = e.Duplicate(s.current);
-            if (!s.oem_current) { e.Unlock(0); return 0; }
+            if (!s.oem_current) { if (mode) ClearMode(s); e.Unlock(0); return 0; }
             e.ConvertString(s.oem_current, s.oem_current, 1);
         }
         path = s.oem_current;

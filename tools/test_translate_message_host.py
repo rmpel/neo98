@@ -42,7 +42,7 @@ def main():
     subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(win98_c.FOLDER.resolve()), str(drive_c)], check=True)
     registry = out / 'session.registry'
     shutil.copyfile(win98_c.journal(win98_c.FOLDER), registry)
-    shot = out / 'notepad.ppm'
+    shot = out / 'notepad @ layout.ppm'  # A literal @ in a path is not a window anchor.
     shot.unlink(missing_ok=True)
     binary = ROOT / 'build/native-app/neo98-host'
     if '--no-build' not in sys.argv:
@@ -53,8 +53,8 @@ def main():
              '3:click=21,31@Notepad', '3:wait=#32768', '3:idle=500', '3:type=s', '3:wait=#32770|Save As', '3:idle=1000', '4:type=C:\\B2651.TXT', '4:key=0d',
              '4:idle=3000', '5:menu=quit']
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy',
-               NEO98_HOST_INPUT=';'.join(steps))
-    for key in ('NEO98_HOST_ATTACHED', 'NEO98_HOST_MENU', 'NEO98_KEYMAP'):
+               NEO98_KEYMAP='DE', NEO98_HOST_INPUT=';'.join(steps))
+    for key in ('NEO98_HOST_ATTACHED', 'NEO98_HOST_MENU'):
         env.pop(key, None)
     command = [str(binary), '-', str(ROOT / 'build/generated/notepad-fixedsys.fnt'),
                '--system-tree', '--exe', 'C:\\WINDOWS\\NOTEPAD.EXE', '--quiet',

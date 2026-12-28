@@ -4,6 +4,7 @@
 #include <cassert>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <thread>
 #include <unistd.h>
@@ -38,9 +39,48 @@ static void ended(DosVm::Session *session, unsigned expected)
     p->Stop(p->owner, session);
 }
 
+// A fixed disk between the first two free letters used to put the CDs
+// on D: and F:. MSCDEX accepted D: but refused F: in the DOS machine.
+static void consecutive(char *iso, char *folder)
+{
+    char host[] = "host", cd[] = "--cdrom", disk[] = "--drive-readonly", fixed[] = "E=fixed";
+    char *args[] = {host, cd, iso, disk, fixed, cd, folder};
+    const auto pair = HostVolume::Scan(7, args);
+    assert(pair.count == 3 && pair.extra[1].letter == 'E' && pair.extra[1].readonly);
+    assert(pair.extra[0].letter == 'F' && pair.extra[2].letter == 'G');
+    HostDosVm::Drive discs[2]{};
+    for (unsigned i = 0; i < 2; ++i)
+    {
+        const auto &d = pair.extra[i * 2];
+        assert(d.cdrom && d.directory == (i ? folder : iso));
+        discs[i] = {d.letter, d.directory, false, nullptr, nullptr, true};
+    }
+    HostDosVm::Install(nullptr, discs, 2);
+    ended(start("F:\\WIN98", "PAIR.COM"), 46);
+    ended(start("G:\\WIN98", "PAIR.COM"), 46);
+    // A single CD still takes the first available letter. So does a pair
+    // when the next letter is free too.
+    assert(HostVolume::Scan(5, args).extra[0].letter == 'D');
+    fixed[0] = 'F';
+    const auto adjacent = HostVolume::Scan(7, args);
+    assert(adjacent.extra[0].letter == 'D' && adjacent.extra[2].letter == 'E');
+}
+
 int main(int argc, char **argv)
 {
-    assert(argc == 6);
+    assert(argc == 7);
+    // As on the Mac, keep the resolved path but use the selected name
+    // for the format: game.IsO points at disc.img, tracks.cue at broken.iso.
+    char image[PATH_MAX], cue[PATH_MAX];
+    assert(realpath(argv[3], image) && realpath(argv[6], cue));
+    assert(HostVolume::DosCdrom(image, HostVolume::DiscFormat(argv[3])));
+    assert(!HostVolume::DosCdrom(cue, HostVolume::DiscFormat(argv[6])));
+    // The Linux folder picker accepts directories regardless of suffix.
+    assert(HostVolume::DosCdrom(argv[4], HostVolume::CdFormat::Folder));
+    assert(HostVolume::DosCdrom(argv[4]));
+    assert(HostVolume::DosCdrom(argv[3]));
+    assert(!HostVolume::DosCdrom(argv[6]));
+    assert(!HostVolume::DosCdrom(argv[4], HostVolume::CdFormat::Iso));
     HostDosVm::Drive drives[26]{};
     drives[0] = {'G', argv[1], false};
     HostDosVm::Install(nullptr, drives, 1);
@@ -55,6 +95,7 @@ int main(int argc, char **argv)
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
     assert(!strcmp(program, "WAIT"));
+    ended(start("G:\\", "EXTERR.COM"), 47);
     // A second Finder-open mounts H: while the first DOS game still runs.
     drives[1] = {'H', argv[1], false};
     HostDosVm::Install(nullptr, drives, 2);
@@ -66,7 +107,7 @@ int main(int argc, char **argv)
     // A new session sees both an ISO and a CD folder as read-only CDs.
     for (int i = 3; i <= 4; ++i)
     {
-        drives[2] = {'D', argv[i], false, nullptr, nullptr, true};
+        drives[2] = {'D', i == 3 ? image : argv[i], false, nullptr, nullptr, true};
         HostDosVm::Install(nullptr, drives, 3);
         ended(start("D:\\WIN98", "DISC.COM"), 44);
         ended(start("G:\\", "FIND.COM"), 45);
@@ -103,6 +144,7 @@ int main(int argc, char **argv)
     p->Key(p->owner, waiting, 0x0d, 0x1c, false, true);
     p->Key(p->owner, waiting, 0x0d, 0x1c, false, false);
     ended(waiting, 7);
+    consecutive(argv[3], argv[4]);
     HostDosVm::Uninstall();
     puts("DOS DRIVE REFRESH PASS");
 }

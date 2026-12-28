@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Which keyboard map a machine runs with. The runtime translates keys with
-// the tables of four layouts of Windows 98: German (KBDGR.KBD, 00000407), US
-// English (KBDUS.KBD, 00000409), Spanish (KBDSP.KBD, 0000040A) and Latin
-// American (KBDLA.KBD, 0000080A), src/win98_keyboard_layouts.h. The host
+// the tables of five layouts of Windows 98: German (KBDGR.KBD, 00000407), US
+// English (KBDUS.KBD, 00000409), Spanish (KBDSP.KBD, 0000040A), Latin
+// American (KBDLA.KBD, 0000080A) and Norwegian (KBDNO.KBD, 00000414). The host
 // turns the physical key into a Windows key by the same layout
 // (src/usb_keys.h), so a key types what its cap shows when the map is the
 // layout of the keyboard in front of the host. This header decides the map
@@ -31,7 +31,7 @@ inline std::string Trim(const std::string &text)
     return text.substr(first, last - first);
 }
 
-// The map a person names (NEO98_KEYMAP): DE, US, ES or LA, in either case.
+// The map a person names (NEO98_KEYMAP): DE, US, ES, LA or NO, in either case.
 inline const char *Named(const char *name)
 {
     if (!name) return nullptr;
@@ -39,6 +39,7 @@ inline const char *Named(const char *name)
     if (text == "de") return "DE";
     if (text == "us") return "US";
     if (text == "es") return "ES";
+    if (text == "no") return "NO";
     if (text == "la") return "LA";
     return nullptr;
 }
@@ -59,6 +60,7 @@ inline const char *FromXkb(const std::string &layouts, const std::string &varian
     if (layout == "de" || layout == "at") return "DE";
     if (layout == "us") return "US";
     if (layout == "es") return "ES";
+    if (layout == "no") return "NO";
     if (layout == "latam") return "LA";
     return nullptr;
 }
@@ -73,6 +75,7 @@ inline const char *FromConsole(const std::string &keymap)
     if (base == "de" || base == "at") return "DE";
     if (base == "us") return "US";
     if (base == "es") return "ES";
+    if (base == "no") return "NO";
     if (base == "la") return "LA";
     return nullptr;
 }
@@ -84,6 +87,7 @@ inline const char *FromWindows(const std::string &id)
     if (name == "00000407") return "DE";
     if (name == "00000409") return "US";
     if (name == "0000040a") return "ES";
+    if (name == "00000414") return "NO";
     if (name == "0000080a") return "LA";
     return nullptr;
 }
@@ -92,6 +96,7 @@ inline const char *WindowsId(const char *map)
 {
     if (map && !strcmp(map, "DE")) return "00000407";
     if (map && !strcmp(map, "ES")) return "0000040A";
+    if (map && !strcmp(map, "NO")) return "00000414";
     if (map && !strcmp(map, "LA")) return "0000080A";
     return "00000409";
 }
@@ -104,6 +109,7 @@ inline const char *WindowsId(const char *map)
 // exclamation mark in Spain.
 inline const char *FromKeys(unsigned right_of_t, unsigned right_of_zero, unsigned right_of_l, unsigned left_of_backspace)
 {
+    if (right_of_t == 'y' && right_of_zero == '+' && right_of_l == 0xf8) return "NO";
     if (right_of_t == 'z' && right_of_zero == 0xdf && right_of_l == 0xf6) return "DE";
     if (right_of_t == 'y' && right_of_zero == '-' && right_of_l == ';') return "US";
     if (right_of_t == 'y' && right_of_zero == '\'' && right_of_l == 0xf1)

@@ -105,7 +105,7 @@ struct Application::KernelPathEnvironment
     }
     bool Absolute(U p, char (&out)[260])
     {
-        char text[1024]; if (!String(p, text)) return false;
+        char text[1024]; if (!String(p, text) || !StoreName(text, 0)) return false;
         U error = app.files.FullPath(text, out); if (error) Error(error); return !error;
     }
     U Attributes(U p)
@@ -129,6 +129,7 @@ struct Application::KernelPathEnvironment
             U node = 0;
             if (app.files.store.Lookup(text, node))
                 return 0;
+            if (!StoreName(text, 1)) return 0;
             for (U i = 0; i <= strlen(text); ++i)
                 Write8(drive_directory + i, (unsigned char)text[i]);
             return drive_directory;
@@ -149,14 +150,15 @@ struct Application::KernelPathEnvironment
     }
     bool FileApiMode(U direction) { return Win98PathFamily::FileApiMode(core, direction); }
     void ClearFileApiState(U) { Win98PathFamily::ClearMode(core); }
-    U ConvertInput(U, U) { Invalid("OEM file API conversion is not configured"); return 0; }
-    U FreeInput(U, U) { Invalid("OEM file API conversion is not configured"); return 0; }
-    void ConvertBytes(U, U, U, U) { Invalid("OEM file API conversion is not configured"); }
-    void ConvertString(U to, U from, U direction)
+    // In mode 4 the path core already uses OEM bytes, including its cached
+    // current directory. Borrow the caller's buffers; convert only where a
+    // name crosses into or out of the ANSI file store. Mode 2 (GetTempPathA)
+    // instead resolves an ANSI path and converts the counted result once.
+    U ConvertInput(U p, U) { return p; }
+    U FreeInput(U, U) { return 0; }
+    bool CodePages(U direction, const Win98Nls::Table *&source, const Win98Nls::Table *&target)
     {
-        // Native conversion provider: compose the already verified SBCS NLS
-        // table lookups. This is not an implementation of CharToOem/OemToChar itself.
-        if (!app.InitializeNls()) return;
+        if (!app.InitializeNls()) return false;
         static const Win98Nls::Table tables[] = {
             {OriginalCodePage1252, ResourceCapacity(OriginalCodePage1252)},
             {OriginalCodePage437, ResourceCapacity(OriginalCodePage437)},
@@ -166,16 +168,33 @@ struct Application::KernelPathEnvironment
             return i < 3 && tables[i].Valid() ? &tables[i] : nullptr;
         };
         const auto *ansi = table(app.system_locale.ansi), *oem = table(app.system_locale.oem);
-        if (!ansi || !oem) { Invalid("Path conversion needs a configured SBCS code page"); return; }
-        const auto *source = direction ? ansi : oem, *target = direction ? oem : ansi;
-        for (U n = 0; n < Maximum; ++n)
+        if (!ansi || !oem) { Invalid("Path conversion needs a configured SBCS code page"); return false; }
+        source = direction ? ansi : oem;
+        target = direction ? oem : ansi;
+        return true;
+    }
+    template<class Byte> bool StoreName(Byte *name, U direction)
+    {
+        if (!(core.thread_flags & 4)) return true;
+        const Win98Nls::Table *source, *target;
+        if (!CodePages(direction, source, target)) return false;
+        for (; *name; ++name)
+            *name = target->Narrow(source->Wide(static_cast<unsigned char>(*name)));
+        return true;
+    }
+    void ConvertBytes(U to, U from, U count, U direction, bool terminated = false)
+    {
+        const Win98Nls::Table *source, *target;
+        if (!CodePages(direction, source, target)) return;
+        for (U n = 0; n < count; ++n)
         {
             U c = Read8(from + n);
             Write8(to + n, target->Narrow(source->Wide(c)));
-            if (!c) return;
+            if (terminated && !c) return;
         }
-        Invalid("DOS task path exceeds native storage");
+        if (terminated) Invalid("DOS task path exceeds native storage");
     }
+    void ConvertString(U to, U from, U direction) { ConvertBytes(to, from, Maximum, direction, true); }
     U DosCurrentDrive() { Invalid("DOS task directory execution is not configured"); return 0; }
     U DosCurrentDirectory(U, U) { Invalid("DOS task directory execution is not configured"); return 50; }
     void DosSelectDrive(U) { Invalid("DOS task directory execution is not configured"); }
@@ -192,7 +211,7 @@ struct Application::KernelPathEnvironment
     {
         if (access != 0x40000000 || share || security || disposition != 1 || attributes != 0x80 || templ)
         { Invalid("Unexpected temporary-file creation contract"); return ~0u; }
-        char path[1024]; if (!String(p, path)) return ~0u;
+        char path[1024]; if (!String(p, path) || !StoreName(path, 0)) return ~0u;
         U handle, status, error = app.files.Open(path, 2, 0, 1, 0x80, handle, status);
         if (error) { Error(error); return ~0u; }
         return handle;
@@ -230,6 +249,7 @@ struct Application::KernelPathEnvironment
             if (!Match(pattern, node->name) && !(*node->alias && Match(pattern, node->alias))) continue;
             names = {}; memcpy(names.long_name, node->name, strlen(node->name) + 1);
             if (*node->alias) memcpy(names.short_name, node->alias, strlen(node->alias) + 1);
+            if (!StoreName(names.long_name, 1) || !StoreName(names.short_name, 1)) return ~0u;
             search = true; Error(0); return 1;
         }
         Error(2); return ~0u;

@@ -37,6 +37,14 @@ int main(int argc, char **argv)
     // Windows gets the chosen rate, the window no more than the monitor shows.
     Check(Guest(120, 60) == 120 && Shown(120, 60) == 60 && Shown(120, 144) == 120 && Shown(144, 120) == 120, "the window's rate");
     Check(Interval(120).count() == 8000 && Interval(240).count() == 4000, "a picture of the window");
+    const auto flip = std::chrono::steady_clock::time_point{} + std::chrono::seconds(1);
+    for (const unsigned hz : {60u, 120u, 144u, 240u}) {
+        const auto period = std::chrono::microseconds((1000000 + hz / 2) / hz);
+        Check(!AwaitingFlip(flip, {}, period), "ordinary refresh before the first flip");
+        Check(AwaitingFlip(flip + Interval(hz), flip, period), "avoid showing a duplicate just before a flip");
+        Check(AwaitingFlip(flip + period * 5 / 4, flip, period), "allow a slightly late flip");
+        Check(!AwaitingFlip(flip + period * 3 / 2, flip, period), "resume timed refresh after flips stop");
+    }
 
     Check(Labels(60, 60) == "60 Hz (Windows 98)|Same as the monitor (60 Hz)", "the menu at 60 Hz");
     Check(Labels(Monitor, 144) == "60 Hz (Windows 98)|75 Hz|85 Hz|100 Hz|120 Hz|144 Hz|Same as the monitor (144 Hz)", "the menu at 144 Hz");

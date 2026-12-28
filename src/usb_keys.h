@@ -49,9 +49,12 @@ inline Key Map(unsigned usage, unsigned language, bool numlock)
         // KBDGR, KBDSP and KBDLA put the same virtual keys here.
         static const unsigned char de[] = {0xdb, 0xdd, 0xba, 0xbb, 0xbf, 0xbf,
                                            0xc0, 0xde, 0xdc, 0xbc, 0xbe, 0xbd};
+        static const unsigned char no[] = {0xbb, 0xdb, 0xdd, 0xba, 0xbf, 0xbf,
+                                           0xc0, 0xde, 0xdc, 0xbc, 0xbe, 0xbd};
         static const unsigned char scan[] = {0x0c, 0x0d, 0x1a, 0x1b, 0x2b, 0x2b,
                                              0x27, 0x28, 0x29, 0x33, 0x34, 0x35};
-        return {(language == 0x407 || language == 0x40a || language == 0x80a ? de : us)[usage - 0x2d], scan[usage - 0x2d], false};
+        const auto *keys = language == 0x414 ? no : language == 0x407 || language == 0x40a || language == 0x80a ? de : us;
+        return {keys[usage - 0x2d], scan[usage - 0x2d], false};
     }
     switch (usage)
     {

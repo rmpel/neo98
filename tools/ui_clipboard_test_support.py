@@ -63,6 +63,8 @@ def machine(out):
     (drive / win98_c.PRISTINE_MANIFEST).unlink(missing_ok=True)
     if win98_c.journal(source).is_file():
         shutil.copyfile(win98_c.journal(source), out / 'c.registry')
+    # Linux keeps the settings of a machine beside its drive: those of the run before.
+    (out / 'c.linux-host.ini').unlink(missing_ok=True)
     try:
         yield drive
     finally:

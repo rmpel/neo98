@@ -33,6 +33,15 @@
 namespace HostCdImage
 {
 using U = unsigned;
+inline const char *Extension(const std::string &path)
+{
+    return path.size() > 4 ? path.c_str() + path.size() - 4 : "";
+}
+inline bool IsImage(const std::string &path, bool include_iso = true)
+{
+    const char *ext = Extension(path);
+    return !strcasecmp(ext, ".cue") || !strcasecmp(ext, ".nrg") || (include_iso && !strcasecmp(ext, ".iso"));
+}
 class Image final : public Volume::Backend, public CdAudio::Disc
 {
   public:
@@ -42,19 +51,25 @@ class Image final : public Volume::Backend, public CdAudio::Disc
             if (file.handle >= 0)
                 close(file.handle);
     }
-    // Opens a CUE sheet or an ISO file. False with a reason in `error`.
+    // Opens a CUE sheet, ISO or Nero NRG image. False with a reason in `error`.
     bool Open(const char *path, std::string &error)
     {
         const std::string text = path;
-        const bool cue = text.size() > 4 && !strcasecmp(text.c_str() + text.size() - 4, ".cue");
-        if (!cue)
+        const char *ext = Extension(text);
+        if (!strcasecmp(ext, ".cue"))
         {
-            if (!AddFile(text))
-                return Fail(error, "cannot open " + text);
-            tracks.push_back({1, false, 0, 0, 0, 0, 2048});
+            if (!ParseCue(text, error))
+                return false;
         }
-        else if (!ParseCue(text, error))
-            return false;
+        else if (!AddFile(text))
+            return Fail(error, "cannot open " + text);
+        else if (!strcasecmp(ext, ".nrg"))
+        {
+            if (!ParseNrg(error))
+                return false;
+        }
+        else
+            tracks.push_back({1, false, 0, 0, 0, 0, 2048});
         if (!Place(error))
             return false;
         if (!ReadVolume())
@@ -219,6 +234,99 @@ class Image final : public Volume::Backend, public CdAudio::Disc
         files.push_back(file);
         return true;
     }
+    // Nero stores big-endian byte ranges in a chunk list after the disc.
+    // NERO and NER5 point to that list with 32 and 64 bits respectively.
+    static unsigned long long Big(const unsigned char *p, U width)
+    {
+        unsigned long long value = 0;
+        while (width--)
+            value = (value << 8) | *p++;
+        return value;
+    }
+    bool ParseNrg(std::string &error)
+    {
+        const auto &file = files.back();
+        unsigned char buf[42];
+        auto read = [&](unsigned long long at, U count) {
+            return pread(file.handle, buf, count, off_t(at)) == ssize_t(count);
+        };
+        if (file.bytes < 12 || !read(file.bytes - 12, 12))
+            return Fail(error, "missing NRG footer");
+        const bool wide = !memcmp(buf, "NER5", 4);
+        if (!wide && memcmp(buf + 4, "NERO", 4))
+            return Fail(error, "invalid NRG footer");
+        const auto footer = file.bytes - (wide ? 12 : 8);
+        const auto metadata = wide ? Big(buf + 4, 8) : Big(buf + 8, 4);
+        auto at = metadata;
+        unsigned long long previous_end = 0;
+        while (at <= footer && footer - at >= 8 && read(at, 8))
+        {
+            at += 8;
+            U size = U(Big(buf + 4, 4));
+            if (size > footer - at)
+                return Fail(error, "truncated NRG chunk");
+            if (!memcmp(buf, "END!", 4))
+                return (!size && !tracks.empty()) || Fail(error, "invalid or empty NRG track list");
+            const bool dao = !memcmp(buf, "DAOI", 4) || !memcmp(buf, "DAOX", 4);
+            if (!dao && memcmp(buf, "ETNF", 4) && memcmp(buf, "ETN2", 4))
+            {
+                at += size;
+                continue;
+            }
+            const U width = buf[3] == 'X' || buf[3] == '2' ? 8 : 4;
+            const U stride = dao ? 18 + 3 * width : (width == 8 ? 32 : 20);
+            if (dao)
+            {
+                if (size < 22 || !read(at, 22) || !buf[20] || buf[21] < buf[20] ||
+                    size != 22 + U(buf[21] - buf[20] + 1) * stride)
+                    return Fail(error, "invalid NRG DAO header");
+                at += 22;
+                size -= 22;
+            }
+            if (!size || size % stride || size / stride > 99 - tracks.size())
+                return Fail(error, "invalid NRG track table size");
+            for (; size; size -= stride, at += stride)
+            {
+                if (!read(at, stride))
+                    return Fail(error, "truncated NRG track");
+                TrackRecord t;
+                t.number = U(tracks.size()) + 1;
+                const U mode = dao ? buf[14] : buf[2 * width + 3];
+                t.audio = mode == 7;
+                if (mode == 0 || mode == 2)
+                    t.sector_bytes = 2048;
+                else if (mode != 5 && mode != 6 && !t.audio)
+                    return Fail(error, "unsupported NRG track mode " + std::to_string(mode));
+                // TAO omits the two-second pregap. DAO stores it between
+                // INDEX 00 and INDEX 01. The first pregap precedes LBA zero.
+                unsigned long long gap = 150;
+                const auto *range = dao ? buf + 18 + width : buf;
+                t.offset = Big(range, width);
+                auto end = Big(range + width, width);
+                if (dao)
+                {
+                    const auto index0 = Big(buf + 18, width);
+                    if (Big(buf + 12, 2) != t.sector_bytes || index0 < previous_end || index0 > t.offset ||
+                        (t.offset - index0) % t.sector_bytes)
+                        return Fail(error, "invalid NRG sector size or pregap");
+                    gap = (t.offset - index0) / t.sector_bytes;
+                }
+                else
+                    end += t.offset; // TAO stores a length instead of an end offset.
+                if (t.offset < previous_end || end <= t.offset || end > metadata ||
+                    (end - t.offset) % t.sector_bytes)
+                    return Fail(error, "invalid NRG track range");
+                const auto sectors = (end - t.offset) / t.sector_bytes;
+                if (gap > ~0u || sectors > ~0u)
+                    return Fail(error, "NRG track too long");
+                t.pregap = U(gap);
+                t.length = U(sectors);
+                tracks.push_back(t);
+                previous_end = end;
+            }
+        }
+        return Fail(error, "invalid or unterminated NRG metadata");
+    }
     static U Msf(const char *text)
     {
         unsigned m = 0, s = 0, f = 0;
@@ -293,32 +401,35 @@ class Image final : public Volume::Backend, public CdAudio::Disc
             ok = Fail(error, "the CUE sheet has no track");
         return ok;
     }
-    // Lays the tracks out on the disc: each track starts where the previous
-    // one ended plus its pregap, and its length runs to the next track of the
-    // same file or to the end of the file.
+    // NRG supplies byte ranges directly. CUE and ISO run to the next
+    // track in the same file or to the end of the file.
     bool Place(std::string &error)
     {
-        U at = 0;
         for (size_t i = 0; i < tracks.size(); ++i)
         {
             auto &t = tracks[i];
-            const auto &file = files[t.file];
-            t.offset = (unsigned long long)t.index1 * t.sector_bytes;
-            unsigned long long end = file.bytes;
-            if (i + 1 < tracks.size() && tracks[i + 1].file == t.file)
+            if (!t.length)
             {
-                const auto &next = tracks[i + 1];
-                end = (unsigned long long)(next.index0 != ~0u ? next.index0 : next.index1) * t.sector_bytes;
+                const auto &file = files[t.file];
+                t.offset = (unsigned long long)t.index1 * t.sector_bytes;
+                unsigned long long end = file.bytes;
+                if (i + 1 < tracks.size() && tracks[i + 1].file == t.file)
+                {
+                    const auto &next = tracks[i + 1];
+                    end = (unsigned long long)(next.index0 != ~0u ? next.index0 : next.index1) * t.sector_bytes;
+                }
+                if (end < t.offset)
+                    return Fail(error, "track " + std::to_string(t.number) + " ends before it starts");
+                t.length = U((end - t.offset) / t.sector_bytes);
+                if (t.index0 < t.index1)
+                    t.pregap += t.index1 - t.index0;
             }
-            if (end < t.offset)
-                return Fail(error, "track " + std::to_string(t.number) + " ends before it starts");
-            const U gap = t.pregap + (t.index0 != ~0u && t.index1 > t.index0 ? t.index1 - t.index0 : 0);
-            at += i ? gap : 0;
-            t.start = at;
-            t.length = U((end - t.offset) / t.sector_bytes);
-            at += t.length;
+            const unsigned long long start = i ? (unsigned long long)lead_out + t.pregap : 0;
+            if (start + t.length > ~0u)
+                return Fail(error, "disc too long");
+            t.start = U(start);
+            lead_out = t.start + t.length;
         }
-        lead_out = at;
         return true;
     }
     const TrackRecord *TrackOf(U lba) const

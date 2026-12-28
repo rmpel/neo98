@@ -30,6 +30,8 @@ import win98_c  # noqa: E402
 # iso_bytes puts its files into the folder WIN98 of the image.
 BATCH = r'''@echo off
 type d:\win98\image.txt > c:\image.out
+copy /b d:\win98\source.bin c:\fromcd.bin
+copy /b c:\fromcd.bin c:\local.bin
 type e:\folder.txt > c:\folder.out
 type f:\readonly.txt > c:\readonly.out
 echo x > e:\new.txt
@@ -50,7 +52,8 @@ def main():
                     str(win98_c.use_pristine().resolve()), str(drive)], check=True)
     (drive / win98_c.PRISTINE_MANIFEST).unlink(missing_ok=True)
     (drive / 'CDTEST.BAT').write_bytes(BATCH.replace('\n', '\r\n').encode())
-    (out / 'disc.iso').write_bytes(iso_bytes([('IMAGE.TXT', b'from the image')]))
+    payload = bytes(range(256)) * 4  # NUL and Ctrl-Z must survive both copies.
+    (out / 'disc.iso').write_bytes(iso_bytes([('IMAGE.TXT', b'from the image'), ('SOURCE.BIN', payload)]))
     for name, text in (('folder', 'from the folder'), ('readonly', 'from the read-only drive'), ('writable', '')):
         (out / name).mkdir()
         if text:
@@ -72,7 +75,13 @@ def main():
         path = win98_c.path(f'C:\\{name}', drive)
         return path.read_text(errors='replace').strip() if path else None
 
+    def copied(name):
+        path = win98_c.path(f'C:\\{name}', drive)
+        return path is not None and path.read_bytes() == payload
+
     checks = {
+        'COPY /B from the ISO creates a byte-exact file': copied('FROMCD.BIN'),
+        'COPY /B on C: creates a byte-exact file': copied('LOCAL.BIN'),
         'the batch file ran to its end': read('DONE.OUT') == 'done',
         f'an ISO image is a CD of the session: {read("IMAGE.OUT")}': read('IMAGE.OUT') == 'from the image',
         f'a folder is a CD of the session: {read("FOLDER.OUT")}': read('FOLDER.OUT') == 'from the folder',

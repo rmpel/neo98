@@ -12,6 +12,7 @@ bool Application::ConfigureKeyboardLayout(const char *map)
     else if(!strcmp(map,"US"))language=0x409;
     else if(!strcmp(map,"ES"))language=0x40a;
     else if(!strcmp(map,"LA"))language=0x80a;
+    else if(!strcmp(map,"NO"))language=0x414;
     else return false;
     keyboard_layout_state={};keyboard_layout_state.enabled=1;keyboard_layout_state.count=1;
     keyboard_layout_state.entries[0]={language|(language<<16),1,0};
@@ -191,7 +192,7 @@ unsigned Application::KeyboardGameApi(ApiName name,const unsigned *a){
             if(a[1]==1){if(vk==0xa0||vk==0xa1)vk=0x10;if(vk==0xa2||vk==0xa3)vk=0x11;if(vk==0xa4||vk==0xa5)vk=0x12;}return vk;}
         if(a[1]==2){if((code>='A'&&code<='Z')||(code>='0'&&code<='9')||code==32)return code;
             if(code>=0x60&&code<=0x69)return '0'+code-0x60;
-            switch(code){case 0x6a:return '*';case 0x6b:return '+';case 0x6d:return '-';case 0x6e:return german?',':'.';case 0x6f:return '/';}
+            switch(code){case 0x6a:return '*';case 0x6b:return '+';case 0x6d:return '-';case 0x6e:return (german||language==0x414)?',':'.';case 0x6f:return '/';}
             static const unsigned vk[]={0xba,0xbb,0xbc,0xbd,0xbe,0xbf,0xc0,0xdb,0xdc,0xdd,0xde};
             const auto *layout=Win98KeyboardTranslate::FindLayout(language);
             for(unsigned known:vk)if(code==known){

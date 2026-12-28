@@ -41,7 +41,7 @@ static void receiver_report(void){char line[256];
 static U S proc(U h,U m,U w,U l){
  (void)w;
  if(m==0x113&&child&&mode=='A')ExitProcess(77);
- if(m==0x113&&w==7&&!child&&mode=='Z'){if(!TerminateProcess(child_process,77))ExitProcess(29812);return 0;}
+ if(m==0x113&&w==7&&!child&&mode=='Z'){KillTimer(h,7);if(!TerminateProcess(child_process,77))ExitProcess(29812);return 0;}
  if(m==0x113&&w==2&&!child){
   if(mode=='X'&&!finished)return 0;
   if(child_process&&(mode=='C'||mode=='G'||mode=='S'||mode=='V')){if(!TerminateProcess(child_process,0))ExitProcess(29818);}

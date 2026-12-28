@@ -26,6 +26,13 @@ procedure is called there, in one process and one thread:
 | | `WH_CALLWNDPROC` | `WM_INITDIALOG`, `WM_SETFOCUS` of the field |
 | | `WH_GETMESSAGE` | the keys typed into a field |
 
+In Windows 98 SE (Simplified Chinese), the DLL also measured the main
+module on process attach and at `HCBT_CREATEWND` for the `tty` window.
+`GetModuleHandleA(NULL)` and `GetModuleHandleA("KERNEL32.DLL")` returned
+the same nonzero handle, and `GetModuleFileNameA(NULL, ...)` returned
+`C:\WINDOWS\SYSTEM\KERNEL32.DLL`. In the program that installed the hooks
+the main module was `HOOKRUN.EXE`.
+
 ## In Neo98
 
 The MS-DOS window is the window of the DOS process (`src/x86_dos_vm.cpp`),
@@ -36,6 +43,11 @@ DLL of a hook of the session is loaded there like everywhere else and is
 that first module (`SyncSessionHooks`, `src/x86_hooks.cpp`); the loop of
 the window runs `WH_GETMESSAGE` after each message, as the native modal
 loops do.
+
+The DOS program or PIF has no Win32 image. Returning its zero handle to
+a hook DLL caused Office XP's `MSCTF.DLL` to fault before the window
+opened. The two queries for the main module now use the loaded KERNEL32
+as they do for a Win16 task (`NullModuleIndex` in `src/x86_modules.cpp`).
 
 A message sent to a field of the sheet, a control of USER's own Edit
 class, went straight to the control's code past `WH_CALLWNDPROC`, so the
@@ -49,5 +61,6 @@ menu's Properties and from the button of the toolbar, as in Windows
 
 `tools/test_session_hooks_dos_host.py` runs the two programs on a copy of
 the pristine drive C: and checks every row of the table, all in the process
-of the window (11 checks; before, no hook was called in the DOS process, and
-the field's `WM_SETFOCUS` passed none).
+of the window. The 12 checks include the main module seen by the DLL on
+attach. Before session hooks were implemented, no hook was called in the
+DOS process, and the field's `WM_SETFOCUS` passed none.

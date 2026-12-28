@@ -120,7 +120,7 @@ def main():
           and script.count(('cdrom-eject', 'ok')) == 1)
     items = [line for line in lines if line.startswith('NEO98 HOST menu-item ')]
     for title in ('Machine > Restart [reboot] shift+cmd+r', 'Machine > Write crash report [report] shift+cmd+b',
-                  'Machine > Mount ISO or folder as CD-ROM … [cdrom-insert]',
+                  'Machine > Mount ISO, CUE, NRG or folder as CD-ROM … [cdrom-insert]',
                   'Machine > Eject CD-ROM [cdrom-eject]', 'Machine > Choose drive D: … [drive-d]',
                   'View > Scale 1x [scale-1] cmd+1', 'View > Scale 2x [scale-2] cmd+2',
                   'View > Fullscreen [fullscreen] ctrl+cmd+f', 'neoME > Quit neoME [quit] cmd+q',

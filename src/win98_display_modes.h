@@ -29,6 +29,8 @@ constexpr int NativeWidth = 800, NativeHeight = 600, NativeDepth = 32;
 struct Panel
 {
     unsigned short width = 0, height = 0;
+    // Also offer the sizes that fill the same panel with larger pixels.
+    bool scaled = false;
 };
 inline Panel &PanelMode()
 {
@@ -37,7 +39,7 @@ inline Panel &PanelMode()
 }
 // A panel that is not square is offered upright and lying, as the driver of
 // a display that can be turned does.
-constexpr U FixedModes = 14, PanelModes = 8;
+constexpr U FixedModes = 14, PanelModes = 16;
 inline const Mode *Table(U &count)
 {
     static Mode modes[FixedModes + PanelModes] = {
@@ -66,14 +68,26 @@ inline const Mode *Table(U &count)
     for (U i = 0; i < FixedModes; ++i)
         if (modes[i].width == panel.height && modes[i].height == panel.width) turned = false;
     for (U i = 0; turned && i < 4; ++i) modes[count++] = {panel.height, panel.width, depths[i]};
+    // One and a half and two points per pixel, three and four device pixels
+    // on a Retina screen. Even sizes keep one and a half points whole;
+    // a desktop below 800x600 is too small for many windows.
+    for (U halves = 3; panel.scaled && halves <= 4; ++halves)
+    {
+        const unsigned short width = (unsigned short)(panel.width * 2 / halves & ~1u);
+        const unsigned short height = (unsigned short)(panel.height * 2 / halves & ~1u);
+        bool offered = width >= 800 && height >= 600;
+        for (U i = 0; i < count; ++i)
+            if (modes[i].width == width && modes[i].height == height) offered = false;
+        for (U i = 0; offered && i < 4; ++i) modes[count++] = {width, height, depths[i]};
+    }
     return modes;
 }
-inline bool SetPanel(int width, int height)
+inline bool SetPanel(int width, int height, bool scaled = false)
 {
     if (width < 0 || height < 0 || width > 16384 || height > 16384) return false;
     if ((width == 0) != (height == 0)) return false;
     if (width && (width < 640 || height < 480)) return false;
-    PanelMode() = {(unsigned short)width, (unsigned short)height};
+    PanelMode() = {(unsigned short)width, (unsigned short)height, scaled};
     return true;
 }
 
@@ -109,7 +123,23 @@ struct Surface
     const unsigned char *bits = nullptr;
     int width = 0, height = 0, stride = 0, depth = 32;
     const U *colors = nullptr;
+    // The picture a GPU drew before it was dithered into these 16-bit pixels:
+    // rows of `width` pixels, red in the lowest byte, and the 16-bit values
+    // written for them. A pixel that still has its value shows this colour;
+    // one that was changed since shows its own.
+    const U *full = nullptr;
+    const unsigned short *full_written = nullptr;
 };
+
+inline bool KeepsFull(const Surface &s, int x, int y, U value)
+{
+    return s.full && s.full_written && s.full_written[(long)y * s.width + x] == value;
+}
+inline U FullPixel(const Surface &s, int x, int y)
+{
+    const U p = s.full[(long)y * s.width + x];
+    return ((p & 255) << 16) | (p & 0xff00) | ((p >> 16) & 255);
+}
 
 // A pixel in 0x00RRGGBB form. Sixteen-bit BI_RGB uses 5-5-5 when no color
 // masks are supplied.
@@ -126,6 +156,7 @@ inline U Pixel(const Surface &s, int x, int y)
     case 16:
     {
         const U v = U(row[x * 2]) | (U(row[x * 2 + 1]) << 8);
+        if (KeepsFull(s, x, y, v)) return FullPixel(s, x, y);
         const U r = (v >> 10) & 31, g = (v >> 5) & 31, b = v & 31;
         return (((r * 255 + 15) / 31) << 16) | (((g * 255 + 15) / 31) << 8) | ((b * 255 + 15) / 31);
     }
@@ -179,7 +210,8 @@ inline void Publish(const Surface &s, unsigned char *out, int width, int height,
         {
             for (int x = 0; x < width; ++x)
             {
-                const U pixel = sixteen[U(source[x * 2]) | (U(source[x * 2 + 1]) << 8)];
+                const U v = U(source[x * 2]) | (U(source[x * 2 + 1]) << 8);
+                const U pixel = KeepsFull(s, x, sy, v) ? FullPixel(s, x, sy) : sixteen[v];
                 row[x * 4] = pixel & 255;
                 row[x * 4 + 1] = (pixel >> 8) & 255;
                 row[x * 4 + 2] = (pixel >> 16) & 255;
@@ -202,8 +234,11 @@ inline void Publish(const Surface &s, unsigned char *out, int width, int height,
                 break;
             }
             case 16:
-                pixel = sixteen[U(source[sx * 2]) | (U(source[sx * 2 + 1]) << 8)];
+            {
+                const U v = U(source[sx * 2]) | (U(source[sx * 2 + 1]) << 8);
+                pixel = KeepsFull(s, sx, sy, v) ? FullPixel(s, sx, sy) : sixteen[v];
                 break;
+            }
             case 24:
                 pixel = U(source[sx * 3]) | (U(source[sx * 3 + 1]) << 8) | (U(source[sx * 3 + 2]) << 16);
                 break;

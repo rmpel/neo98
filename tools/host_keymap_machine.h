@@ -93,7 +93,7 @@ inline Choice Ask(bool registry)
     const char *named_text = getenv("NEO98_KEYMAP");
     const char *named = Named(named_text);
     if (named_text && *named_text && !named)
-        fprintf(stderr, "NEO98 HOST keyboard map %s is not one of DE, US, ES and LA; the host's layout decides\n", named_text);
+        fprintf(stderr, "NEO98 HOST keyboard map %s is not one of DE, US, ES, LA and NO; the host's layout decides\n", named_text);
     std::string session_detail, system_detail, windows_detail;
     const char *session = FromSdl(session_detail);
     const char *system = FromSystem("", system_detail);

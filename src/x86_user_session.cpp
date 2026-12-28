@@ -263,6 +263,7 @@ bool close_program_pending = false, close_program_active = false;
 unsigned close_program_window = 0;
 unsigned close_program_previous = 0;
 unsigned close_program_system_thread = 0;
+unsigned close_program_time = 0;
 }
 
 // VMM 00090001's system UI state: the CAD thread owns the screen while the
@@ -271,6 +272,11 @@ unsigned close_program_system_thread = 0;
 bool CloseProgramThreadRunnable(unsigned id)
 {
     return !close_program_system_thread || id == close_program_system_thread;
+}
+// What was typed and clicked before Ctrl+Alt+Del is not meant for its box.
+bool CloseProgramAskedAfter(unsigned time)
+{
+    return close_program_system_thread && int(time - close_program_time) < 0;
 }
 
 void Application::RequestCtrlAltDelete()
@@ -282,7 +288,11 @@ void Application::RequestCtrlAltDelete()
         if (close_program_window) RequestForeground(close_program_window);
         return;
     }
-    if (!close_program_pending) close_program_previous = User::GetForegroundWindow();
+    if (!close_program_pending)
+    {
+        close_program_previous = User::GetForegroundWindow();
+        close_program_time = SystemTime();
+    }
     close_program_pending = true;
 }
 
@@ -810,7 +820,7 @@ void Application::SetHostDisplay(int width, int height, bool apply)
 }
 void Application::OfferHostScreen(int width, int height)
 {
-    if (!host_own_width) User::SetScreenPanel(width, height);
+    if (!host_own_width) User::SetScreenPanel(width, height, true);
 }
 void Application::HostDisplay(int &width, int &height)
 {

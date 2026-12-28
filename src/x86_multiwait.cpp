@@ -46,6 +46,7 @@ bool Application::ThreadDone(unsigned index) const { return index < ThreadCapaci
 unsigned Application::WaitQueueStatus(unsigned index,bool observe,unsigned mask){
  unsigned status=User::WaitQueueStatus(observe,mask);
  status|=SentQueueStatus(index,observe&&(mask&0x40));
+ status|=HeldInputStatus(index,observe,mask);
  const auto now=Now();
  for(auto&timer:timers)if(timer.thread==index&&(!timer.hwnd||User::IsWindow(timer.hwnd))){
   bool ready=timer.pending||(timer.used&&now>=timer.deadline);

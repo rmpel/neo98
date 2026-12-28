@@ -10,7 +10,7 @@ import sys
 MIME_TYPES = ('application/x-ms-dos-executable', 'application/x-msdownload', 'application/x-dosexec',
               'application/vnd.microsoft.portable-executable', 'application/x-ms-ne-executable',
               'application/x-ms-shortcut', 'application/x-neo98-pif', 'application/x-bat',
-              'text/x-msdos-batch', 'application/x-cd-image', 'application/x-cue')
+              'text/x-msdos-batch', 'application/x-cd-image', 'application/x-cue', 'application/x-nrg')
 
 
 def quote(value):
@@ -49,6 +49,7 @@ def main():
     (mime / 'packages/neo98.xml').write_text('''<?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-neo98-pif"><comment>Windows program information</comment><glob pattern="*.pif"/></mime-type>
+  <mime-type type="application/x-nrg"><comment>Nero disc image</comment><glob pattern="*.nrg"/></mime-type>
 </mime-info>
 ''')
     for command in (['update-mime-database', str(mime)], ['update-desktop-database', str(target.parent)]):

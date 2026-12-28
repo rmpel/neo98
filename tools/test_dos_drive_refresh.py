@@ -21,6 +21,11 @@ second.mkdir(exist_ok=True)
 # AX=5AD8h and BX=ADADh. WRITE.COM returns the DOS create error, or 0.
 entries = [('DISC.COM', bytes.fromhex('b80b15b90300cd2f3dd85a750b81fbadad7505b82c4ccd21b8014ccd21')),
            ('WRITE.COM', bytes.fromhex('ba110131c9b43ccd21720231c0b44ccd21') + b'NEW.TXT\0')]
+# PAIR.COM asks MSCDEX about both F: and G: and exits with 46 only if
+# both calls return the same exact signature checked by DISC.COM.
+entries.append(('PAIR.COM', bytes.fromhex('b80b15b90500cd2f3dd85a751e81fbadad7518'
+                                         'b80b15b90600cd2f3dd85a750b81fbadad7505'
+                                         'b82e4ccd21b8014ccd21')))
 # COMMAND.COM uses the Windows 98 long-name search even for 8.3 files.
 # INT 21h AX=714Eh: find the on-disc program from another drive.
 (first / 'FIND.COM').write_bytes(bytes.fromhex('b84e71b93700ba1e01be0100bf0002f9cd217205b82d4ccd21b8014ccd21')
@@ -28,13 +33,26 @@ entries = [('DISC.COM', bytes.fromhex('b80b15b90300cd2f3dd85a750b81fbadad7505b82
 (first / 'DISC.COM').write_bytes(entries[0][1])
 broken = out / 'broken.iso'
 broken.write_bytes(b'not a disc')
-disc = out / 'disc.iso'
+disc = out / 'disc.img'
 contents = iso_bytes(entries)
 disc.write_bytes(contents)
-folder = out / 'cd'
+selected = out / 'game.IsO'
+selected.unlink(missing_ok=True)
+selected.symlink_to(disc.name)
+cue = out / 'tracks.cue'
+cue.unlink(missing_ok=True)
+cue.symlink_to(broken.name)
+folder = out / 'cd.iso'
 (folder / 'WIN98').mkdir(parents=True, exist_ok=True)
 for name, data in entries:
     (folder / 'WIN98' / name).write_bytes(data)
+# Close an invalid handle (error 6), then probe a missing destination as
+# COMMAND.COM's COPY does (AX=716Ch, BX=1040h, DX=0101h). Expect carry and
+# error 2, then 2 again from AH=59h, not the preceding error 6.
+(first / 'EXTERR.COM').write_bytes(bytes.fromhex('bbffffb43ecd21732c83f8067527'
+                                               'bb401031c9ba0101be3a01b86c71cd21731583f8027510'
+                                               '31dbb459cd2183f8027505b82f4ccd21b8014ccd21')
+                                  + b'G:\\ABSENT.BIN\0')
 (first / 'WAIT.COM').write_bytes(bytes.fromhex('b400cd16b8074ccd21'))
 (first / 'DONE.COM').write_bytes(bytes.fromhex('b82a4ccd21'))
 (second / 'DONE.COM').write_bytes(bytes.fromhex('b82b4ccd21'))
@@ -49,7 +67,7 @@ subprocess.run(['clang++', *flags, str(ROOT / 'tools/test_dos_drive_refresh.cpp'
                     str(ROOT / 'src/sound_microphone.cpp'), str(ROOT / 'src/sound_mixer.cpp'),
                     str(ROOT / 'src/pc_speaker.cpp'), str(ROOT / 'src/volume.cpp'),
                 '-o', str(binary)], check=True, env=neo98.tool_environment(), cwd=ROOT)
-result = subprocess.run([str(binary), str(first), str(second), str(disc), str(folder), str(broken)],
+result = subprocess.run([str(binary), str(first), str(second), str(selected), str(folder), str(broken), str(cue)],
                         cwd=ROOT, capture_output=True, text=True, timeout=90)
 (out / 'native.log').write_text(result.stdout + result.stderr)
 print(result.stdout)

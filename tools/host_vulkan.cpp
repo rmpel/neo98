@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "host_vulkan.h"
 #include "../src/render_profile.h"
+#include "host_surface_pixels.h"
 #include "vulkan_fixed.h"
 #include "vulkan_program.h"
 #include "vulkan_texture.h"
@@ -90,7 +91,20 @@ class Vulkan final : public Gpu::Backend
         VkFramebuffer framebuffer = VK_NULL_HANDLE;
         Gpu::Surface surface;
         bool invalid = true, initialized = false, dirty = false, staging_current = false;
+        bool dither = false;
     } spare;
+    // The full colours of the 16-bit pictures DownloadColor dithered last: a
+    // flip chain of three and one more. The screen shows them, and a picture
+    // the CPU changed in part keeps them where it did not (RestoreFull).
+    struct FullPicture
+    {
+        const unsigned char *bits = nullptr;
+        int width = 0, height = 0, pitch = 0;
+        unsigned long long serial = 0;
+        std::vector<unsigned> full;
+        std::vector<unsigned short> written;
+    } full_pictures[4];
+    unsigned long long full_serial = 0;
     std::vector<Buffer> draws, uploads;
     size_t draw_at = 0, upload_at = 0;
     static constexpr unsigned FixedConstants = 70;
@@ -124,6 +138,21 @@ class Vulkan final : public Gpu::Backend
     bool active = false, recording = false, failed = false, pending = false, dirty = false, depth_dirty = false,
          has_depth = false;
     bool color_invalid = true, depth_invalid = true;
+    // Drawn with D3DRENDERSTATE_DITHERENABLE. It stays until the whole picture
+    // is cleared or replaced: the same picture may be read more than once.
+    bool dither = false;
+    // NEO98_D3D_DITHER, as on the Mac: unset follows the render state, 1
+    // dithers every 16-bit target as a Voodoo did, 0 never dithers.
+    static int DitherOverride()
+    {
+        static const int value = [] {
+            const char *v = getenv("NEO98_D3D_DITHER");
+            return !v || !*v ? -1 : *v == '0' ? 0 : 1;
+        }();
+        return value;
+    }
+    static bool Dithers(const Gpu::Surface &s, bool drawn)
+    { return s.bit_count == 16 && (DitherOverride() < 0 ? drawn : DitherOverride() != 0); }
     // The depth buffer of an OpenGL context lives on the GPU only: its `bits`
     // are a name, not memory (gpu_only_depth). What it holds is kept here
     // while another depth buffer is attached.
@@ -289,6 +318,60 @@ class Vulkan final : public Gpu::Backend
         pending = false;
         return true;
     }
+    const FullPicture *FindFull(const unsigned char *bits, int w, int h, int pitch) const
+    {
+        for (const auto &f : full_pictures)
+            if (bits && f.bits == bits && f.width == w && f.height == h && f.pitch == pitch) return &f;
+        return nullptr;
+    }
+    void DropFull(const unsigned char *bits)
+    {
+        for (auto &f : full_pictures)
+            if (f.bits == bits) f.bits = nullptr;
+    }
+    void KeepFull()
+    {
+        FullPicture *to = &full_pictures[0];
+        for (auto &f : full_pictures)
+        {
+            if (f.bits == target.bits) { to = &f; break; }
+            if (!f.bits ? to->bits != nullptr : to->bits && f.serial < to->serial) to = &f;
+        }
+        to->bits = target.bits;
+        to->width = width; to->height = height; to->pitch = target.pitch;
+        to->serial = ++full_serial;
+        const size_t count = size_t(width) * height;
+        to->full.resize(count); to->written.resize(count);
+        memcpy(to->full.data(), pixels.mapped, count * 4);
+        for (int y = 0; y < height; ++y)
+            memcpy(to->written.data() + size_t(y) * width, target.bits + size_t(y) * target.pitch, size_t(width) * 2);
+    }
+    // The decoded guest picture in `scratch` gets back the colours that were
+    // dithered away, except where the CPU wrote since. Alpha is the guest's.
+    bool RestoreFull(const Gpu::Surface &s)
+    {
+        const auto *f = s.bit_count == 16 && !s.indexed ? FindFull(s.bits, s.width, s.height, s.pitch) : nullptr;
+        if (!f || scratch.size() < f->full.size() * 4) return false;
+        for (int y = 0; y < s.height; ++y)
+        {
+            const auto *now = reinterpret_cast<const unsigned short *>(s.bits + size_t(y) * s.pitch);
+            for (int x = 0; x < s.width; ++x)
+            {
+                const size_t i = size_t(y) * s.width + x;
+                if (now[x] == f->written[i]) memcpy(&scratch[i * 4], &f->full[i], 3);
+            }
+        }
+        return true;
+    }
+    bool FullColor(const unsigned char *bits, int w, int h, int pitch, const unsigned *&full,
+                   const unsigned short *&written) const override
+    {
+        const auto *f = FindFull(bits, w, h, pitch);
+        if (!f) return false;
+        full = f->full.data();
+        written = f->written.data();
+        return true;
+    }
     void DownloadColor()
     {
         RenderProfile::Scope profile(RenderProfile::GpuReadback);
@@ -304,6 +387,15 @@ class Vulkan final : public Gpu::Backend
         }
         unsigned stride = (target.bit_count + 7) / 8;
         const auto *input = static_cast<unsigned char *>(pixels.mapped);
+        if (Dithers(target, dither))
+        {
+            HostSurfacePixels::FromBgraDithered(target, static_cast<unsigned *>(pixels.mapped), true);
+            KeepFull();
+            dirty = false;
+            ++readbacks;
+            return;
+        }
+        DropFull(target.bits);
         if (stride == 2 && target.b_mask == 0x1f && !target.a_mask &&
             ((target.r_mask == 0xf800 && target.g_mask == 0x7e0) ||
              (target.r_mask == 0x7c00 && target.g_mask == 0x3e0)))
@@ -417,6 +509,7 @@ class Vulkan final : public Gpu::Backend
         std::swap(color_invalid, spare.invalid);
         std::swap(color_initialized, spare.initialized);
         std::swap(dirty, spare.dirty);
+        std::swap(dither, spare.dither);
         std::swap(staging_current, spare.staging_current);
     }
     bool SelectColor(const Gpu::Surface &surface)
@@ -1445,13 +1538,17 @@ class Vulkan final : public Gpu::Backend
         const bool fresh = width != surface.width || height != surface.height;
         if (fresh && !MakeTarget(surface.width, surface.height))
             return false;
+        if (!keep_color) dither = false;
         target = surface;
         depth = z ? *z : Gpu::Surface{};
         has_depth = z != nullptr;
         if (!keep_color && !Texture::Decode(surface, scratch))
             return false;
         if (!keep_color)
+        {
+            dither = RestoreFull(surface);
             memcpy(pixels.mapped, scratch.data(), scratch.size());
+        }
         auto *depth_values = static_cast<float *>(depth_pixels.mapped);
         auto *stencil = static_cast<unsigned char *>(depth_pixels.mapped) + size_t(width) * height * 4;
         unsigned zb = depth.z_bits ? depth.z_bits : depth.bit_count, bytes = (depth.bit_count + 7) / 8;
@@ -1547,6 +1644,7 @@ class Vulkan final : public Gpu::Backend
             y = std::clamp(y, 0, height);
             right = std::clamp(right, x, width);
             bottom = std::clamp(bottom, y, height);
+            if ((flags & 1) && !x && !y && right == width && bottom == height) dither = false;
             if (x < right && y < bottom)
             {
                 VkClearRect r{{{x, y}, {unsigned(right - x), unsigned(bottom - y)}}, 0, 1};
@@ -1906,6 +2004,7 @@ class Vulkan final : public Gpu::Backend
             vkCmdDrawIndexed(command, packed ? packed->index_count : unsigned(index_data.size()), 1, 0, packed ? packed->base_vertex : 0, 0);
         else
             vkCmdDraw(command, packed ? packed_count : unsigned(converted.size()), 1, packed ? packed->first_vertex : 0, 0);
+        if (state.render[26]) dither = true;
         ++draw_count;
     }
     bool ContinueBatch()
@@ -2034,7 +2133,9 @@ class Vulkan final : public Gpu::Backend
         Barrier(image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
         unsigned maximum[] = {255, 255, 255, 0, unsigned(canvas_width ? canvas_width : s.width),
                               unsigned(canvas_height ? canvas_height : s.height), 0, 0};
-        if (s.bit_count == 16) maximum[0] = maximum[1] = maximum[2] = 31;
+        // A dithered picture shows the colours the dither stands for, as the
+        // CPU image does (FullColor); others the steps of the guest's pixels.
+        if (s.bit_count == 16 && !Dithers(s, cached ? spare.dither : dither)) maximum[0] = maximum[1] = maximum[2] = 31;
         record(image.view, maximum);
         Barrier(image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT);
         return FinishCommand(available, finished);
@@ -2140,6 +2241,8 @@ class Vulkan final : public Gpu::Backend
         Wait();
         auto contains = [&](const unsigned char *p)
         { return uintptr_t(p) >= uintptr_t(bits) && uintptr_t(p) - uintptr_t(bits) < bytes; };
+        for (auto &f : full_pictures)
+            if (contains(f.bits)) f.bits = nullptr;
         if (contains(target.bits))
         {
             dirty = false;

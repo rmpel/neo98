@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -59,7 +60,8 @@ struct Backend : Gpu::Backend
     void Draw(const Gpu::Draw &d, const Gpu::State &) override
     {
         assert(d.stride == sizeof(Vertex));
-        const U count = d.indices ? d.index_count : d.primitive_count * 3;
+        const U corners = d.primitive == Gpu::PointList ? 1 : d.primitive == Gpu::LineList ? 2 : 3;
+        const U count = d.indices ? d.index_count : d.primitive_count * corners;
         for (U i = 0; i < count; ++i)
         {
             const U index = d.indices ? d.indices[i] + d.base_vertex : d.first_vertex + i;
@@ -220,6 +222,107 @@ void swap_copy()
         assert(pixel(picture.bits)==0x0000ff && pixel(back)==0xff0000);
     }
 }
+// Surfaces and curves from glMap against the same points as plain vertices.
+void evaluators()
+{
+    Memory m; Backend backend; OpenGL::Context c(backend,1,{}); c.Drawable(64,64);
+    auto drawn=[&] { c.Flush(); auto v=backend.vertices; backend.vertices.clear(); return v; };
+    auto same=[](const std::vector<Backend::Vertex> &x, const std::vector<Backend::Vertex> &y) {
+        if(x.empty()||x.size()!=y.size()) return false;
+        for(size_t i=0;i<x.size();++i) for(size_t k=0;k<x[i].size();++k)
+        {
+            if(x[i][k]==y[i][k]) continue;
+            float p,q; std::memcpy(&p,&x[i][k],4); std::memcpy(&q,&y[i][k],4);
+            if(!(std::fabs(p-q)<1e-5f)) return false;
+        }
+        return true;
+    };
+    auto put=[&](U at, const std::vector<float> &v) { assert(m.Write(at,v.data(),U(v.size()*4))); };
+    auto get=[&](U slot, U name, int n) { call(c,m,slot,{name,64}); std::vector<float> v(n); m.Read(64,v.data(),n*4); return v; };
+    // A flat patch 2 x 3, with gaps between the points, a colour map and a texture map.
+    put(4096,{-0.5f,-0.5f,0,9, -0.5f,0,0.5f,9, -0.5f,0.5f,0,9,  0.5f,-0.5f,0,9, 0.5f,0,0.5f,9, 0.5f,0.5f,0,9});
+    put(8192,{1,0,0,1, 0,1,0,1});
+    put(8256,{0,0, 1,0});
+    call(c,m,S::Color4f,{bits(0),bits(0),bits(1),bits(1)});
+    call(c,m,S::TexCoord2f,{bits(5),bits(6)});
+    auto map=[&] {
+        call(c,m,S::Map2f,{0xdb7,bits(0),bits(1),12,2,bits(0),bits(1),4,3,4096});
+        call(c,m,S::Map2f,{0xdb0,bits(0),bits(1),4,2,bits(0),bits(1),4,1,8192});
+        call(c,m,S::Map2f,{0xdb4,bits(0),bits(1),2,2,bits(0),bits(1),2,1,8256});
+    };
+    auto mesh=[&] {
+        call(c,m,S::MapGrid2f,{2,bits(0),bits(1),4,bits(0),bits(1)});
+        call(c,m,S::EvalMesh2,{0x1b02,0,2,0,4});
+    };
+    map(); mesh(); assert(drawn().empty());   // no map is enabled
+    for(U cap : {0xdb7u,0xdb0u,0xdb4u}) { call(c,m,S::Enable,{cap}); assert(call(c,m,S::IsEnabled,{cap})); }
+    mesh(); const auto surface=drawn();
+    for(int j=0;j<4;++j)
+    {
+        call(c,m,S::Begin,{8});
+        for(int i=0;i<=2;++i) for(int k=0;k<2;++k)
+        {
+            const float u=i/2.0f, v=(j+k)/4.0f;
+            call(c,m,S::Color4f,{bits(1-u),bits(u),bits(0),bits(1)});
+            call(c,m,S::TexCoord2f,{bits(u),bits(0)});
+            call(c,m,S::Vertex3f,{bits(u-0.5f),bits(v-0.5f),bits(v*(1-v))});
+        }
+        call(c,m,S::End);
+    }
+    assert(same(surface,drawn()));
+    // The current values are those of before the mesh.
+    call(c,m,S::Color4f,{bits(0),bits(0),bits(1),bits(1)}); call(c,m,S::TexCoord2f,{bits(5),bits(6)}); mesh(); drawn();
+    assert((get(S::GetFloatv,0xb00,4)==std::vector<float>{0,0,1,1}) && (get(S::GetFloatv,0xb03,4)==std::vector<float>{5,6,0,1}));
+    // A list keeps the points of the moment it was made.
+    call(c,m,S::NewList,{7,0x1300}); map(); mesh(); call(c,m,S::EndList); assert(drawn().empty());
+    put(4096,std::vector<float>(24,0.25f)); put(8192,std::vector<float>(8,0.25f));
+    map(); call(c,m,S::CallList,{7}); assert(same(drawn(),surface));
+    // Queries, and what glPushAttrib keeps.
+    assert((get(S::GetMapfv,0xdb0,1).size()==1));
+    call(c,m,S::GetMapiv,{0xdb7,0xa01,64}); int order[2]; m.Read(64,order,8); assert(order[0]==2&&order[1]==3);
+    call(c,m,S::GetMapfv,{0xdb7,0xa00,64}); float coeff[18]; m.Read(64,coeff,72); assert(coeff[5]==0.5f&&coeff[9]==0.5f);
+    call(c,m,S::PushAttrib,{0x10000}); call(c,m,S::Disable,{0xdb7}); call(c,m,S::MapGrid2f,{1,bits(0),bits(1),1,bits(0),bits(1)});
+    call(c,m,S::PopAttrib); assert(call(c,m,S::IsEnabled,{0xdb7}));
+    assert((get(S::GetFloatv,0xdd3,2)==std::vector<float>{2,4}));
+    call(c,m,S::GetError);
+    // GL_AUTO_NORMAL on a quarter of a cylinder with weights: the normal is the radius.
+    for(U cap : {0xdb0u,0xdb4u}) call(c,m,S::Disable,{cap});
+    const float w=std::sqrt(0.5f);
+    put(4096,{1,0,0,1, 1,1,0,1,  w,0,w,w, w,w,w,w,  0,0,1,1, 0,1,1,1});
+    call(c,m,S::Map2f,{0xdb8,bits(0),bits(1),8,3,bits(1),bits(0),4,2,4096});
+    for(U cap : {0xdb8u,0xd80u,0xb50u,0x4000u}) call(c,m,S::Enable,{cap});
+    call(c,m,S::MapGrid2f,{4,bits(0),bits(1),1,bits(1),bits(0)});
+    call(c,m,S::EvalMesh2,{0x1b02,0,4,0,1}); const auto cylinder=drawn();
+    call(c,m,S::Begin,{8});
+    for(int i=0;i<=4;++i) for(int k=0;k<2;++k)
+    {
+        const float t=i/4.0f, q=(1-t)*(1-t)+2*w*t*(1-t)+t*t, x=((1-t)*(1-t)+2*w*t*(1-t))/q, z=(t*t+2*w*t*(1-t))/q;
+        // v runs from 1 to 0, so the normal points outwards.
+        call(c,m,S::Normal3f,{bits(x),bits(0),bits(z)}); call(c,m,S::Vertex4f,{bits(x*q),bits(k*q),bits(z*q),bits(q)});
+    }
+    call(c,m,S::End); assert(same(cylinder,drawn()));
+    for(U cap : {0xd80u,0xb50u,0x4000u}) call(c,m,S::Disable,{cap});
+    // A curve of doubles, point by point and as a mesh.
+    const double curve[]={-1,0,0, 0,1,0, 1,0,0}; m.Write(4096,curve,sizeof curve);
+    std::array<U,16> a{}; const double ends[]={0,2}; a[0]=0xd97; std::memcpy(&a[1],ends,16); a[5]=3; a[6]=3; a[7]=4096;
+    c.Call(S::Map1d,a.data(),m); call(c,m,S::Enable,{0xd97});
+    call(c,m,S::MapGrid1f,{4,bits(0),bits(2)}); call(c,m,S::EvalMesh1,{0x1b01,0,4}); const auto line=drawn();
+    call(c,m,S::Begin,{3}); for(int i=0;i<=4;++i) call(c,m,S::EvalPoint1,{U(i)}); call(c,m,S::End); assert(same(line,drawn()));
+    call(c,m,S::Begin,{3}); for(int i=0;i<=4;++i) call(c,m,S::EvalCoord1f,{bits(i/2.0f)}); call(c,m,S::End); assert(same(line,drawn()));
+    call(c,m,S::Begin,{3});
+    for(int i=0;i<=4;++i) { const float t=i/4.0f; call(c,m,S::Vertex2f,{bits(2*t-1),bits(2*t*(1-t))}); }
+    call(c,m,S::End); assert(same(line,drawn())); assert(!call(c,m,S::GetError));
+    // Wrong arguments change nothing.
+    auto fails=[&](U slot, std::initializer_list<U> words, U code) { call(c,m,slot,words); return call(c,m,S::GetError)==code; };
+    assert(fails(S::Map1f,{0xd99,bits(0),bits(1),3,3,4096},0x500));
+    assert(fails(S::Map1f,{0xd97,bits(1),bits(1),3,3,4096},0x501));
+    assert(fails(S::Map1f,{0xd97,bits(0),bits(1),2,3,4096},0x501));
+    assert(fails(S::Map1f,{0xd97,bits(0),bits(1),3,31,4096},0x501));
+    assert(fails(S::MapGrid1f,{0,bits(0),bits(1)},0x501));
+    assert(fails(S::EvalMesh1,{0x1b02,0,4},0x500));
+    assert(fails(S::Enable,{0xda0},0x500));
+    call(c,m,S::EvalMesh1,{0x1b01,0,4}); assert(same(line,drawn()));
+}
 int main()
 {
     unsigned cases=0;
@@ -230,5 +333,6 @@ int main()
     locks();
     multitexture();
     swap_copy();
-    std::printf("OpenGL arrays passed: %u geometry cases, changed client data, array locks, multitexture, display lists, disabled vertices, deferred swap.\n",cases);
+    evaluators();
+    std::printf("OpenGL arrays passed: %u geometry cases, changed client data, array locks, multitexture, display lists, disabled vertices, deferred swap, evaluators.\n",cases);
 }

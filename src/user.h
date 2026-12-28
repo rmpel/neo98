@@ -744,10 +744,15 @@ struct InputPacket
     // The hot keys and the Windows key were looked at when the key happened
     // (User::KeyEventHotKeys); the routing does not look again.
     bool hot_keys_done = false;
+    // The wake bits a wait or a look at the queue has seen while the packet
+    // was held back (Application::WaitQueueStatus).
+    unsigned wait_observed = 0;
     unsigned host_window = 0;
     unsigned char state[256] = {};
 };
 void* InputContext(const InputPacket&);
+// The window a packet goes to by the capture and the focus of this moment, or 0.
+HWND InputTarget(const InputPacket&);
 // A key straight into the queue of a window's thread, past the routing (the
 // confirmation box of the accessibility hot keys while it holds the others).
 bool PostKeyInput(const InputPacket &, unsigned hwnd);
@@ -774,7 +779,9 @@ void SetInputBlocked(unsigned thread);
 void NoteQueueRead(unsigned thread, unsigned long long now);
 // A button or key message of process `pid` that USER handed to a queue and
 // the program has not retrieved yet.
-bool HardwareInputUnread(unsigned pid);
+// `reads` answers whether a thread can still take the press or key that lies
+// in its queue since the given time (SystemTime).
+bool HardwareInputUnread(unsigned pid, bool (*reads)(void *context, unsigned thread, unsigned since), void *context);
 bool MouseMovePending();
 // A window of the top level appeared, went, moved or changed its size since
 // the last call: the input wants a move at the pointer's place.
@@ -850,11 +857,24 @@ bool PendingControlPaint();
 // UpdateWindow for a native control: it paints now if it owes a paint.
 void UpdateControl(HWND);
 const unsigned char *Pixels();
+// For immediate display only. The returned storage can belong to a guest
+// flip chain. Consume it before the next guest call or display change.
+// Screenshots and callers needing a stable snapshot must use Pixels().
+const unsigned char *PresentationPixels();
 // Optional host scanout. A false read asks whether the resident GPU image
 // can be shown; a true read materializes its bytes for USER and screenshots.
 using HostScanout = bool (*)(void *, const unsigned char *, bool read);
-void SetHostScanoutProvider(void *, HostScanout);
+// A provider may also lend completed, tightly packed BGRA pixels for the
+// duration of a synchronous presentation. Null requests the normal read.
+using HostScanoutView = const unsigned char *(*)(const unsigned char *, int width, int height);
+void SetHostScanoutProvider(void *, HostScanout, HostScanoutView = nullptr);
 bool DeferScreenRead();
+// The full colours behind a 16-bit screen that the GPU dithered, or false
+// (Gpu::Backend::FullColor). The host image shows them; programs read the
+// 16-bit pixels.
+using HostFullColor = bool (*)(const unsigned char *bits, int width, int height, int stride,
+                               const unsigned *&full, const unsigned short *&written);
+void SetHostFullColor(HostFullColor);
 // Pixels dimensions follow the desktop mode, defaulting to 800x600. Rows
 // are contiguous 32-bit pixels.
 void PixelsSize(int &width, int &height);
@@ -888,7 +908,7 @@ bool SetDesktopMode(int width, int height, int depth);
 void DesktopMode(int &width, int &height, int &depth);
 // Add host-panel dimensions to the mode list at 8, 16, 24 and 32 bits.
 // Passing zero dimensions removes them.
-bool SetScreenPanel(int width, int height);
+bool SetScreenPanel(int width, int height, bool scaled = false);
 void ScreenPanel(int &width, int &height);
 // Queries for a host displaying top-level windows separately; see
 // src/user_host_view.inc.

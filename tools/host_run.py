@@ -83,7 +83,7 @@ def main():
     parser.add_argument('--drive-c', help='host directory behind drive C:, default the Win98 folder')
     parser.add_argument('--drive', action='append', default=[],
                         help='mount another host directory, as in D=/pfad')
-    parser.add_argument('--cdrom', help='mount a host directory, a CUE sheet or an ISO file as a read-only CD-ROM drive')
+    parser.add_argument('--cdrom', help='mount a host directory, a CUE sheet, NRG or ISO file as a read-only CD-ROM drive')
     parser.add_argument('--ram-drive', action='store_true', help='use the volatile RAM volume instead')
     parser.add_argument('--registry', help='file the registry changes are written to')
     parser.add_argument('--no-registry-file', action='store_true', help='do not store registry changes')

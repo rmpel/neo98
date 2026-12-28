@@ -97,8 +97,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Mouse liberado (haz clic en la ventana para capturarlo)",
         @"Send Ctrl+Alt+Delete" :
             @"Enviar Ctrl+Alt+Supr",
-        @"Mount ISO or folder as CD-ROM …" :
-            @"Montar ISO o carpeta como CD-ROM…",
+        @"Mount ISO, CUE, NRG or folder as CD-ROM …" :
+            @"Montar ISO, CUE, NRG o carpeta como CD-ROM…",
         @"Eject CD-ROM" :
             @"Expulsar CD-ROM",
         @"No CD-ROM mounted" :
@@ -169,8 +169,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Cerrar",
         @"Later" :
             @"Más tarde",
-        @"Mount an ISO image or folder as a CD-ROM" :
-            @"Montar una imagen ISO o una carpeta como CD-ROM",
+        @"Mount an ISO, CUE, NRG or folder as a CD-ROM" :
+            @"Montar una imagen ISO, CUE, NRG o una carpeta como CD-ROM",
         @"Choose a folder for drive D:" :
             @"Elige una carpeta para la unidad D:",
         @"Open a program or document in Windows Me" :

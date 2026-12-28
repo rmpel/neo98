@@ -51,7 +51,7 @@ import mac_app  # noqa: E402
 import win98_c  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 
-EXTENSIONS = {'exe', 'com', 'bat', 'pif', 'lnk', 'scr', 'iso', 'cue'}
+EXTENSIONS = {'exe', 'com', 'bat', 'pif', 'lnk', 'scr', 'iso', 'cue', 'nrg'}
 
 
 def clone_machine(machine):

@@ -71,9 +71,57 @@ static std::set<void*> owned;
 static void *path_malloc(std::size_t n){if(++attempt==fail_at)return nullptr;void*p=std::malloc(n);if(p)assert(owned.insert(p).second);return p;}
 static void path_free(void*p){if(p){assert(owned.erase(p)==1);std::free(p);}}
 #include "adapter.cpp"
+// A synthetic SBCS pair: ASCII plus e-acute at E9h (ANSI) or 82h (OEM).
+static void codepage(Win98LocalizedBytes<16384> &page, unsigned accent)
+{
+ auto word=[&](unsigned index,unsigned value){page.bytes[2*index]=value;page.bytes[2*index+1]=value>>8;};
+ word(2,16);word(4,32);word(10,288);word(16,1);
+ word(288,256);
+ for(unsigned i=0;i<16;++i)word(288+256+i,272+16*i);
+ for(unsigned c=0;c<128;++c){word(32+c,c);word(288+272+c,c);}
+ word(32+accent,0xe9);word(288+272+0xe9,accent);
+ page.size=2*(288+272+256);
+}
+static void oem_paths(Files::Store &store)
+{
+ codepage(OriginalCodePage1252,0xe9);codepage(OriginalCodePage437,0x82);
+ X86::Application app(store);
+ const char *ansi="C:\\caf\xe9",*oem="C:\\caf\x82";
+ assert(!store.MakeDirectory(ansi));app.files.Adopt(ansi);
+ unsigned get[]={260,0x10100},size[]={0,0},small[]={7,0x10100},set[]={0x10200};
+ unsigned full[]={0x10200,260,0x10100,0x10300},names[]={0x10200,0x10100,260};
+ auto out=reinterpret_cast<char*>(app.guest+0x100);
+ auto input=reinterpret_cast<char*>(app.guest+0x200);
+ app.KernelPathApi("SetFileApisToOEM",get);
+ assert(!app.KernelPathApi("AreFileApisANSI",get));
+ fail_at=attempt+1; // The first lazy allocation of the OEM current directory.
+ assert(!app.KernelPathApi("GetCurrentDirectoryA",get)&&app.last_error==8);
+ assert(!app.threads[0].file_api_flags&&!app.depths[0]);fail_at=0;
+ assert(app.KernelPathApi("GetCurrentDirectoryA",size)==8&&app.last_error==111);
+ *out='?';assert(app.KernelPathApi("GetCurrentDirectoryA",small)==8&&*out=='?');
+ assert(app.KernelPathApi("GetCurrentDirectoryA",get)==7&&!strcmp(out,oem));
+ strcpy(input,".\\a\x82");
+ assert(app.KernelPathApi("GetFullPathNameA",full)==10&&!strcmp(out,"C:\\caf\x82\\a\x82"));
+ unsigned part;memcpy(&part,app.guest+0x300,4);assert(part==get[1]+8);
+ assert(app.KernelPathApi("GetTempPathA",get)==8&&!strcmp(out,"C:\\caf\x82\\"));
+ strcpy(input,"C:\\");assert(app.KernelPathApi("SetCurrentDirectoryA",set));
+ strcpy(input,oem);assert(app.KernelPathApi("GetLongPathNameA",names)==7&&!strcmp(out,oem));
+ assert(app.KernelPathApi("GetShortPathNameA",names)==7&&!strcmp(out,oem));
+ unsigned temp[]={set[0],0x10300,0,get[1]},node;
+ strcpy(reinterpret_cast<char*>(app.guest+0x300),"a\x82");
+ assert(app.KernelPathApi("GetTempFileNameA",temp)&&!strncmp(out,"C:\\caf\x82\\a\x82",10));
+ out[6]=out[9]=char(0xe9);assert(!store.Lookup(out,node));
+ assert(app.KernelPathApi("SetCurrentDirectoryA",set)&&!strcmp(input,oem));
+ strcpy(input,"missing");assert(!app.KernelPathApi("SetCurrentDirectoryA",set));
+ assert(app.KernelPathApi("GetCurrentDirectoryA",get)==7&&!strcmp(out,oem));
+ app.KernelPathApi("SetFileApisToANSI",get);
+ assert(app.KernelPathApi("GetCurrentDirectoryA",get)==7&&!strcmp(out,ansi));
+ assert(!app.depths[0]&&!app.depths[1]&&!app.threads[0].file_api_flags);
+}
 int main()
 {
  Files::Store store;
+ oem_paths(store);assert(owned.empty());
  for(unsigned failure=0;failure<=ALLOCATIONS;++failure)
  {
   X86::Application app(store);app.log=path_log;app.trace_calls=true;unsigned args[]={260,0x10100};

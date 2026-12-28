@@ -101,6 +101,9 @@ constexpr U AlphaPixels = 0x1, Alpha = 0x2, FourCCFlag = 0x4, Indexed8 = 0x20, R
 // masks, the luminance in the blue one.
 constexpr U BumpLuminance = 0x40000, BumpDuDv = 0x80000;
 constexpr U StencilBuffer = 0x4000;
+// DDPF_LUMINANCE: one value for the three colours, its mask in the place of the
+// red one.
+constexpr U Luminance = 0x20000;
 } // namespace PixelFormat
 
 // DDHALMODEINFO, 0x24 bytes.

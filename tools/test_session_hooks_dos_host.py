@@ -81,10 +81,13 @@ def main():
     (out / 'HOOK.TXT').write_text('\n'.join(hooks))
     shutil.rmtree(drive, ignore_errors=True)
 
+    def hook_fields(line):
+        return dict(part.split('=', 1) for part in line.split(' ')[1:] if '=' in part)
+
     def events(kind, klass, title=None, message=None):
         found = []
         for line in hooks:
-            fields = dict(part.split('=', 1) for part in line.split(' ')[1:] if '=' in part)
+            fields = hook_fields(line)
             if (line.split(' ')[0] == kind and fields.get('class') == klass and
                     (title is None or line.endswith('title=' + title)) and
                     (message is None or fields.get('msg') == message)):
@@ -94,9 +97,14 @@ def main():
     process = window[0] if window else None
     def here(found):
         return bool(found) and all(pid == process for pid in found)
+    def sees_kernel32(fields):
+        return (fields.get('image') not in (None, '0') and fields['image'] == fields.get('kernel') and
+                fields.get('module', '').rsplit('\\', 1)[-1].upper() == 'KERNEL32.DLL')
+    attached = [hook_fields(line) for line in hooks if line.startswith(f'ATTACH pid={process} ')]
     checks = {
-        'the DLL is loaded into the process of the MS-DOS window':
-            process is not None and any(line.startswith(f'ATTACH pid={process} ') for line in hooks),
+        'the DLL is loaded into the process of the MS-DOS window': process is not None and bool(attached),
+        'the DLL sees KERNEL32 as the main module on attach in the MS-DOS window':
+            bool(attached) and all(map(sees_kernel32, attached)),
         'WH_CBT: the window is created there': here(window),
         'WH_CBT: the window is activated and gets the focus there':
             here(events('CBT-ACTIVATE', 'tty', 'MS-DOS Prompt')) and here(events('CBT-FOCUS', 'tty', 'MS-DOS Prompt')),

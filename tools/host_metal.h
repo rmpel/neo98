@@ -8,6 +8,9 @@ namespace Gpu { class Backend; }
 namespace HostMetal
 {
 Gpu::Backend *Install();
+// Borrow completed BGRA rows until the next GPU or guest operation. The
+// caller must fall back to Sync for snapshots, CPU access and mismatches.
+const unsigned char *ScanoutPixels(const unsigned char *bits, int width, int height);
 // Number of physical render passes, for batching regressions and diagnostics.
 unsigned long long RenderPasses();
 void LogStatistics(); // NEO98_METAL_STATS; also usable before the host's _exit.

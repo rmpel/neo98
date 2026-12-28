@@ -9,6 +9,7 @@
 #include "win98_menu_bar_info.h"
 #include "win98_menu_ownerdraw.h"
 #include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <new>
 #include "render_profile.h"
@@ -2439,7 +2440,8 @@ static HWND WheelWindow(const InputPacket &p)
     if (const Window *w = Find(under); w && w->common == 10 && w->parent && w->parent != Desktop) return w->parent;
     return under;
 }
-void* InputContext(const InputPacket&p){const HWND held=p.kind==2?CaptureFor(p):0;HWND h=p.kind==2?(held?held:InputWindow(p)):p.kind==3?WheelWindow(p):focus;auto*owner=Process(WindowProcess(h));return owner?owner->context:nullptr;}
+HWND InputTarget(const InputPacket&p){const HWND held=p.kind==2?CaptureFor(p):0;return p.kind==2?(held?held:InputWindow(p)):p.kind==3?WheelWindow(p):focus;}
+void* InputContext(const InputPacket&p){auto*owner=Process(WindowProcess(InputTarget(p)));return owner?owner->context:nullptr;}
 HWND PacketWindow(const InputPacket &p) { return InputWindow(p); }
 unsigned CurrentProcess(){return active_process;}unsigned CurrentThread(){return active_thread;}
 unsigned WindowProcess(HWND h){auto*w=Find(h);return w?w->process:0;}
@@ -6773,8 +6775,9 @@ int MouseMovePoints(const MouseMovePoint &find, MouseMovePoint *out, int capacit
 // when a program retrieves input, against the capture and focus of
 // that moment. A press routed to a window that has not read it yet therefore
 // holds back the release behind it: the program may still take the capture
-// on the press. A message for a window that is gone holds nothing back.
-bool HardwareInputUnread(unsigned pid)
+// on the press. A message for a window that is gone holds nothing back, nor
+// does one of a thread that cannot read it (Application::ReadsInput).
+bool HardwareInputUnread(unsigned pid, bool (*reads)(void *context, unsigned thread, unsigned since), void *context)
 {
     for (unsigned i = 0; i < queued; ++i)
     {
@@ -6782,7 +6785,7 @@ bool HardwareInputUnread(unsigned pid)
         if (!e.genuine || (pid && e.process != pid)) continue;
         const unsigned m = queue[i].message;
         const bool transition = (m >= 0x100 && m <= 0x109) || (m >= 0x201 && m <= 0x20d) || (m >= 0xa1 && m <= 0xad);
-        if (transition && (!queue[i].hwnd || IsWindow(queue[i].hwnd))) return true;
+        if (transition && (!queue[i].hwnd || IsWindow(queue[i].hwnd)) && reads(context, e.target, queue[i].time)) return true;
     }
     return false;
 }

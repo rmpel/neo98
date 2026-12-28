@@ -53,6 +53,65 @@ static void Shot(const Image &a, const char *path)
     for (unsigned c : a.pixels) { const unsigned char rgb[] = {(unsigned char)(c>>16),(unsigned char)(c>>8),(unsigned char)c}; fwrite(rgb,1,3,f); }
     fclose(f);
 }
+static void ColorRoundTrip(Gpu::Backend &gpu)
+{
+    // Reuse one guest allocation across changes of layout. Odd widths
+    // exercise the texture fallback on an Apple GPU with 16-byte rows.
+    const int height = 13, pitch = 64*4+7;
+    std::vector<unsigned char> bytes(pitch*height+2), copy(bytes.size());
+    Gpu::Surface s;
+    s.owner=2; s.handle=12; s.bits=bytes.data()+1; s.pitch=pitch; s.height=height;
+    s.bit_count=32; s.r_mask=0xff0000; s.g_mask=0xff00; s.b_mask=0xff;
+    for (int width : {64,63,64})
+    {
+        s.width=width;
+        s.a_mask=width==64 ? 0u : 0xff000000u;
+        auto state=State();
+        state.viewport_width=width; state.viewport_height=height;
+        std::fill(bytes.begin(),bytes.end(),0x35);
+        std::fill(copy.begin(),copy.end(),0x35);
+        assert(gpu.Begin(s,nullptr));
+        const int corner[]={width-1,height-1,width,height};
+        gpu.Clear(1,0xff00ff00,1,0,corner,1,state);
+        gpu.End();
+        if (gpu.CanScanout(s.bits))
+        {
+            assert(!HostMetal::ScanoutPixels(s.bits,width+1,height));
+            assert(!HostMetal::ScanoutPixels(s.bits,width,height+1));
+            const auto *view=HostMetal::ScanoutPixels(s.bits,width,height);
+            assert(view && view!=s.bits);
+            unsigned last=0;
+            memcpy(&last,view+(width*height-1)*4,4);
+            assert(last==0xff00ff00);
+            assert(s.bits[(height-1)*pitch+(width-1)*4]==0x35);
+        }
+        auto dst=s; dst.bits=copy.data()+1; dst.handle=13;
+        assert(gpu.CopyColor(s,dst));
+        gpu.Sync(dst,false);
+        assert(!gpu.CanScanout(dst.bits));
+        gpu.CpuAccess(s.bits+pitch,true);
+        assert(!gpu.CanScanout(s.bits));
+        assert(copy==bytes && bytes.front()==0x35 && bytes.back()==0x35);
+        for (int y=0;y<height;++y)
+        {
+            for (int x=0;x<width;++x)
+            {
+                unsigned pixel;
+                memcpy(&pixel,s.bits+y*pitch+x*4,4);
+                const bool green=x==width-1 && y==height-1;
+                assert(pixel==(green ? 0xff00ff00u : s.a_mask ? 0x35353535u : 0xff353535u));
+            }
+            for (int x=width*4;x<pitch;++x) assert(s.bits[y*pitch+x]==0x35);
+        }
+        s.bits[0]=0x98;
+        assert(gpu.Begin(s,nullptr));
+        gpu.Clear(1,0xff112233,1,0,corner,1,state); gpu.End(); gpu.Sync(s,false);
+        assert(s.bits[0]==0x98 && s.bits[(height-1)*pitch+(width-1)*4]==0x33);
+    }
+    gpu.Release(bytes.data(),bytes.size());
+    gpu.Release(copy.data(),copy.size());
+    assert(!gpu.CanScanout(s.bits));
+}
 int main(int argc, char **argv)
 {
     auto *backend = HostMetal::Install(); assert(backend);
@@ -181,7 +240,20 @@ int main(int argc, char **argv)
         gpu.Clear(1,0xffabcdef,1,0,nullptr,0,state); gpu.End();
         gpu.Sync(private_depth,false); gpu.Forget(private_depth.owner,private_depth.handle);
         assert(token==0x12345678);
+        // Use the prepared neighbour immediately, then switch back. The
+        // normal blend must still replace blue, the additive one keeps it.
+        state=State();
+        state.render[27]=1; state.render[19]=5; state.render[168]=15;
+        for (int i=0;i<2;++i)
+        {
+            assert(gpu.Begin(a.surface,nullptr));
+            state.render[20]=6; Quad(gpu,state,0xff0000ff);
+            state.render[20]=2; Quad(gpu,state,0xffff0000);
+            gpu.End(); gpu.Sync(a.surface,false);
+            assert(a.pixels[20*64+20]==0xffff00ff);
+        }
     }
     for (auto *s : {&a,&b,&tex,&z}) gpu.Release(s->surface.bits,s->pixels.size()*4);
+    if (merged) ColorRoundTrip(gpu);
     printf("METAL PASSES PASS: batches, 8 stencil bits, rectangles, locks, RTT, texture versions; passes=%llu\n",HostMetal::RenderPasses());
 }

@@ -22,6 +22,23 @@ inline bool Valid(const std::string &root)
         if (!std::filesystem::is_regular_file(std::filesystem::path(root) / name)) return false;
     return true;
 }
+// The file chooser portal of the desktop (XDG Desktop Portal) is there and can
+// pick folders, which came with version 3. GTK itself asks before a folder
+// only: for a file without a portal its chooser would never appear.
+inline bool HasFileChooserPortal()
+{
+    GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+    if (!bus) return false;
+    GVariant *reply = g_dbus_connection_call_sync(bus, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+        "org.freedesktop.DBus.Properties", "Get", g_variant_new("(ss)", "org.freedesktop.portal.FileChooser", "version"),
+        G_VARIANT_TYPE("(v)"), G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, nullptr);
+    g_object_unref(bus);
+    if (!reply) return false;
+    GVariant *version = nullptr; g_variant_get(reply, "(v)", &version);
+    const bool usable = g_variant_is_of_type(version, G_VARIANT_TYPE_UINT32) && g_variant_get_uint32(version) >= 3;
+    g_variant_unref(version); g_variant_unref(reply);
+    return usable;
+}
 struct Picker
 {
     GtkWindow *parent;
@@ -85,6 +102,8 @@ inline bool FirstRun(int argc, char **argv)
     }
     if (getenv("DISPLAY") && (!getenv("SDL_VIDEODRIVER") || !strcmp(getenv("SDL_VIDEODRIVER"), "x11")))
     { setenv("GDK_BACKEND", "x11", 1); gdk_set_allowed_backends("x11"); }
+    // GTK reads this once, so before Init. A value of the user's stays.
+    if (!getenv("GTK_USE_PORTAL") && HasFileChooserPortal()) setenv("GTK_USE_PORTAL", "1", 1);
     if (!LinuxGtk::Init()) { fprintf(stderr, "Setup requires a graphical desktop.\n"); return false; }
     GtkWidget *window = gtk_dialog_new_with_buttons("Set up neoME", nullptr, GTK_DIALOG_MODAL,
         "Cancel", GTK_RESPONSE_CANCEL, "Start", GTK_RESPONSE_OK, nullptr);

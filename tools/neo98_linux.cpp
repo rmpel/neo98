@@ -1611,6 +1611,19 @@ int main(int argc, char **argv)
                     last_input_time = std::chrono::steady_clock::now();
                     continue;
                 }
+                // SDL reports where the pointer rests when the window opens. No
+                // hand moved it: a screen saver started as the program would
+                // take the jump from 0,0 for one and end at once.
+                if (last_mouse_x < 0 && !buttons && !event.motion.xrel && !event.motion.yrel && event.motion.which != ScriptMouse)
+                {
+                    last_mouse_x = event.motion.x;
+                    last_mouse_y = event.motion.y;
+                    int x = last_mouse_x, y = last_mouse_y, guest_width = 0, guest_height = 0, depth = 0;
+                    User::ScreenMode(guest_width, guest_height, depth);
+                    GuestScreenScale::CanvasToGuest(x, y, guest_width, guest_height, width, height);
+                    session.app->RestPointer(x, y);
+                    continue;
+                }
                 // SDL gives the distance in canvas pixels; the hand's is in
                 // points of the window.
                 float scale_x = 1, scale_y = 1;
@@ -1970,9 +1983,7 @@ int main(int argc, char **argv)
             {
                 if (request.path.find_first_of("\r\n") != std::string::npos)
                 { LinuxGtk::Notice("Open program", "The filename contains a line break."); continue; }
-                const auto dot = request.path.rfind('.');
-                const std::string extension = dot == std::string::npos ? "" : request.path.substr(dot);
-                if (!strcasecmp(extension.c_str(), ".iso") || !strcasecmp(extension.c_str(), ".cue"))
+                if (HostCdImage::IsImage(request.path))
                 { HostMenu::Perform("cdrom", request.path.c_str()); continue; }
                 if (!request.value && preferences.Game().empty() &&
                     HostGameMachine::ProgramName(request.path) && !HostGameMachine::InstallerName(request.path))

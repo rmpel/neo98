@@ -86,7 +86,8 @@ def main():
         config = Path(temporary) / 'config'
         env = dict(os.environ, NEO98_SETTINGS_DIR=str(config), NEO98_LOG_TO_FILE='0',
                    NEO98_APP_MODE='1', SDL_AUDIODRIVER='dummy', NEO98_CLIPBOARD='private',
-                   GDK_SCALE='1', GDK_DPI_SCALE='1', NEO98_HOST_INPUT='3:menu=quit')
+                   # The portal's chooser is a window of the desktop, not of this process.
+                   GTK_USE_PORTAL='0', GDK_SCALE='1', GDK_DPI_SCALE='1', NEO98_HOST_INPUT='3:menu=quit')
         for name in ('NEO98_WIN98_ROOT', 'NEO98_LINUX_SETUP_SOURCE', 'NEO98_LINUX_SETUP_TARGET',
                      'NEO98_SETTINGS_FILE', 'NEO98_SETUP_SCRIPT', 'SDL_VIDEODRIVER'):
             env.pop(name, None)

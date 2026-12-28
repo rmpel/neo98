@@ -65,6 +65,8 @@ int main()
                 int x = cx, y = cy;
                 GuestScreenScale::CanvasToGuest(x, y, mode.first, mode.second);
                 assert(x >= 0 && x < mode.first && y >= 0 && y < mode.second);
+                // The edge of the window is the edge of the screen.
+                assert(x == (cx ? mode.first - 1 : 0) && y == (cy ? mode.second - 1 : 0));
             }
         for (int gx : {0, mode.first - 1})
             for (int gy : {0, mode.second - 1})
@@ -99,7 +101,7 @@ int main()
         assert(x == 320 && y == 240);
         x = 639; y = 479;
         GuestScreenScale::CanvasToGuest(x, y, 800, 600, 640, 480);
-        assert(x == 798 && y == 598);
+        assert(x == 799 && y == 599);
     }
     // The window for a canvas: scale 2 while it fits the usable screen,
     // then scale 1, then fitted with 4:3 kept.

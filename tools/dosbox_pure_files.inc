@@ -573,7 +573,9 @@ bool LfnNext(LfnSearch& s, PhysPt at)
 	return false;
 }
 
-void LfnFail(Bit16u code) { reg_ax = code; CALLBACK_SCF(true); }
+// COMMAND.COM's COPY probes the destination with 716Ch, then asks AH=59h
+// why the open failed. Keep the extended error in step with AX and carry.
+void LfnFail(Bit16u code) { DOS_SetError(code); reg_ax = code; CALLBACK_SCF(true); }
 void LfnFailDos() { LfnFail(dos.errorcode ? dos.errorcode : DOSERR_FILE_NOT_FOUND); }
 void LfnDone() { CALLBACK_SCF(false); }
 

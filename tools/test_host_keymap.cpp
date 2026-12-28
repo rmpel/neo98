@@ -30,11 +30,12 @@ static void Write(const std::string &path, const char *text)
 
 // What a physical key types: usb_keys.h, then the layout's table. A dead key
 // waits for `next`.
-static unsigned Types(unsigned language, unsigned usage, unsigned modifiers = 0, unsigned next = 0)
+static unsigned Types(unsigned language, unsigned usage, unsigned modifiers = 0, unsigned next = 0, bool caps = false)
 {
     using namespace Win98KeyboardTranslate;
     Pending pending;
     unsigned char state[256] = {}, out[2] = {};
+    if (caps) state[0x14] = 1;
     if (modifiers & ModifierShift) state[0x10] = 0x80;
     if (modifiers & ModifierControl) state[0x11] = 0x80;
     if (modifiers & ModifierAlt) state[0x12] = 0x80;
@@ -83,6 +84,35 @@ int main(int argc, char **argv)
               Types(0x40a, 0x34, ModifierShift, 0x18) == 0xfc && Types(0x40a, 0x1f, altgr) == '@' &&
               Types(0x40a, 0x31) == 0xe7, "KBDSP");
         Check(Types(0x407, 0x1c) == 'z' && Types(0x407, 0x33) == 0xf6 && Types(0x409, 0x33) == ';', "KBDGR and KBDUS");
+    }
+    Check(Is(Named(" no "), "NO") && Is(FromXkb("no,us", "nodeadkeys,"), "NO") &&
+          !FromXkb("no", "dvorak") && Is(FromConsole("no-latin1"), "NO"), "Norwegian host names");
+    Check(Is(FromWindows("00000414"), "NO") && !strcmp(WindowsId("NO"), "00000414") &&
+          Decide(nullptr, nullptr, "", nullptr, "", FromWindows("00000414"), "").Language() == 0x414,
+          "Norwegian Preload and session language");
+    Check(Is(FromKeys('y', '+', 0xf8, '\\'), "NO") && !FromKeys('y', '+', 0xe6, 0xb4) &&
+          !FromKeys('y', '+', 0xf6, 0xb4), "Norwegian, not Danish or Swedish");
+    {
+        using namespace Win98KeyboardTranslate;
+        const unsigned no = 0x414, shift = ModifierShift, altgr = ModifierControl | ModifierAlt;
+        const auto *layout = FindLayout(no);
+        Check(layout, "Norwegian layout");
+        if (layout)
+        {
+            Check(Types(no, 0x34) == 0xe6 && Types(no, 0x33) == 0xf8 && Types(no, 0x2f) == 0xe5, "ae, o stroke, a ring");
+            Check(Types(no, 0x34, shift) == 0xc6 && Types(no, 0x33, 0, 0, true) == 0xd8 &&
+                  Types(no, 0x2f, shift, 0, true) == 0xe5 && Types(no, 0x1e, 0, 0, true) == '1', "Norwegian caps");
+            Check(Types(no, 0x35) == '|' && Types(no, 0x2e) == '\\' && Types(no, 0x64) == '<' &&
+                  Types(no, 0x2d) == '+' && Types(no, 0x63) == ',', "Norwegian punctuation and decimal comma");
+            Check(Types(no, 0x1f, altgr) == '@' && Types(no, 0x24, altgr) == '{' && Types(no, 0x25, altgr) == '[' &&
+                  Types(no, 0x26, altgr) == ']' && Types(no, 0x27, altgr) == '}' && Types(no, 0x08, altgr) == 0x80,
+                  "Norwegian AltGr");
+            Check(Types(no, 0x2e, altgr, 8) == 0xe9 && Types(no, 0x2e, shift, 4) == 0xe0 &&
+                  Types(no, 0x30, 0, 0x18) == 0xfc && Types(no, 0x30, shift, 0x12) == 0xf4 &&
+                  Types(no, 0x30, altgr, 0x11) == 0xf1 && Types(no, 0x30, altgr, 0x2c) == '~', "Norwegian dead keys");
+            Check(VkKeyScan(*layout, 0xc5) == 0x1dd && VkKeyScan(*layout, '@') == 0x632 &&
+                  UsbKeys::Map(0x2f, no, true).scan == 0x1a, "Norwegian reverse mapping and scan code");
+        }
     }
     Check(Is(FromXkb("de", "nodeadkeys"), "DE") && Is(FromXkb("us", "intl"), "US"), "dead-key variants keep the layout");
     Check(Is(FromXkb("de", "neo"), nullptr) && Is(FromXkb("us", "dvorak"), nullptr), "other variants are none");

@@ -31,6 +31,7 @@
 # ---- The state code itself ----
 var User::(anonymous namespace)::host_scanout_context host # live host presenter
 var User::(anonymous namespace)::host_scanout host # live host callback
+var User::(anonymous namespace)::host_full_color host # live host callback
 var Gdi::(anonymous namespace)::surface_access_sink host # live GPU coherence callback
 var MachineState::(anonymous namespace)::sink_stream host        # the file a state is written to
 var MachineState::(anonymous namespace)::source_stream host      # the file a state is read from

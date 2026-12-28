@@ -4842,15 +4842,16 @@ bool Application::Service()
             return false;
     }
 }
-Application::State Application::Pump(unsigned slices)
+Application::State Application::Pump(unsigned slices, bool yield_on_frame)
 {
+    const unsigned frame_at_entry = paced_frame_serial;
     // The round of the host starts with the outermost Pump (HandSendOver).
     static unsigned pumping = 0;
     struct Round { Round() { if (!pumping++) handoff_round = Now(); } ~Round() { --pumping; } } round;
     Files::ServiceCachePages();
     if (!parent_process && state != Failed && state != Exited) StartCloseProgramRequest();
     if (!parent_process && state != Failed && state != Exited) StartAccessConfirm(); // src/x86_accessibility.inc
-    PumpChildren(slices ? slices : 1);
+    PumpChildren(slices ? slices : 1, yield_on_frame);
     struct Binding{unsigned p=User::CurrentProcess(),t=User::CurrentThread();~Binding(){User::BindTask(p,t);}} binding;
     User::BindTask(process_id,ThreadId());
     if (state == Failed || state == Exited)
@@ -4859,6 +4860,8 @@ Application::State Application::Pump(unsigned slices)
         CommPump(); // nor a serial port of the host
         return state;
     }
+    if (yield_on_frame && paced_frame_serial != frame_at_entry)
+        return state;
     UpdateLaunchFeedback();
     TypematicPulse();
     if (!parent_process) PointerPulse();
@@ -4901,6 +4904,8 @@ Application::State Application::Pump(unsigned slices)
             return state;
         HandSendOver(index);
         if (state == Failed || state == Exited)
+            return state;
+        if (yield_on_frame && paced_frame_serial != frame_at_entry)
             return state;
         // NEO98_TEST_SEND_YIELDS=1, for the tests of an order a busy machine
         // brings about: the round of a process ends where one of its threads
@@ -5835,6 +5840,14 @@ void Application::GuestPortOutput(Cpu &, unsigned port, unsigned size, unsigned 
 }
 unsigned Application::InputThread()
 {
+    // The thread of Close Program or of the box of the accessibility hot keys
+    // while it stops the others, one that holds the mouse too.
+    extern bool CloseProgramThreadRunnable(unsigned);
+    extern bool AccessConfirmThreadRunnable(unsigned); // src/x86_accessibility.inc
+    if (!CloseProgramThreadRunnable(0) || !AccessConfirmThreadRunnable(0))
+        for (unsigned i = 0; i < ThreadCapacity; ++i)
+            if (threads[i].id && threads[i].fiber && !threads[i].done && CloseProgramThreadRunnable(threads[i].id) &&
+                AccessConfirmThreadRunnable(threads[i].id)) return i;
     // A captured mouse belongs to its window's thread even when a different
     // thread of this process owns the foreground window. COMCTL32's taskbar
     // tabs retrieve WM_LBUTTONUP in a nested PeekMessage loop while Progman
@@ -5862,18 +5875,83 @@ unsigned Application::InputThread()
     if (!serves(input_thread)) input_thread = 0;
     return input_thread;
 }
-// Input this process can route now: packets wait, and the next one is not a
-// transition held back behind a press or key the program has not read yet
-// (User::HardwareInputUnread).
-bool Application::InputPending() const
+// A press or key that lies unread in the queue of a thread holds back what
+// comes behind it only while the thread can still take it. The threads that
+// Close Program or the box of the accessibility hot keys stopped cannot: the
+// box runs in the same process, and its buttons did nothing while a program
+// had not read its last click. Windows 98 gives every thread a queue of its
+// own, and a thread that has not read a press for five seconds, asleep or busy,
+// does not stand in the way of the others there; here one queue serves the
+// process. The thread that routes the input reads it itself.
+bool Application::ReadsInput(unsigned thread_id, unsigned since)
 {
-    if (!input_count) return false;
-    const auto &next = input_packets[input_head];
-    const bool transition = next.kind != 2 || next.changed;
-    return !transition || !User::HardwareInputUnread(process_id);
+    extern bool CloseProgramThreadRunnable(unsigned);
+    extern bool AccessConfirmThreadRunnable(unsigned); // src/x86_accessibility.inc
+    if (!CloseProgramThreadRunnable(thread_id) || !AccessConfirmThreadRunnable(thread_id)) return false;
+    return threads[InputThread()].id == thread_id || SystemTime() - since < 5000;
+}
+bool Application::InputUnread()
+{
+    return User::HardwareInputUnread(process_id, [](void *p, unsigned thread_id, unsigned since) {
+        return static_cast<Application *>(p)->ReadsInput(thread_id, since);
+    }, this);
+}
+// While Close Program or the box of the accessibility hot keys is up, every
+// other thread is stopped, and what goes to a window of one waits until the box
+// is gone. The thread of the box routed the release of an earlier click, asked
+// the stopped window for its WM_NCHITTEST and waited for the answer for ever.
+bool Application::InputForStoppedThread(const User::InputPacket &p)
+{
+    extern bool CloseProgramThreadRunnable(unsigned);
+    extern bool CloseProgramAskedAfter(unsigned);
+    extern bool AccessConfirmThreadRunnable(unsigned); // src/x86_accessibility.inc
+    if (CloseProgramThreadRunnable(0) && AccessConfirmThreadRunnable(0)) return false; // no box
+    const unsigned target = User::InputTarget(p), id = target ? User::WindowThread(target) : 0;
+    return !CloseProgramThreadRunnable(id) || !AccessConfirmThreadRunnable(id) || CloseProgramAskedAfter(p.milliseconds);
+}
+// Input this process can route now, as an offset from the head, or -1: packets
+// wait, and the next one is not a transition held back behind a press or key the
+// program has not read yet (User::HardwareInputUnread).
+int Application::NextInput()
+{
+    for (unsigned n = 0; n < input_count; ++n)
+    {
+        const auto &next = input_packets[(input_head + n) % 256];
+        if (InputForStoppedThread(next)) continue;
+        const bool transition = next.kind != 2 || next.changed;
+        return !transition || !InputUnread() ? int(n) : -1;
+    }
+    return -1;
+}
+// The wake bits of the input that is held back, for the thread that routes it
+// and for one whose own unread press or key holds it. USER sets them
+// when the event happens, not when a program retrieves it: WaitMessage behind a
+// press the thread has only looked at (PM_NOREMOVE) ends with the release.
+// Without them the thread waited for new input, and the new input for the thread
+// to read the press.
+unsigned Application::HeldInputStatus(unsigned index, bool observe, unsigned mask)
+{
+    if (!input_count || InputPending()) return 0;
+    const unsigned id = threads[index].id;
+    if (index != InputThread() &&
+        !User::HardwareInputUnread(process_id, [](void *own, unsigned thread_id, unsigned) {
+            return *static_cast<const unsigned *>(own) == thread_id;
+        }, const_cast<unsigned *>(&id))) return 0;
+    unsigned current = 0, changed = 0;
+    for (unsigned n = 0; n < input_count; ++n)
+    {
+        auto &p = input_packets[(input_head + n) % 256];
+        // QS_KEY, QS_MOUSEMOVE and QS_MOUSEBUTTON, as User::WaitQueueStatus
+        // tells them of the messages in the queue.
+        const unsigned bits = p.kind == 1 ? 1 : p.kind == 2 && !p.changed ? 2 : 4;
+        current |= bits;
+        changed |= bits & ~p.wait_observed;
+        if (observe) p.wait_observed |= bits & mask;
+    }
+    return current << 16 | changed;
 }
 // The packet a retrieval with this filter routes next, as an offset from the
-// head, or -1. The head goes first when it may be routed (InputPending) and
+// head, or -1. The next one goes first when it may be routed (NextInput) and
 // the filter takes it; motion is routed for every retrieval. A filtered
 // retrieval then looks further: USER leaves an event the filter does not take
 // where it is and takes the first later button or key event that matches,
@@ -5883,18 +5961,20 @@ bool Application::InputPending() const
 // (tools/keys_fixture.c). The key-hold behavior applies to the
 // unfiltered retrieval only, which never skips: an event a filter asks for by
 // window and message is routed at once, as USER does when it is read.
-int Application::MatchingInput(unsigned hwnd, unsigned minimum, unsigned maximum) const
+int Application::MatchingInput(unsigned hwnd, unsigned minimum, unsigned maximum)
 {
     if (!input_count) return -1;
-    const auto &head = input_packets[input_head];
-    if (InputPending() && ((head.kind == 2 && !head.changed) || User::InputPacketMatches(head, hwnd, minimum, maximum)))
-        return 0;
+    if (const int next = NextInput(); next >= 0)
+    {
+        const auto &p = input_packets[(input_head + unsigned(next)) % 256];
+        if ((p.kind == 2 && !p.changed) || User::InputPacketMatches(p, hwnd, minimum, maximum)) return next;
+    }
     if (!hwnd && !minimum && !maximum) return -1;
     for (unsigned n = 0; n < input_count; ++n)
     {
         const auto &p = input_packets[(input_head + n) % 256];
         const bool transition = p.kind == 1 || p.kind == 3 || (p.kind == 2 && p.changed);
-        if (transition && User::InputPacketMatches(p, hwnd, minimum, maximum)) return int(n);
+        if (transition && User::InputPacketMatches(p, hwnd, minimum, maximum) && !InputForStoppedThread(p)) return int(n);
     }
     return -1;
 }
@@ -5923,10 +6003,11 @@ void Application::DrainInput()
     // Native USER still has one queue per process, serviced by one GUI fiber.
     if (current_thread != InputThread())
         return;
-    for (unsigned n = 0; n < 256 && InputPending() && state != Failed && state != Exited; ++n)
+    int next;
+    for (unsigned n = 0; n < 256 && state != Failed && state != Exited && (next = NextInput()) >= 0; ++n)
     {
-        const auto packet = input_packets[input_head];
-        RoutePacket(0);
+        const auto packet = input_packets[(input_head + unsigned(next)) % 256];
+        RoutePacket(unsigned(next));
         // USER routes a hardware event when the application retrieves
         // it, against the capture and focus of that moment. A button or key
         // transition therefore ends this drain: the program handles it, and the
@@ -6099,6 +6180,16 @@ void Application::PointerMoveInPlace()
     auto packet = User::CaptureMouse(at.x, at.y, User::PhysicalMouseButtons(), SystemTime());
     packet.moved = true;
     EnqueueInput(packet);
+}
+// The place the pointer rests at when the host's window opens. No hand moved
+// it: Windows knows the place, and no window gets a mouse message.
+void Application::RestPointer(int x, int y)
+{
+    if (MachinePaused()) return;
+    User::ConfinePointer(x, y);
+    mouse_x = x;
+    mouse_y = y;
+    User::CaptureMouse(x, y, User::PhysicalMouseButtons(), SystemTime());
 }
 void Application::Mouse(int x, int y, bool down, bool up)
 {
@@ -9421,11 +9512,11 @@ unsigned Application::Api(ApiName name, const unsigned *a)
         // A window that appeared, went or moved: the window under the
         // still pointer hears of it as if the mouse moved there (USER).
         if (current_thread == InputThread() && User::TakePointerMoveRequest()) PointerMoveInPlace();
-        if(current_thread==InputThread()&&User::MouseMovePending()&&!User::HardwareInputUnread(process_id))
-            for(unsigned n=0;n<256&&input_count&&state!=Failed&&state!=Exited;++n){
-                const auto &packet=input_packets[input_head];
+        if(current_thread==InputThread()&&User::MouseMovePending()&&!InputUnread())
+            for(int n=0,next;n<256&&state!=Failed&&state!=Exited&&(next=NextInput())>=0;++n){
+                const auto &packet=input_packets[(input_head+unsigned(next))%256];
                 if(packet.kind!=2||packet.changed)break;
-                RoutePacket(0);
+                RoutePacket(unsigned(next));
             }
         User::Message message = {};
         bool get = API_IS(name,"GetMessageA");

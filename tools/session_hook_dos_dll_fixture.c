@@ -16,13 +16,14 @@ static HINSTANCE self;
 static HHOOK cbt, callwnd, getmsg;
 static void log_line(const char *kind, HWND w, UINT message)
 {
-    char line[400], klass[64] = "", title[64] = "", module[MAX_PATH] = "";
+    char line[512], klass[64] = "", title[64] = "", module[MAX_PATH] = "";
     DWORD n;
     HANDLE f;
     if (w) { GetClassNameA(w, klass, sizeof klass); GetWindowTextA(w, title, sizeof title); }
     GetModuleFileNameA(0, module, sizeof module);
-    wsprintfA(line, "%s pid=%lx tid=%lx module=%s msg=%x class=%s title=%s\r\n", kind, GetCurrentProcessId(),
-              GetCurrentThreadId(), module, message, klass, title);
+    wsprintfA(line, "%s pid=%lx tid=%lx image=%lx kernel=%lx module=%s msg=%x class=%s title=%s\r\n",
+              kind, GetCurrentProcessId(), GetCurrentThreadId(), (DWORD)GetModuleHandleA(0),
+              (DWORD)GetModuleHandleA("KERNEL32.DLL"), module, message, klass, title);
     f = CreateFileA("C:\\MEAS\\HOOK.TXT", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_ALWAYS, 0, 0);
     if (f == INVALID_HANDLE_VALUE) return;
     SetFilePointer(f, 0, 0, FILE_END);

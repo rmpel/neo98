@@ -20,7 +20,7 @@ enum class Action
 {
     Reboot,       // Machine > Restart; value 1 for Restart in safe mode
     Report,       // Machine > Write crash report
-    InsertCdrom,  // Machine > Mount ISO or folder as CD-ROM...; path set
+    InsertCdrom,  // Machine > Mount ISO, CUE, NRG or folder as CD-ROM...; path set
     EjectCdrom,   // Machine > Eject CD-ROM
     ChooseDriveD, // Machine > Choose drive D:...; path set
     ComPort,      // Machine > Serial ports > COMn...; value 1 to 4, path the endpoint (empty: none)

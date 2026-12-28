@@ -9,8 +9,10 @@ if __name__ == '__main__':
         _sys.exit(77)
 from pathlib import Path
 import json
+import resource
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -49,6 +51,23 @@ def main():
         expected = b'NEO98 native Linux CLI\r\n' + stdin.replace('\r\n', '\n').replace('\n', '\r\n').encode()
         assert result.stdout == expected, (number, result.stdout, expected)
         assert b'native stderr\r\n' in result.stderr, result.stderr
+    # Every bitmap holds a descriptor; the host raises the usual limit of 1024,
+    # and goes no higher than the hard limit allows.
+    hard = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
+    room = 65536 if hard == resource.RLIM_INFINITY else min(hard, 65536)
+    for ceiling in {room, min(room, 2048)}:
+        process = subprocess.Popen([str(binary), '--exe', str(exe), '--ram-drive', '--no-registry-file'],
+                                   cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_NOFILE, (min(1024, ceiling), ceiling)))
+        try:
+            until = time.monotonic() + 10
+            while (soft := resource.prlimit(process.pid, resource.RLIMIT_NOFILE)[0]) != ceiling and time.monotonic() < until:
+                time.sleep(0.05)
+            assert soft == ceiling, (soft, ceiling)
+            process.communicate(b'limit\n', timeout=30)
+            assert process.returncode == 7, process.returncode
+        finally:
+            if process.poll() is None: process.kill(); process.wait()
     dependencies = subprocess.check_output(['ldd', str(binary)], text=True).lower()
     import win98_c
     explicit = subprocess.run([str(binary), '--drive-c', str(win98_c.use_pristine()), '--exe', str(exe),
@@ -70,7 +89,7 @@ def main():
     assert all(name not in dependencies for name in ('unicorn', 'fex', 'sdl', 'vulkan', 'gtk', 'gdk')), dependencies
     report = {'status': 'PASS', 'engine': 'native', 'guest_exit_code': result.returncode,
               'checks': ['hardware executes own PE32', 'stdin', 'stdout', 'stderr', 'UTF-8 and OEM text',
-                         'input exceeding the console queue', 'EOF', 'line endings', 'exit code', 'explicit drive C overrides default',
+                         'input exceeding the console queue', 'EOF', 'line endings', 'exit code', 'limit of open files', 'explicit drive C overrides default',
                          'start directory'],
               'dependencies_exclude': ['FEX', 'Unicorn', 'SDL', 'Vulkan', 'GTK', 'GDK']}
     (out / 'cli-results.json').write_text(json.dumps(report, indent=2) + '\n')

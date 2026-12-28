@@ -23,12 +23,14 @@
 #ifdef NEO98_WITH_DOSBOX
 #include "host_dos_vm.h"
 #endif
+#include <algorithm>
 #include <chrono>
 #include <csignal>
 #include <memory>
 #include <map>
 #include <functional>
 #include <string>
+#include <sys/resource.h>
 #include <vector>
 
 namespace LinuxHost
@@ -164,7 +166,7 @@ inline void Help(bool window)
            "  --load-state ID        Load a game-machine state (graphical host)\n"
            "  --setup-linux          Open Linux setup (graphical host)\n"
            "  --drive D=FOLDER       Additional drives\n"
-           "  --cdrom IMAGE         Mount an ISO, CUE or folder as CD-ROM\n"
+           "  --cdrom IMAGE         Mount an ISO, CUE, NRG or folder as CD-ROM\n"
            "  --command LINE        Guest command line\n"
            "  --directory PATH      Guest directory the program starts in\n"
            "  --time-limit SECONDS  Stop after this interval; otherwise wait for guest exit\n"
@@ -246,7 +248,22 @@ class Session
         HostDosVm::Install(Log, dos.data(), unsigned(dos.size()));
     }
 #endif
-    Session(int count, char **arguments, Options settings) : argc(count), argv(arguments), options(std::move(settings)) {}
+    Session(int count, char **arguments, Options settings) : argc(count), argv(arguments), options(std::move(settings))
+    {
+        RaiseDescriptorLimit();
+    }
+    // Every bitmap of the session is a memory file of its own, which the
+    // processes map (src/linux_shared_memory.h), and so holds a descriptor.
+    // The usual limit of 1024 is soon full: after that no program starts and
+    // no surface of DirectDraw is made. Nothing here uses select.
+    static void RaiseDescriptorLimit()
+    {
+        constexpr rlim_t wanted = 65536;
+        struct rlimit limit;
+        if (getrlimit(RLIMIT_NOFILE, &limit) || limit.rlim_cur >= wanted) return;
+        limit.rlim_cur = std::min(limit.rlim_max, wanted);
+        if (setrlimit(RLIMIT_NOFILE, &limit)) perror("NEO98 limit of open files");
+    }
     ~Session()
     {
         Stop();

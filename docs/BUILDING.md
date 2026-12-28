@@ -57,9 +57,9 @@ Unicorn backend, which is slower but handy for comparing behavior. 16-bit
 programs always use Unicorn.
 
 The keys type what the layout of your keyboard says: Neo98 takes German, US
-English, Spanish or Latin American from your desktop session, or from the
-system's keyboard settings, and `NEO98_KEYMAP=DE`, `US`, `ES` or `LA` chooses
-one yourself. [KEYBOARD-MAP.md](KEYBOARD-MAP.md) explains the details.
+English, Spanish, Latin American or Norwegian from your desktop session or
+the system's keyboard settings. Set `NEO98_KEYMAP=DE`, `US`, `ES`, `LA` or `NO`
+to choose one yourself. [KEYBOARD-MAP.md](KEYBOARD-MAP.md) explains the details.
 
 The menu bar and the setup assistant on the Mac are in Spanish when Spanish is the first language of
 the Mac, else in English. `NEO98_LANGUAGE=en` or `es` chooses one yourself.

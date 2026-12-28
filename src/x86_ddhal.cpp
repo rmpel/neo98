@@ -49,6 +49,10 @@ void Application::SetGpuBackend(Gpu::Backend *backend)
     Gdi::SetSurfaceAccessSink(backend ? +[](const unsigned char *bits, bool write) {
         if (gpu_backend) gpu_backend->CpuAccess(bits, write);
     } : nullptr);
+    User::SetHostFullColor(backend ? +[](const unsigned char *bits, int width, int height, int stride,
+                                         const unsigned *&full, const unsigned short *&written) {
+        return gpu_backend && gpu_backend->FullColor(bits, width, height, stride, full, written);
+    } : nullptr);
 }
 bool Application::DirectDrawHalAvailable() { return gpu_backend != nullptr; }
 
@@ -87,6 +91,9 @@ const D3DFormat d3d_formats[] = {
     {25, Surface3D | Op::SameFormatUpToAlpha},                              // A1R5G5B5
     {26, Surface3D},                                                        // A4R4G4B4
     {41, Op::Texture | Op::CubeTexture},                                    // P8
+    {28, Surface3D},                                                        // A8
+    {50, Surface3D},                                                        // L8
+    {51, Surface3D},                                                        // A8L8
     {60, Op::Texture | Op::BumpMap},                                        // V8U8
     {61, Op::Texture | Op::BumpMap},                                        // L6V5U5
     {62, Op::Texture | Op::BumpMap},                                        // X8L8V8U8
@@ -124,12 +131,16 @@ Format FormatOf(const unsigned char *pf)
     if (f.flags & H::PixelFormat::FourCCFlag) f.fourcc = get(H::PixelFormat::FourCC);
     if ((f.flags & H::PixelFormat::FourCCFlag) && f.fourcc == Direct3DState::SignedBytesFourCC)
         return Direct3DState::signed_bytes_format;
+    // One mask is enough for DDPF_LUMINANCE, and DDPF_ALPHA has only a depth.
+    if (f.flags & H::PixelFormat::Luminance) f.g = f.b = f.r;
+    if (f.flags & H::PixelFormat::Alpha) f.r = f.g = f.b = 0, f.a = f.bits < 32 ? (1u << f.bits) - 1 : ~0u;
     return f;
 }
 bool SameFormat(const Format &a, const Format &b)
 {
     const unsigned kind = H::PixelFormat::RGB | H::PixelFormat::Indexed8 | H::PixelFormat::ZBuffer | H::PixelFormat::AlphaPixels |
-                          H::PixelFormat::StencilBuffer | H::PixelFormat::BumpDuDv | H::PixelFormat::BumpLuminance;
+                          H::PixelFormat::StencilBuffer | H::PixelFormat::BumpDuDv | H::PixelFormat::BumpLuminance |
+                          H::PixelFormat::Luminance | H::PixelFormat::Alpha;
     if ((a.flags & kind) != (b.flags & kind) || a.bits != b.bits) return false;
     if (a.flags & H::PixelFormat::Indexed8) return true;
     if (a.flags & H::PixelFormat::ZBuffer) return a.g == b.g && a.r == b.r;   // dwZBitMask, dwStencilBitDepth
@@ -145,6 +156,8 @@ bool DriverFormat(const Format &f, int display_depth, bool compressed)
     if (SameFormat(f, display)) return true;
     // D3DFMT_Q8W8V8U8; the DirectX 7 list has no such format.
     if (SameFormat(f, Direct3DState::signed_bytes_format)) return true;
+    for (const auto &grey : Direct3DState::grey_formats)
+        if (SameFormat(f, grey)) return true;
     for (const auto &t : texture_formats)
         if (!t.fourcc && SameFormat(f, t)) return true;
     for (const auto &z : z_formats)
@@ -1979,24 +1992,17 @@ bool Application::HalSurfaceView(unsigned lcl, Gpu::Surface &view)
     auto get = [&](unsigned at) {
         return unsigned(pf[at]) | (unsigned(pf[at + 1]) << 8) | (unsigned(pf[at + 2]) << 16) | (unsigned(pf[at + 3]) << 24);
     };
-    const unsigned pflags = get(H::PixelFormat::Flags);
-    if (pflags & H::PixelFormat::FourCCFlag) view.fourcc = get(H::PixelFormat::FourCC);
+    const Format format = FormatOf(pf);
+    const unsigned pflags = format.flags;
+    view.fourcc = format.fourcc;
     view.bump = (pflags & H::PixelFormat::BumpDuDv) != 0;
     view.bump_luminance = (pflags & H::PixelFormat::BumpLuminance) != 0;
-    view.bit_count = get(H::PixelFormat::BitCount);
-    view.r_mask = get(H::PixelFormat::RMask);
-    view.g_mask = get(H::PixelFormat::GMask);
-    view.b_mask = get(H::PixelFormat::BMask);
-    view.a_mask = get(H::PixelFormat::AMask);
+    view.bit_count = format.bits;
+    view.r_mask = format.r;
+    view.g_mask = format.g;
+    view.b_mask = format.b;
+    view.a_mask = format.a;
     view.indexed = (pflags & H::PixelFormat::Indexed8) != 0;
-    if (view.fourcc == Direct3DState::SignedBytesFourCC)
-    {
-        const Format &f = Direct3DState::signed_bytes_format;
-        view.fourcc = 0;
-        view.bump = true;
-        view.bit_count = f.bits;
-        view.r_mask = f.r; view.g_mask = f.g; view.b_mask = f.b; view.a_mask = f.a;
-    }
     if ((caps & H::DDSCAPS_ZBUFFER) || (pflags & H::PixelFormat::ZBuffer))
     {
         view.depth = true;
@@ -2847,10 +2853,25 @@ unsigned Application::HalBlt(unsigned data)
         if ((flags & D::BltRopFlag2) && rop == D::RopBlackness) value = 0;
         if ((flags & D::BltRopFlag2) && rop == D::RopWhiteness) value = 0xffffffffu;
         value &= mask;
+        // An unkeyed clear does not need a read/modify/write per pixel.
+        // Keep clip edges and row padding intact, including unaligned DCs.
+        const bool repeated = ((value & 255u) * 0x01010101u & mask) == value;
+        unsigned char packed[4] = {};
+        StorePixel(packed, dst.bytes, value);
         for (unsigned c = 0; c < clip_count; ++c)
             for (int y = clips[c].top; y < clips[c].bottom; ++y)
             {
                 unsigned char *p = pixel_at(clips[c].left, y);
+                if (!dest_key && repeated)
+                {
+                    memset(p, packed[0], size_t(clips[c].Width()) * dst.bytes);
+                    continue;
+                }
+                if (!dest_key && dst.bytes == 4)
+                {
+                    for (int x = clips[c].left; x < clips[c].right; ++x, p += 4) memcpy(p, packed, 4);
+                    continue;
+                }
                 for (int x = clips[c].left; x < clips[c].right; ++x, p += dst.bytes)
                 {
                     if (dest_key)
@@ -4517,6 +4538,19 @@ unsigned Application::HalDrawPrimitives2(unsigned data)
             at += count * 12;
             break;
         }
+        case H::DP2::ClippedTriangleFan:
+            // D3DHAL_CLIPPEDTRIANGLEFAN: byte offset of the first vertex, the
+            // edges a wireframe shows, primitive count. The runtimes of
+            // DirectX 8 and 9 send it for what they clipped themselves, so
+            // for a device with software vertex processing.
+            if (at + count * 12 > command_length) return fail(start, "DDHAL DP2 truncated clipped fan");
+            for (unsigned i = 0; i < count; ++i)
+            {
+                const unsigned b = at + i * 12;
+                if (!stream_draw(6, dword(b + 8), dword(b), 0, 0, false, 0)) return fail(start, "DDHAL DP2 clipped fan failed");
+            }
+            at += count * 12;
+            break;
         case H::DP2::DrawIndexedPrimitive:
         case H::DP2::DrawIndexedPrimitive2:
         {

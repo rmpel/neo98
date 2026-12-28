@@ -3,9 +3,11 @@
 
    The fixture looks for 1470x956x32 among the modes of the display and
    stores it with CDS_UPDATEREGISTRY, as the Settings page of Display
-   Properties does. Its title says what it found: "offered N stored R WxH"
-   with N 1 when the mode is listed, R the answer of ChangeDisplaySettings
-   and the screen size afterwards. Started again on the same registry it
+   Properties does. Its title says what it found: "offered N scaled S small T
+   stored R WxH" with N 1 when the mode is listed, S 1 when 980x636 is, the
+   same screen at one and a half points per pixel, T 1 when 734x478 is, two
+   points per pixel and too small for a desktop, R the answer of
+   ChangeDisplaySettings and the screen size afterwards. Started again on the same registry it
    only says "screen WxH". */
 #include <windows.h>
 
@@ -21,10 +23,15 @@ void mainCRTStartup(void)
 {
     HINSTANCE instance = GetModuleHandleA(0);
     static DEVMODEA mode;
-    int offered = 0;
+    int offered = 0, scaled = 0, small = 0;
     mode.dmSize = sizeof mode;
     for (DWORD i = 0; EnumDisplaySettingsA(0, i, &mode); ++i)
-        if (mode.dmPelsWidth == 1470 && mode.dmPelsHeight == 956 && mode.dmBitsPerPel == 32) offered = 1;
+    {
+        if (mode.dmBitsPerPel != 32) continue;
+        if (mode.dmPelsWidth == 1470 && mode.dmPelsHeight == 956) offered = 1;
+        if (mode.dmPelsWidth == 980 && mode.dmPelsHeight == 636) scaled = 1;
+        if (mode.dmPelsWidth == 734 && mode.dmPelsHeight == 478) small = 1;
+    }
     const int width = GetSystemMetrics(SM_CXSCREEN), height = GetSystemMetrics(SM_CYSCREEN);
     if (width == 1470 && height == 956)
         wsprintfA(title, "screen %dx%d", width, height);
@@ -34,8 +41,8 @@ void mainCRTStartup(void)
         mode.dmPelsWidth = 1470; mode.dmPelsHeight = 956; mode.dmBitsPerPel = 32;
         mode.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL;
         const LONG result = ChangeDisplaySettingsA(&mode, CDS_UPDATEREGISTRY);
-        wsprintfA(title, "offered %d stored %ld %dx%d", offered, result, GetSystemMetrics(SM_CXSCREEN),
-                  GetSystemMetrics(SM_CYSCREEN));
+        wsprintfA(title, "offered %d scaled %d small %d stored %ld %dx%d", offered, scaled, small, result,
+                  GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
     }
     WNDCLASSA k = {0};
     k.hInstance = instance; k.lpfnWndProc = frame; k.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);

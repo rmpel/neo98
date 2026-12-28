@@ -249,6 +249,15 @@ class IsoValidationTests(unittest.TestCase):
         with patch.object(w, 'SETUP_PROGRAMS', {'EN': 'SETUP.EXE', 'ES': 'INSTALAR.EXE'}):
             self.assertIn('INSTALAR.EXE', w.setup_files(self.iso))
 
+    def test_install_exe_is_not_a_substitute_for_setup(self):
+        self.iso.write_bytes(iso_bytes([
+            ('INSTALL.EXE', b'setup'), ('SMARTDRV.EXE', b'smartdrv'),
+            ('PRECOPY1.CAB', cabinet([('SETUPPP.INF', metadata())])),
+            ('WIN98_21.CAB', cabinet(self.payloads)),
+        ]))
+        with self.assertRaisesRegex(w.CompatibilityError, 'normal file SETUP.EXE'):
+            self.validate()
+
     def test_setup_name_of_another_language(self):
         self.make()
         self.iso.write_bytes(self.iso.read_bytes().replace(b'SETUP.EXE;1', b'OTHER.EXE;1'))

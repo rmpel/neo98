@@ -186,17 +186,25 @@ bool Application::HeldByStarter(){
     }
     starter_until=0;return false;
 }
-void Application::PumpChildren(unsigned slices){
+void Application::PumpChildren(unsigned slices,bool yield_on_frame){
     if(pumping_children)return;
     // This entry is a host scheduler boundary. Never recursively run a child
     // on a guest API/callback fiber; the normal Pump caller is outside it.
     pumping_children=true;
     const unsigned saved_pid=User::CurrentProcess(),saved_tid=User::CurrentThread();
-    for(auto &c:children){
+    // Resume after the child that flipped. Finish this pass, including the
+    // root's turn, before revisiting that child. ChildCapacity means the
+    // last slot flipped and the root is next. Unpaced callers scan all slots.
+    static unsigned resume_slot=0;
+    const unsigned frame_at_entry=paced_frame_serial;
+    unsigned slot=yield_on_frame?resume_slot:0;
+    for(;slot<ChildCapacity;++slot){
+        if(yield_on_frame&&paced_frame_serial!=frame_at_entry)break;
+        auto &c=children[slot];
         auto *app=c.app;if(!app)continue;
         if(app->debug_stopped&&app->state!=Exited&&app->state!=Failed)continue;
         if(app->state!=Exited&&app->state!=Failed&&app->HeldByStarter())continue;
-        app->Pump(slices);
+        app->Pump(slices,yield_on_frame);
         if(app->threads[0].done){c.thread_done=true;c.thread_result=app->threads[0].result;}
         if(app->state!=Exited&&app->state!=Failed)continue;
         c.done=true;c.result=app->state==Exited?app->exit_code:0xc0000142u;
@@ -220,6 +228,7 @@ void Application::PumpChildren(unsigned slices){
         app->~Application();FreeProcessStorage(app);
         if(!--c.references)c={};
     }
+    resume_slot=yield_on_frame&&paced_frame_serial!=frame_at_entry?slot:0;
     User::BindTask(saved_pid,saved_tid);pumping_children=false;
 }
 // KERNEL32 ordinal 603. The identity lookup, the handle table and the

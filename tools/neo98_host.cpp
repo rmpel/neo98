@@ -128,7 +128,8 @@ static bool seed_manifest(const char *path)
 // The picture the window shows and its size. USER's host frame has the size
 // of the desktop mode (User::PixelsSize); the text view of a console is
 // 800x600, and a display in power saving is black in the frame's size.
-static const unsigned char *frame_pixels(X86::Application *app, int &width, int &height, bool *text = nullptr)
+static const unsigned char *frame_pixels(X86::Application *app, int &width, int &height, bool *text = nullptr,
+                                         bool immediate = false)
 {
     User::PixelsSize(width, height);
     const auto *console = app ? reinterpret_cast<const unsigned char *>(app->ConsolePixels()) : nullptr;
@@ -137,7 +138,7 @@ static const unsigned char *frame_pixels(X86::Application *app, int &width, int 
         if (!User::DisplayPower()) { width = 800; height = 600; }
         return console;
     }
-    return User::Pixels();
+    return immediate ? User::PresentationPixels() : User::Pixels();
 }
 static bool screenshot(const char *path,X86::Application *app)
 {
@@ -372,6 +373,15 @@ static bool WindowToCanvas(const Layout &layout, int x, int y, int &cx, int &cy)
     cy = cy < 0 ? 0 : cy > layout.canvas_h - 1 ? layout.canvas_h - 1 : cy;
     return inside;
 }
+// The same for the mouse. In full screen nothing else is beside the picture:
+// a pointer in a bar, or in the last row a rounded picture leaves free, is at
+// the edge of the guest's screen, where games scroll. One window shown in full
+// screen out of the seamless view (canvas_crop) does not end at that edge.
+static bool MouseToCanvas(SDL_Window *window, const Layout &layout, int x, int y, int &cx, int &cy)
+{
+    return WindowToCanvas(layout, x, y, cx, cy) ||
+           (!canvas_crop && (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
+}
 static void CanvasToWindow(const Layout &layout, int cx, int cy, int &x, int &y)
 {
     const auto &g = layout.guest;
@@ -464,11 +474,14 @@ static HostCdImage::Image *live_images[26];
 // Finder finds its guest path here (docs/BUILDING.md).
 static std::string host_roots[26];
 // Explicit drive sources also include images, which have no host folder.
-static std::string host_sources[26];
+static struct DriveSource {
+    std::string path;
+    HostVolume::CdFormat format = HostVolume::CdFormat::Folder;
+} host_sources[26];
 static void ClaimHostDrives()
 {
     std::string paths[52];
-    for (unsigned i = 0; i < 26; ++i) { paths[i] = host_roots[i]; paths[i + 26] = host_sources[i]; }
+    for (unsigned i = 0; i < 26; ++i) { paths[i] = host_roots[i]; paths[i + 26] = host_sources[i].path; }
     HostDeviceService::Claim(paths, 52);
 }
 static std::string RealPath(const std::string &path)
@@ -580,7 +593,7 @@ static bool ClipboardImage(void *, unsigned char **dib, unsigned *bytes)
     *bytes = unsigned(image.size());
     return true;
 }
-// Puts `path` behind `letter`: a folder, or a CUE sheet or ISO image for a
+// Puts `path` behind `letter`: a folder, or a CUE, NRG or ISO image for a
 // CD-ROM; an empty path leaves an empty CD-ROM drive or, for a fixed drive, no
 // drive at all. Then the guest learns of it. False when the path cannot be
 // opened; the drive keeps what it had.
@@ -594,10 +607,8 @@ static bool SwapMedium(X86::Application &app, char letter, const std::string &pa
     if (index >= 26 || letter == 'C') return false;
     HostVolume::Drive *drive = nullptr;
     HostCdImage::Image *image = nullptr;
-    const bool is_image = cdrom && path.size() > 4 &&
-                          (!strcasecmp(path.c_str() + path.size() - 4, ".cue") ||
-                           !strcasecmp(path.c_str() + path.size() - 4, ".iso"));
-    if (is_image) {
+    const auto format = cdrom ? HostVolume::DiscFormat(path) : HostVolume::CdFormat::Folder;
+    if (format != HostVolume::CdFormat::Folder) {
         image = new HostCdImage::Image;
         std::string error;
         if (!image->Open(path.c_str(), error)) {
@@ -633,7 +644,7 @@ static bool SwapMedium(X86::Application &app, char letter, const std::string &pa
             live_drives[index] = nullptr;
             live_images[index] = nullptr;
             host_roots[index] = RealPath(path);
-            host_sources[index] = RealPath(path);
+            host_sources[index] = {host_roots[index]};
             ClaimHostDrives();
             printf("NEO98 HOST medium %c: layer above %s\n", letter, path.c_str());
             fflush(stdout);
@@ -652,7 +663,7 @@ static bool SwapMedium(X86::Application &app, char letter, const std::string &pa
     live_drives[index] = drive;
     live_images[index] = image;
     host_roots[index] = drive ? RealPath(path) : std::string();
-    host_sources[index] = path.empty() ? std::string() : RealPath(path);
+    host_sources[index] = {path.empty() ? std::string() : RealPath(path), format};
     ClaimHostDrives();
     printf("NEO98 HOST medium %c: %s %s\n", letter, cdrom ? "cdrom" : "fixed", path.empty() ? "(none)" : path.c_str());
     fflush(stdout);
@@ -1342,8 +1353,7 @@ static std::vector<std::string> AppCommandLine(int argc, char **argv, std::strin
     }
     if (!settings.cdrom.empty() && !cdrom) {
         const auto &disc = settings.cdrom;
-        const bool image = disc.size() > 4 && (!strcasecmp(disc.c_str() + disc.size() - 4, ".cue") ||
-                                               !strcasecmp(disc.c_str() + disc.size() - 4, ".iso"));
+        const bool image = HostCdImage::IsImage(disc);
         if (HostSettings::Exists(disc) && (image || HostSettings::IsDirectory(disc))) { line.push_back("--cdrom"); line.push_back(disc); }
         else printf("NEO98 HOST settings cdrom %s missing\n", disc.c_str());
     }
@@ -1930,7 +1940,8 @@ int main(int real_argc, char **real_argv)
         // Below a layer lies the folder a file of this Mac is found in.
         if (extra.below) { printf("NEO98 HOST drive %c: below %s\n", extra.letter, extra.below); host_roots[extra.letter - 'A'] = RealPath(extra.below); }
         else if (HostSettings::IsDirectory(extra.directory)) host_roots[extra.letter - 'A'] = RealPath(extra.directory);
-        host_sources[extra.letter - 'A'] = RealPath(extra.directory);
+        host_sources[extra.letter - 'A'] = {RealPath(extra.directory),
+            extra.cdrom ? HostVolume::DiscFormat(extra.directory) : HostVolume::CdFormat::Folder};
         if (extra.cdrom) { menu_state.cdrom = extra.directory; menu_state.cdrom_letter = extra.letter; }
         else if (extra.letter == 'D') menu_state.drive_d = extra.directory;
     }
@@ -1997,8 +2008,10 @@ int main(int real_argc, char **real_argv)
                 // The menu uses the mount point of an image; --cdrom can
                 // also name the ISO itself, and a disc of the Mac's own
                 // drive comes from HostDevices.
-                const auto &path = host_sources[i].empty() ? dos_directories[i] : host_sources[i];
-                if (HostVolume::DosCdrom(path)) dos_drives.push_back({letter, path.c_str(), false, nullptr, nullptr, true});
+                const auto &source = host_sources[i];
+                const auto &path = source.path.empty() ? dos_directories[i] : source.path;
+                if (HostVolume::DosCdrom(path, source.format))
+                    dos_drives.push_back({letter, path.c_str(), false, nullptr, nullptr, true});
             } else if (!dos_directories[i].empty())
                 dos_drives.push_back({letter, dos_directories[i].c_str(), false});
         }
@@ -2234,6 +2247,17 @@ int main(int real_argc, char **real_argv)
     // The rasterizer behind the Direct3D HAL of the display driver.
     auto *gpu_backend = HostGpu::Install();
     X86::Application::SetGpuBackend(gpu_backend);
+#if defined(__APPLE__) && defined(__aarch64__)
+    if (gpu_backend)
+        User::SetHostScanoutProvider(gpu_backend, [](void *context, const unsigned char *bits, bool read) {
+            auto *gpu = static_cast<Gpu::Backend *>(context);
+            if (!read) return gpu->CanScanout(bits);
+            Gpu::Surface s;
+            s.bits = const_cast<unsigned char *>(bits);
+            gpu->Sync(s, false);
+            return true;
+        }, HostMetal::ScanoutPixels);
+#endif
     // The sockets of the host under the native WSOCK2.VXD.
     static HostNet::PosixSockets net;
     if (!net.ConfigureListen(net_listen)) {
@@ -2371,7 +2395,8 @@ int main(int real_argc, char **real_argv)
     // `present_interval` is how long a picture of the window stands,
     // `guest_slice` how long the guest runs before the window is served: 16
     // and 12 ms at 60 Hz.
-    std::chrono::microseconds present_interval{}, guest_slice{};
+    std::chrono::microseconds present_interval{}, present_period{}, guest_slice{};
+    bool matches_guest_rate = false;
     auto refresh_asked = std::chrono::steady_clock::now();
     auto follow_monitor = [&](bool say) {
         refresh_asked = std::chrono::steady_clock::now();
@@ -2382,7 +2407,9 @@ int main(int real_argc, char **real_argv)
         const unsigned guest = HostRefresh::Guest(refresh, monitor), before = X86::Application::RefreshHertz();
         X86::Application::SetRefreshRate(guest);
         const unsigned shown = HostRefresh::Shown(guest, monitor);
+        matches_guest_rate = shown == guest;
         present_interval = HostRefresh::Interval(shown);
+        present_period = std::chrono::microseconds((1000000 + shown / 2) / shown);
         guest_slice = present_interval * 3 / 4;
         if (menu_state.refresh != refresh || menu_state.monitor_refresh != monitor) {
             menu_state.refresh = refresh;
@@ -3185,6 +3212,10 @@ int main(int real_argc, char **real_argv)
     });
     bool held_extended[256] = {};
     auto last_present = std::chrono::steady_clock::now();
+    unsigned last_paced_frame = X86::Application::PacedFrameSerial();
+#if defined(__APPLE__) && defined(__aarch64__)
+    std::chrono::steady_clock::time_point last_flip_at{};
+#endif
     // Hang observation: the guest is considered stuck when it has dispatched no
     // API call for HangSeconds while input waits for it or a thread is still
     // runnable. It is shown and reported; nothing reboots by itself.
@@ -3334,8 +3365,7 @@ int main(int real_argc, char **real_argv)
             return;
         }
         const bool folder = S_ISDIR(info.st_mode);
-        const char *dot = strrchr(path.c_str(), '.');
-        if (!properties && !folder && dot && (!strcasecmp(dot, ".iso") || !strcasecmp(dot, ".cue"))) {
+        if (!properties && !folder && HostCdImage::IsImage(path)) {
             HostMenu::Request request;
             request.action = HostMenu::Action::InsertCdrom;
             request.path = path;
@@ -4684,7 +4714,7 @@ int main(int real_argc, char **real_argv)
                 remember();
                 break;
             case HostMenu::Action::InsertCdrom: {
-                // A folder or a CUE sheet goes to the drive as it is; any other
+                // A folder, NRG or CUE sheet goes to the drive as it is; any other
                 // file is a disk image for hdiutil, and its mount point becomes
                 // the drive.
                 struct stat info = {};
@@ -4695,10 +4725,10 @@ int main(int real_argc, char **real_argv)
                     break;
                 }
                 std::string drive = request.path;
-                const bool cue = drive.size() > 4 && !strcasecmp(drive.c_str() + drive.size() - 4, ".cue");
+                const bool native = HostCdImage::IsImage(drive, false);
                 std::string mounted;
                 bool owned_mount = false;
-                if (!S_ISDIR(info.st_mode) && !cue) {
+                if (!S_ISDIR(info.st_mode) && !native) {
                     std::string error;
                     if (!HostMenu::Attach(request.path.c_str(), mounted, owned_mount, error)) {
                         printf("NEO98 HOST hdiutil attach %s failed: %s\n", request.path.c_str(), error.c_str());
@@ -5062,17 +5092,33 @@ int main(int real_argc, char **real_argv)
         // A paused machine is not run at all : Pump is the
         // only way into the Windows threads and the ARM64 processors. The
         // window, the menu and the script below go on.
-        const auto slice_end = std::chrono::steady_clock::now() + guest_slice;
+        const auto slice_start = std::chrono::steady_clock::now();
+        auto slice_end = slice_start + guest_slice;
+#if defined(__APPLE__) && defined(__aarch64__)
+        // An unpaced DIB game can keep the guest runnable indefinitely.
+        // Bound the next turn by the pending refresh, even if the previous
+        // event loop used only part of the time before that refresh.
+        slice_end = std::min(slice_end, last_present + present_interval);
+#endif
         if (!machine_paused) {
             pacing.BeginRun();
-            while (std::chrono::steady_clock::now() < slice_end) {
+            // Make forward progress even after a late display or window event.
+            auto turn_start = slice_start;
+            do {
                 // Pump of a first process that has ended still runs the others.
                 if ((a->Status() == X86::Application::Exited || a->Status() == X86::Application::Failed) && !game_goes_on()) break;
+#if defined(__APPLE__) && defined(__aarch64__)
+                a->Pump(slice_end - turn_start < std::chrono::milliseconds(3) ? 8 : 32, matches_guest_rate);
+#else
                 a->Pump();
+#endif
                 Sound::Shared().Beat();
+                // A completed, retrace-paced flip can be presented now.
+                if (matches_guest_rate && X86::Application::PacedFrameSerial() != last_paced_frame) break;
                 // Nothing to run anywhere: every thread of every process waits.
                 if (!a->SystemRunnable()) break;
-            }
+                turn_start = std::chrono::steady_clock::now();
+            } while (turn_start < slice_end);
             // Retained offscreen work must also reach the GPU when the guest
             // yields without a DirectDraw present. Keep logical batches open.
             if (gpu_backend) gpu_backend->Flush();
@@ -5255,10 +5301,13 @@ int main(int real_argc, char **real_argv)
                         }
                         else if (s.action == "idle" || s.action == "raise" || s.action == "windows" || s.action == "activation" || s.action == "hostkeys" || s.action == "native" || s.action == "redraw" || s.action == "closebox" || s.action == "tops" || s.action == "trees" || s.action == "lists" || s.action == "cmd" || s.action == "pause" || s.action == "focus" || s.action == "trace") s.x = atoi(value.c_str());
                         else if (s.action == "key" || s.action == "keydown" || s.action == "keyup") s.x = (int)strtol(value.c_str(), nullptr, 16);
-                        else if (sscanf(value.c_str(), "%d,%d", &s.x, &s.y) != 2) continue;
-                        if (s.action == "motion") s.path = value; // optional x,y,dx,dy: a queued SDL sample
-                        else if (const size_t at_sign = value.find('@'); at_sign != std::string::npos)
-                            s.path = value.substr(at_sign + 1); // X,Y@CLASS|TITLE: from that window's top left
+                        else {
+                            if (sscanf(value.c_str(), "%d,%d", &s.x, &s.y) != 2) continue;
+                            // Only coordinates have a window anchor. Keep literal @ in text, paths and titles.
+                            if (s.action == "motion") s.path = value; // optional x,y,dx,dy: a queued SDL sample
+                            else if (const size_t at_sign = value.find('@'); at_sign != std::string::npos)
+                                s.path = value.substr(at_sign + 1); // X,Y@CLASS|TITLE: from that window's top left
+                        }
                         steps.push_back(s);
                     }
                 }
@@ -6091,7 +6140,7 @@ int main(int real_argc, char **real_argv)
                     gx = mx; gy = my;
                     GuestToCanvas(gx, gy);
                 } else {
-                    if (!WindowToCanvas(mouse_layout, ev.motion.x, ev.motion.y, gx, gy)) {
+                    if (!MouseToCanvas(window, mouse_layout, ev.motion.x, ev.motion.y, gx, gy)) {
                         host_pointer(false);
                         break;
                     }
@@ -6105,6 +6154,14 @@ int main(int real_argc, char **real_argv)
                 const unsigned buttons = (ev.motion.state & SDL_BUTTON_LMASK ? 1 : 0) |
                                          (ev.motion.state & SDL_BUTTON_RMASK ? 2 : 0) |
                                          (ev.motion.state & SDL_BUTTON_MMASK ? 4 : 0);
+                // SDL reports where the pointer rests when the window opens. No
+                // hand moved it: a screen saver started as the program would
+                // take the jump from 0,0 for one and end at once.
+                if (last_mouse_x < 0 && !buttons && !motion.x && !motion.y && ev.motion.which != ScriptMouse) {
+                    a->RestPointer(mx, my);
+                    last_mouse_x = gx; last_mouse_y = gy;
+                    break;
+                }
                 // Only a packet that changes the guest pointer position or a
                 // button is input the guest can answer. A jiggle below one
                 // canvas pixel changes nothing, and counting it as input made
@@ -6132,7 +6189,7 @@ int main(int real_argc, char **real_argv)
                 if (ev.type == SDL_MOUSEBUTTONDOWN && state_go_on("a click after the load")) break;
                 if (machine_paused) break;
                 int gx = 0, gy = 0;
-                if (!WindowToCanvas(LayoutFor(window, renderer), ev.button.x, ev.button.y, gx, gy) &&
+                if (!MouseToCanvas(window, LayoutFor(window, renderer), ev.button.x, ev.button.y, gx, gy) &&
                     ev.type == SDL_MOUSEBUTTONDOWN)
                     break;
                 const bool scripted = ev.button.which == ScriptMouse;
@@ -6396,9 +6453,24 @@ int main(int real_argc, char **real_argv)
         hang_now = stalled;
         hang_ms_now = stalled ? stalled_ms : 0;
         if (now - refresh_asked >= std::chrono::seconds(1)) follow_monitor(false);
-        if (now - last_present >= present_interval ||
+        const unsigned paced_frame = X86::Application::PacedFrameSerial();
+        const bool paced = matches_guest_rate && paced_frame != last_paced_frame;
+        bool refresh_due = now - last_present >= present_interval;
+#if defined(__APPLE__) && defined(__aarch64__)
+        if (paced) last_flip_at = now;
+        else if (matches_guest_rate && !machine_paused && HostRefresh::AwaitingFlip(now, last_flip_at, present_period))
+            refresh_due = false;
+#endif
+        if (paced || refresh_due ||
             a->Status()==X86::Application::Exited || a->Status()==X86::Application::Failed) {
-            last_present = now;
+            // As in the Linux host, retain the deadline across short overruns
+            // instead of adding each late guest slice to the next frame time.
+            const auto elapsed = now - last_present;
+            if (elapsed < present_interval || elapsed >= present_period * 3 / 2)
+                last_present = now;
+            else
+                last_present += present_period;
+            last_paced_frame = paced_frame;
             int frame_w = 800, frame_h = 600;
             bool text_view = false;
             // In a program mode the window has the size of that mode, and so
@@ -6408,7 +6480,13 @@ int main(int real_argc, char **real_argv)
             User::SetHostHiddenWindow(seamless && !seamless_taskbar && !zoomed &&
                                       !User::ScreenModeActive() && !User::ExclusiveMode()
                                           ? User::FindWindow("Shell_TrayWnd", nullptr) : 0);
-            const auto *pixels = frame_pixels(a, frame_w, frame_h, &text_view);
+            bool immediate = false;
+#if defined(__APPLE__) && defined(__aarch64__)
+            // Only the synchronous SDL upload can borrow a scanout. No
+            // guest calls or window-specific composition in this path.
+            immediate = !seamless && !overlay_on && !zoomed && !machine_paused;
+#endif
+            const auto *pixels = frame_pixels(a, frame_w, frame_h, &text_view, immediate);
             // Alt+Enter or "Full screen" of a DOS window in the seamless
             // view: that window alone over the display, and back.
             unsigned asked = 0;

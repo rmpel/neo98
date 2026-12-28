@@ -374,6 +374,10 @@ class Backend
     // A host can display the resident image without reading its guest bytes.
     // This is only a readiness query; Sync still supplies all CPU readers.
     virtual bool CanScanout(const unsigned char *) const { return false; }
+    // The colours a 16-bit picture had before Sync dithered it into its bytes:
+    // rows of `width` pixels, red in the lowest byte, and the values written.
+    // They stay valid until the next call of the backend.
+    virtual bool FullColor(const unsigned char *, int, int, int, const unsigned *&, const unsigned short *&) const { return false; }
     // GDI may access a GPU-backed surface through a DC without DDRAW Lock.
     virtual void CpuAccess(const unsigned char *, bool) {}
     // The memory from `bits` for `bytes` bytes no longer holds the surfaces

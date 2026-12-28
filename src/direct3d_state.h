@@ -46,6 +46,14 @@ inline constexpr Format texture_formats[] = {
 // FourCC field; the driver treats it as this format of four signed bytes.
 inline constexpr unsigned SignedBytesFourCC = 63;
 inline constexpr Format signed_bytes_format = {H::PixelFormat::BumpDuDv, 32, 0xff, 0xff00, 0xff0000, 0xff000000u};
+// D3DFMT_A8, D3DFMT_L8 and D3DFMT_A8L8, of the list of DirectX 8 and 9 only:
+// grey is the same in the three colours, and alpha alone is black. The cards of
+// Windows 98 have them, and ZDoom ends without D3DFMT_L8.
+inline constexpr Format grey_formats[] = {
+    {H::PixelFormat::Alpha, 8, 0, 0, 0, 0xff},
+    {H::PixelFormat::Luminance, 8, 0xff, 0xff, 0xff, 0},
+    {H::PixelFormat::Luminance | H::PixelFormat::AlphaPixels, 16, 0xff, 0xff, 0xff, 0xff00},
+};
 constexpr unsigned TextureFormatCount = sizeof texture_formats / sizeof texture_formats[0];
 constexpr unsigned CompressedFormatCount = 5;
 // The Z buffer formats: 16 and 32 bits of depth, and 24 bits of depth with 8

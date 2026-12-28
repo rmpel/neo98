@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 // The layout records of the.KBD files Windows 98 installs for the layouts NEO98
-// offers (KBDUS.KBD, KBDGR.KBD, KBDSP.KBD, KBDLA.KBD), in the native form of
+// offers (KBDUS.KBD, KBDGR.KBD, KBDSP.KBD, KBDLA.KBD, KBDNO.KBD), in the native form of
 // win98_keyboard_translate.h, and the state KEYBOARD.DRV keeps in its own data
 // segment. USER32!ToAscii (src/x86_keyboard_translate.cpp) and USER's
 // TranslateMessage (src/user.cpp, USER) both translate through them.
@@ -349,11 +349,43 @@ inline const Shift LatinAmericanStates[8] = {
 };
 // language 080a flags 000a states 8 deads 4
 
-inline const Layout Layouts[4] = {
+// Norwegian PC key positions, with the keypad decimal comma last. The
+// five accents compose with the same Latin letters as on the Spanish map.
+inline const unsigned char NorwegianKeys[] = {
+    0xdc, '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 0xbb, 0xdb,
+    'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', 0xdd, 0xba, 0xbf,
+    'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 0xc0, 0xde,
+    'Z', 'X', 'C', 'V', 'B', 'N', 'M', 0xbc, 0xbe, 0xbd, 0xe2, 0x6e,
+};
+inline const unsigned char NorwegianPlain[] =
+    "|1234567890+\\" "qwertyuiop\xe5\xa8'" "asdfghjkl\xf8\xe6" "zxcvbnm,.-<,";
+inline const unsigned char NorwegianShift[] =
+    "\xa7!\"#\xa4%&/()=?`" "QWERTYUIOP\xc5^*" "ASDFGHJKL\xd8\xc6" "ZXCVBNM;:_>";
+inline const unsigned char NorwegianCaps[32] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0xfe, 0xff, 0xff, 0x07, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0x01, 0, 0, 0x60, 0, 0, 0, 0,
+};
+inline const unsigned char NorwegianCtrlKeys[] = {0xbd, 0xdd, 0xba, 0xdc, 0xe2};
+inline const unsigned char NorwegianCtrl[] = {0x1f, 0x1b, 0x1d, 0x1c, 0x1c};
+inline const unsigned char NorwegianAltGrKeys[] = {'2', '3', '4', '5', '7', '8', '9', '0', 'M', 0xdb, 0xba, 'E'};
+inline const unsigned char NorwegianAltGr[] = {'@', 0xa3, '$', 0x80, '{', '[', ']', '}', 0xb5, 0xb4, '~', 0x80};
+inline const Shift NorwegianStates[] = {
+    {NorwegianKeys, NorwegianPlain, 49, 0, 0},
+    {NorwegianKeys, NorwegianPlain, 48, 1, 0},
+    {NorwegianKeys, NorwegianShift, 48, 2, 1},
+    {NorwegianKeys, NorwegianShift, 48, 3, 1},
+    {NorwegianCtrlKeys, NorwegianCtrl, 5, 4, 2},
+    {SpanishKeyse6, SpanishCharse5, 1, 6, 3}, // Ctrl+Shift+6
+    {NorwegianAltGrKeys, NorwegianAltGr, 12, 5, 6},
+    {NorwegianAltGrKeys + 9, NorwegianAltGr + 9, 2, 7, 7}, // acute and tilde
+};
+
+inline const Layout Layouts[] = {
     {0x0409, 0x0002, 6, EnglishStates, EnglishCaps, nullptr, 0, nullptr, 0},
     {0x0407, 0x0048, 8, GermanStates, GermanCaps, GermanDead, 3, GermanCompose, 35},
     {0x040a, 0x000a, 7, SpanishStates, SpanishCaps, SpanishDead, 5, SpanishCompose, 54},
     {0x080a, 0x000a, 8, LatinAmericanStates, LatinAmericanCaps, LatinAmericanDead, 4, LatinAmericanCompose, 47},
+    {0x0414, 0x000a, 8, NorwegianStates, NorwegianCaps, SpanishDead, 5, SpanishCompose, 54},
 };
 } // namespace Tables
 
