@@ -1,4 +1,6 @@
 #include "win98_gdi_palette_tables.h"
+#include "windows_version.h"
+#include <string.h>
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "user_draw.h"
 #include "win98_dib_color.h"
@@ -358,10 +360,11 @@ unsigned OriginalSelfTest()
 namespace Win98Frame {
 namespace {
 // The classic Win98 table; the public GetSysColor answers from the same one.
-unsigned ClassicColors[ColorCount]={ // Windows Me: USER.EXE segment 22, offset 29FBh
-    0xd4d0c8,0x3a6ea5,0x0a246a,0x808080,0xd4d0c8,0xffffff,0,0,0,0xffffff,
-    0xd4d0c8,0xd4d0c8,0x808080,0x0a246a,0xffffff,0xd4d0c8,0x808080,0x808080,0,0xd4d0c8,
-    0xffffff,0x404040,0xd4d0c8,0,0xffffe1,0xb5b5b5,0x000080,0xa6caf0,0xc0c0c0};
+// Windows Me's own takes its place (RequestedReady).
+unsigned ClassicColors[ColorCount]={
+    0xc0c0c0,0x008080,0x000080,0x808080,0xc0c0c0,0xffffff,0,0,0,0xffffff,
+    0xc0c0c0,0xc0c0c0,0x808080,0x000080,0xffffff,0xc0c0c0,0x808080,0x808080,0,0xc0c0c0,
+    0xffffff,0x000000,0xdfdfdf,0,0xffffe1,0xb4b4b4,0x0000ff,0x1084d0,0xb5b5b5};
 
 struct NativeFrame {
     Gdi::HDC dc;
@@ -442,7 +445,6 @@ void FrameCell(void *context,int x,int y,char code,unsigned rgb,int height)
 Environment native_environment;
 }
 
-const unsigned *SystemColors(){return ClassicColors;}
 void SetFontProvider(Gdi::HFONT (*provider)(int)){frame_font_provider=provider;}
 // USER. The one table every drawing path reads; SetSysColors writes
 // through here. The original snaps the colour to the nearest one the display
@@ -462,6 +464,8 @@ bool requested_ready=false, palette_display=false, high_colour_display=false;
 void RequestedReady()
 {
     if(requested_ready)return;
+    static_assert(sizeof WindowsVersion::Colors==sizeof ClassicColors,"the colours of USER.EXE");
+    if(WindowsVersion::Me)memcpy(ClassicColors,WindowsVersion::Colors,sizeof ClassicColors);
     for(unsigned i=0;i<ColorCount;++i)RequestedColors[i]=AnswerColors[i]=ClassicColors[i];
     requested_ready=true;
 }
@@ -497,6 +501,7 @@ unsigned Shown(unsigned index,unsigned colour)
     return palette_display?NearestStatic(colour):high_colour_display?NearestHigh(colour):colour;
 }
 }
+const unsigned *SystemColors(){RequestedReady();return ClassicColors;}
 const unsigned *SystemColorAnswers(){RequestedReady();return AnswerColors;}
 bool SetSystemColor(unsigned index,unsigned colour)
 {

@@ -29,6 +29,8 @@ inline void RegisterStateData() {
     vector("language-names", OriginalLanguageNames);
     vector("country-names", OriginalCountryNames);
     vector("geography", OriginalGeography);
+    visit("windows-version", &WindowsVersion::Me, sizeof WindowsVersion::Me);
+    visit("system-colors", WindowsVersion::Colors, sizeof WindowsVersion::Colors);
     size_t index = 0;
     for (const auto &text : localeStrings)
         visit(("text/" + std::to_string(index++)).c_str(), text.c_str(), text.size() + 1);

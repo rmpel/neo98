@@ -1972,6 +1972,12 @@ private:
     // src/x86_gdi_device.cpp: Escape, the print document group and the
     // deferred device families.
     unsigned ExpectedWindowsVersion();
+    // The compatibility flags WIN.INI has for the program (src/ne_loader.cpp),
+    // and those that change the version KERNEL32 answers: Windows Me's.
+    unsigned AppCompatFlags();
+    unsigned VersionFlags();
+    unsigned version_flags = 0;
+    bool version_flags_read = false;
     unsigned GdiEscapeApi(ApiName, const unsigned *);
     unsigned GdiDocumentApi(ApiName, const unsigned *);
     unsigned GdiPixelFormatApi(ApiName, const unsigned *);

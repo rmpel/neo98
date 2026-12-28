@@ -5,15 +5,15 @@
 neoME is meant to be its own program, in its own repository. It runs Windows
 Millennium Edition; Neo98 runs Windows 98.
 
-This branch turns Neo98 into neoME instead of adding ME beside 98. It reports
-Windows 4.90 to every program, reads some tables at the places they have in
-ME's files, and uses ME's colours, its own folders and its own app identity.
-Merged into Neo98, it would break Windows 98.
+This branch turns Neo98 into neoME instead of adding ME beside 98: its own
+name, folders and app identity, and an installer for ME's CD only. The core
+follows the Windows on the drive, and a Windows 98 installed by Neo98 still
+runs with it (version, colours and MS-DOS version checked). Merged into Neo98
+as it is, it would take away the name and the installer of Windows 98.
 
 It exists to show that ME can run on Neo98's core, and to collect what that
 takes. The developer of Neo98 is welcome to look at it and decide what, if
-anything, to do with it. Parts may be useful there once they follow the
-Windows version on the drive.
+anything, to do with it.
 
 ## State
 
@@ -52,8 +52,9 @@ installer, the names and the packages have been run on this branch.
 
 ## 2. Know which Windows is on the drive
 
-- [ ] Detect 98 SE or ME from the installed files, in one place (`kernel_version` in `tools/win98_c.py` already does this for the Python tools)
-- [~] Report 4.90.3000 (`src/win98_kernel.cpp`, `src/win98_kernel.h`, `src/ne_loader.cpp`). The probe hardcodes it; it must follow the detected version
+- [x] Detect 98 SE or ME from the installed files, in one place: `src/windows_version.h`, set by `tools/host_windows_data.h` from the version of `KERNEL32.DLL`
+- [x] Report 4.90.3000 on ME and 4.10.2222 on 98, to 32-bit, 16-bit and DOS programs. Programs ME's `WIN.INI` marks with `0x00080000` get 4.10, as from ME itself
+- [x] MS-DOS 8.00 on ME, 7.10 on 98. The MS-DOS Prompt closed at once on ME: its `COMMAND.COM` ends under any other version
 
 ## 3. Read ME's system files
 
@@ -70,7 +71,7 @@ installer, the names and the packages have been run on this branch.
 - [x] Network: ME has Client for Microsoft Networks instead of Family Logon, and an NDIS 5 `NETAMD.INF`. The network card was left out without a message, and Internet Explorer began with the Internet Connection Wizard (`src/registry_hives.h`, `tools/network_setup.py`)
 - [ ] `tools/test_registry_hives_native.py` does not know `CLASSES.DAT` and the ME hives without a CD-ROM drive: 6 of its 18 checks fail on ME, though both imports are equal
 - [ ] `tools/test_locale_formats_host.py` expects 98's German short dates; ME's list begins with one more, `dd.MM.yyyy`
-- [~] Default colours: ME's `USER.EXE` has a new table (blue desktop `#3A6EA5`, window grey `#D4D0C8`); Neo98 has 98's built in (`src/user_draw.cpp`). Read it from the file
+- [x] Default colours: ME's come from its `USER.EXE`, 98's stay built in (`src/user_draw.cpp`)
 - [x] Thunk contracts between 32-bit and 16-bit DLLs: compared, no change needed
 
 ## 4. Windows functions that are new in ME
@@ -133,6 +134,7 @@ Left:
 - [ ] PC Health (`PCHSchd` in `Run`): support it or switch it off
 - [ ] Hibernation: hide it or handle it
 - [ ] DirectX, sound, DOS programs and games
+- [ ] Keyboard input after loading a saved session: the simulated keys of a test do nothing, on 98 and in older builds too. Check whether real keys work
 
 Add what breaks here.
 

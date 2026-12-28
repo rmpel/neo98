@@ -21,6 +21,21 @@ class ArchiveIdentity(unittest.TestCase):
     def test_adc_sources_have_their_own_archive_key(self):
         self.assertEqual(core.state_identity(), REVIEWED)
 
+    def test_the_windows_version_is_undone_exactly(self):
+        text = '\n'.join(current for current, _ in core.WINDOWS_ME_LITERALS)
+        self.assertEqual(core.without_windows_me(text), '\n'.join(prior for _, prior in core.WINDOWS_ME_LITERALS))
+        patched = '\n'.join(core.patched_sources().values())
+        for current, _ in core.WINDOWS_ME_LITERALS:
+            self.assertEqual(patched.count(current), 1)
+        self.assertEqual(core.INTERFACE.read_text().count(core.WINDOWS_ME_INTERFACE), 1)
+
+    def test_another_field_of_the_interface_changes_the_key(self):
+        with tempfile.TemporaryDirectory() as folder:
+            interface = Path(folder) / 'interface.h'
+            interface.write_text(core.INTERFACE.read_text().replace('    bool windows_me = false;\n', '    bool windows_me = false;\n    bool probe = false;\n'))
+            with patch.object(core, 'INTERFACE', interface):
+                self.assertNotEqual(core.state_identity(), REVIEWED)
+
     def test_adc_changes_reject_the_previous_archive(self):
         self.assertNotEqual(core.state_identity(), 'bc134fbd7d23')
 

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Andreas Horvath
 #pragma once
 #include "../src/windows_runtime_data.h"
+#include "../src/windows_version.h"
 #include <cstring>
 #include <algorithm>
 #include <string>
@@ -315,7 +316,16 @@ template<class Read> bool Load(Read read, std::string &error) {
     if (
         !copy(OriginalComputerAnsiHigh, kernel.peData(oem - 128, 128)) ||
         !copy(OriginalComputerOemBytes, kernel.peData(oem, 160)) || !kernel.ok) return invalid("KERNEL32.DLL");
-    const bool me = kernel.peExport("GetUserGeoID") != 0; // Windows Me
+    // The version of Windows: that of KERNEL32's fixed file information, the
+    // way kernel_version of tools/win98_c.py reads it. `language` above stays
+    // that of the messages, the dialogs of COMCTL32 below follow it.
+    Reader information{data};
+    unsigned number = 0, any = 0;
+    const Bytes version = information.peResource(16, 1, any);
+    Reader versions{version};
+    for (size_t at = 0; at + 12 <= version.size() && !number; at += 4)
+        if (versions.get(at, 4) == 0xfeef04bd) number = versions.get(at + 8, 4);
+    const bool me = WindowsVersion::Me = number == 0x4005a;
     if (me) {
         // "geo", the size, then the offset and the number of the countries
         // (44 bytes each), of their languages (12) and of the language codes (6).
@@ -363,6 +373,15 @@ template<class Read> bool Load(Read read, std::string &error) {
     if (!copy(OriginalSystemMenu1, menu(find(user, 4, 1))) || !copy(OriginalSystemMenu2, menu(find(user, 4, 2))) ||
         !copy(OriginalEditMenu, menu(find(user, 4, 3)))) return invalid("USER.EXE menus");
     Reader usr{data};
+    if (me) {
+        const Bytes colors = usr.segment(22, 0x29fb, sizeof WindowsVersion::Colors);
+        Reader table{colors};
+        for (unsigned i = 0; i < 29; ++i) { // COLORREF, red in the low byte
+            const unsigned c = table.get(4 * i, 4);
+            WindowsVersion::Colors[i] = (c & 255) << 16 | (c & 0xff00) | (c >> 16 & 255);
+        }
+        if (!usr.ok || !table.ok) return invalid("USER.EXE colours");
+    }
     if (!copy(Win98UserResources::StripCalls, usr.segment(me ? 22 : 21, 0xb87, 364)) || !usr.ok) return invalid("USER.EXE OEM strip");
     const auto &group = find(user, 14, 105); Reader icons{group};
     unsigned count = icons.get(4, 2);

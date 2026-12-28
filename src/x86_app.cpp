@@ -8450,7 +8450,7 @@ unsigned Application::Api(ApiName name, const unsigned *a)
     }
     API(GetStdHandle) return ConsoleApi(name,a);
     API(SetHandleCount) return Win98::HandleCount(a[0]);
-    API(GetVersion) return Win98::Version(0);
+    API(GetVersion) return Win98::Version(VersionFlags());
     API(HeapCreate) return HeapApi(name, a);
     API(HeapDestroy) return HeapApi(name, a);
     API(GetProcessHeap) return HeapApi(name, a);

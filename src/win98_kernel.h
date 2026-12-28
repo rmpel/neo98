@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+#include "windows_version.h"
 namespace Win98
 {
 // KERNEL32 GetVersion, ordinal 476. Flags come.
@@ -27,14 +28,16 @@ template <class Environment> unsigned ProcessVersion(Environment &e, unsigned pi
 }
 // KERNEL32, GetVersionExA, including registry-backed suffix fields.
 // The native seed replaces uninitialized stack bytes on failed/short service-pack queries.
-template <class Environment> unsigned VersionEx(Environment &e, unsigned output)
+// `flags` are the program's compatibility flags: Windows Me answers the minor
+// version 10 with 00080000h, and its own build number all the same.
+template <class Environment> unsigned VersionEx(Environment &e, unsigned output, unsigned flags = 0)
 {
     const unsigned size = e.Read(output);
     if (size != 148 && size != 156)
         return 0;
     e.Write(output + 4, 4);
-    e.Write(output + 8, 90);
-    e.Write(output + 12, 0x045a0bb8);
+    e.Write(output + 8, flags & 0x80000 ? 10 : WindowsVersion::Word() >> 8);
+    e.Write(output + 12, WindowsVersion::Build());
     e.Write(output + 16, 1);
     unsigned service_pack = 0;
     const unsigned key = e.Open();

@@ -55,6 +55,11 @@ def main():
     later.mkdir()
     (later / 'MARKER.TXT').write_text(MARKER + '\r\n')
 
+    # Windows Me has its own version, and the prompt under Accessories.
+    me = win98_c.kernel_version(drive) == (4, 90)
+    version = 'Windows Millennium [Version 4.90.3000]' if me else 'Windows 98 [Version 4.10.2222]'
+    prompt = 'C:\\WINDOWS\\Start Menu\\Programs\\' + ('Accessories\\' if me else '') + 'MS-DOS Prompt.pif'
+
     def run(name, exe, steps):
         env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', NEO98_HOST_DEADLINE='90',
                    NEO98_SETTINGS_DIR=str(out / 'settings'), NEO98_LOG_DIR=str(out / f'logs-{name}'),
@@ -79,14 +84,14 @@ def main():
              *typed(9, 'if exist D:\\MARKER.TXT echo after> C:\\AFTER.TXT'),
              *typed(10.5, 'type D:\\MARKER.TXT > C:\\COPY.TXT'),
              '13:menu=quit']
-    log_path, host = run('prompt', 'C:\\WINDOWS\\Start Menu\\Programs\\MS-DOS Prompt.pif', steps)
+    log_path, host = run('prompt', prompt, steps)
     (drive / 'BATCH.BAT').write_bytes(b'@echo off\r\nver > C:\\BVER.TXT\r\nset > C:\\BSET.TXT\r\n'
                                       b'%COMSPEC% /C ver > C:\\CVER.TXT\r\n')
     batch_log, batch_host = run('batch', 'C:\\BATCH.BAT', ['0:wait=tty', '10:menu=quit'])
     environment = (read(drive, 'C:\\BSET.TXT') or '').splitlines()
     checks = {
         'the prompt runs C:\\WINDOWS\\COMMAND.COM': 'DOSVM start command="C:\\WINDOWS\\COMMAND.COM"' in host,
-        "`ver` answers Windows 98's version": read(drive, 'C:\\VER.TXT') == 'Windows 98 [Version 4.10.2222]',
+        "`ver` answers the version of this Windows": read(drive, 'C:\\VER.TXT') == version,
         # COMMAND.COM makes the file of the redirection before IF decides:
         # it is there, empty, when the condition did not hold.
         'D: is not there before the host mounts it': read(drive, 'C:\\BEFORE.TXT') in (None, ''),
@@ -95,12 +100,12 @@ def main():
         'a file of D: reads in the open window': read(drive, 'C:\\COPY.TXT') == MARKER,
         'a batch file runs in C:\\WINDOWS\\COMMAND.COM /C':
             'DOSVM start command="C:\\WINDOWS\\COMMAND.COM /C BATCH.BAT"' in batch_host,
-        "`ver` of the batch file answers Windows 98's version":
-            read(drive, 'C:\\BVER.TXT') == 'Windows 98 [Version 4.10.2222]',
+        "`ver` of the batch file answers the version of this Windows":
+            read(drive, 'C:\\BVER.TXT') == version,
         'COMSPEC is Windows\' COMMAND.COM': 'COMSPEC=C:\\WINDOWS\\COMMAND.COM' in environment,
         'PATH is the session\'s, without the machine\'s drive Z:':
             'PATH=C:\\WINDOWS;C:\\WINDOWS\\COMMAND' in environment,
-        "%COMSPEC% /C ver answers Windows 98's version": read(drive, 'C:\\CVER.TXT') == 'Windows 98 [Version 4.10.2222]',
+        "%COMSPEC% /C ver answers the version of this Windows": read(drive, 'C:\\CVER.TXT') == version,
     }
     for label, passed in checks.items():
         print('ok  ' if passed else 'FAIL', label, flush=True)

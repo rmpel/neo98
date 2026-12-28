@@ -15,6 +15,7 @@
 // copied between the two sides.
 // The KRNL386 contracts are in win98_ne_task.h.
 #include "neo98_hardware.h"
+#include "windows_version.h"
 #include "dll_routes.h"
 #include "jit_memory.h"
 #include "win98_atoms.h"
@@ -3460,6 +3461,59 @@ namespace
 // (tools/test_windows_entries4_host.py).
 constexpr unsigned GlobalFreeAllAnswer = 0xffff, WaitEventTaken = 0, AllocResourceFlags = Win98NeTask::Moveable;
 } // namespace
+// KRNL386, the flags of a program: see GetAppCompatFlags below.
+unsigned Application::AppCompatFlags()
+{
+    const bool wide = !Win16Process();
+    const unsigned version = wide ? ExpectedWindowsVersion() : win16.state->modules[0].image.ExpectedVersion();
+    if (version > 0x400)
+        return 0;
+    char name[16] = {};
+    const char *path = wide ? program_name : win16.state->modules[0].path;
+    const char *base = path;
+    for (const char *p = path; *p; ++p)
+        if (*p == '\\' || *p == '/' || *p == ':')
+            base = p + 1;
+    for (unsigned i = 0; i < 8 && base[i] && base[i] != '.'; ++i)
+        name[i] = base[i] >= 'a' && base[i] <= 'z' ? char(base[i] - 32) : base[i];
+    const unsigned text = Allocate(0x60);
+    if (!text)
+        return 0;
+    PutString(text, !wide ? "Compatibility" : version == 0x400 ? "Compatibility95" : "Compatibility32");
+    PutString(text + 0x20, name);
+    PutString(text + 0x30, "");
+    const unsigned profile[] = {text, text + 0x20, text + 0x30, text + 0x40, 12};
+    Api("GetProfileStringA", profile);
+    const char *value = ReadString(text + 0x40);
+    unsigned flags = 0;
+    if (value && value[0] == '0' && (value[1] | 0x20) == 'x')
+        for (const char *p = value + 2;; ++p)
+        {
+            unsigned digit;
+            if (*p >= '0' && *p <= '9') digit = unsigned(*p - '0');
+            else if ((*p | 0x20) >= 'a' && (*p | 0x20) <= 'f') digit = unsigned((*p | 0x20) - 'a' + 10);
+            else break;
+            flags = flags << 4 | digit;
+        }
+    Free(text);
+    if (flags && !wide && version >= 0x30a)
+        flags &= 0xffe484afu;
+    return flags;
+}
+// Read once for a program: Windows takes them when it makes the task.
+unsigned Application::VersionFlags()
+{
+    if (!WindowsVersion::Me)
+        return 0;
+    if (!version_flags_read)
+    {
+        version_flags_read = true;
+        const unsigned error = last_error; // GetVersion leaves it alone
+        version_flags = AppCompatFlags() & 0x00280000u;
+        last_error = error;
+    }
+    return version_flags;
+}
 bool Application::Win16KernelCall(unsigned ordinal, const Win16Frame &frame, unsigned &result,
                                   unsigned &words)
 {
@@ -4856,44 +4910,10 @@ bool Application::Win16KernelCall(unsigned ordinal, const Win16Frame &frame, uns
             Fail("GetAppCompatFlags of another task than the current one is not built yet");
             return false;
         }
-        const bool wide = !Win16Process();
-        const unsigned version = wide ? ExpectedWindowsVersion() : win16.state->modules[0].image.ExpectedVersion();
-        result = ordinal == 3 ? 0x070a5f03u : 0u;
-        if (version > 0x400)
-            return true;
-        char name[16] = {};
-        const char *path = wide ? program_name : win16.state->modules[0].path;
-        const char *base = path;
-        for (const char *p = path; *p; ++p)
-            if (*p == '\\' || *p == '/' || *p == ':')
-                base = p + 1;
-        for (unsigned i = 0; i < 8 && base[i] && base[i] != '.'; ++i)
-            name[i] = base[i] >= 'a' && base[i] <= 'z' ? char(base[i] - 32) : base[i];
-        const unsigned text = Allocate(0x60);
-        if (!text)
-            return false;
-        PutString(text, !wide ? "Compatibility" : version == 0x400 ? "Compatibility95" : "Compatibility32");
-        PutString(text + 0x20, name);
-        PutString(text + 0x30, "");
-        const unsigned profile[] = {text, text + 0x20, text + 0x30, text + 0x40, 12};
-        Api("GetProfileStringA", profile);
-        const char *value = ReadString(text + 0x40);
-        unsigned flags = 0;
-        if (value && value[0] == '0' && (value[1] | 0x20) == 'x')
-            for (const char *p = value + 2;; ++p)
-            {
-                unsigned digit;
-                if (*p >= '0' && *p <= '9') digit = unsigned(*p - '0');
-                else if ((*p | 0x20) >= 'a' && (*p | 0x20) <= 'f') digit = unsigned((*p | 0x20) - 'a' + 10);
-                else break;
-                flags = flags << 4 | digit;
-            }
-        Free(text);
-        if (flags && !wide && version >= 0x30a)
-            flags &= 0xffe484afu;
-        // DOS 7.10 stays in DX, major byte first. KERNEL32 GetVersion
-        // has a separate contract and continues to report Windows 4.10.
-        result = ordinal == 3 ? (flags & 0x00200000u ? 0x070a0a03u : 0x070a5f03u) : flags;
+        const unsigned flags = AppCompatFlags();
+        // The version of DOS stays in DX, major byte first. KERNEL32 GetVersion
+        // has a separate contract and reports the version of Windows.
+        result = ordinal == 3 ? WindowsVersion::DosSwapped() << 16 | (flags & 0x00200000u ? 0x0a03u : 0x5f03u) : flags;
         return true;
     }
     case 132: // GetWinFlags, KRNL386: the same cell __WINFLAGS names.
@@ -6757,11 +6777,11 @@ void Application::Win16Interrupt(Cpu &cpu, unsigned number, void *context)
         // ES:DI as they were sent SYSDM into a far call through them.
         // 1600h, the enhanced mode installation check, is VMM's as well: it
         // answers the Windows version with the major in AL and the minor in
-        // AH, 4.10 for Windows 98 (0A04h). NETAPI.DLL asks it and
+        // AH, 4.10 for Windows 98 (0A04h), 4.90 for Me. NETAPI.DLL asks it and
         // takes the protected mode INT 21h path when AL has a version; with
         // AL = 0 it went to DPMI 0300h for real mode DOS.
         if ((app.Register(Reg::Eax) & 0xffff) == 0x1600)
-            app.Register(Reg::Eax, (app.Register(Reg::Eax) & 0xffff0000u) | 0x5a04u);
+            app.Register(Reg::Eax, (app.Register(Reg::Eax) & 0xffff0000u) | WindowsVersion::Word());
         // Measured in Windows 98 SE: 1680h (release the time slice) and 1683h
         // (the virtual machine, BX 1 for the system VM's) answer AL 0, 1686h
         // AX 0 for protected mode, 1100h AL FFh for the network redirector
@@ -7149,7 +7169,7 @@ void Application::Win16Interrupt(Cpu &cpu, unsigned number, void *context)
             if (vector == 0x2f && structure)
             {
                 if (ax == 0x1600)
-                    app.Win16Word(structure + 0x1c, 0x5a04);
+                    app.Win16Word(structure + 0x1c, WindowsVersion::Word());
                 app.Win16Word(structure + 0x20, 0x3002);
                 if (app.log)
                 {
@@ -7836,7 +7856,7 @@ bool Application::Win16DosCall(unsigned &result)
                // Hardware Profiles of SYSDM asks before it copies a
                // profile. 00h and 01h read and set the break
                // flag, which no program of this session is ever broken by:
-               // it reads back as off. 06h is the true version, 7.10.
+               // it reads back as off. 06h is the true version.
         if ((ax & 0xff) == 0x05 || (ax & 0xff) <= 0x01)
         {
             if ((ax & 0xff) != 0x01)
@@ -7847,17 +7867,17 @@ bool Application::Win16DosCall(unsigned &result)
         }
         if ((ax & 0xff) == 0x06)
         {
-            Register(Reg::Ebx, (Register(Reg::Ebx) & 0xffff0000u) | 0x0a07u);
+            Register(Reg::Ebx, (Register(Reg::Ebx) & 0xffff0000u) | WindowsVersion::Dos());
             Register(Reg::Edx, (Register(Reg::Edx) & 0xffff0000u) | 0x1000u); // DH 10h: DOS in the HMA
             result = ax;
             Register(Reg::Eflags, flags & ~1u);
             return true;
         }
         break;
-    case 0x30: // Get DOS version: 7.10 under Win98, BX FF00h (Microsoft) for
+    case 0x30: // Get DOS version: 7.10 under Win98, 8.00 under Me, BX FF00h (Microsoft) for
                // AL 0 and 0 for AL 1 (no flags: DOS is not in the high
                // memory area for a Windows program), CX 0.
-        result = 0x0a07;
+        result = WindowsVersion::Dos();
         Register(Reg::Ebx, (Register(Reg::Ebx) & 0xffff0000u) | ((ax & 0xff) == 1 ? 0u : 0xff00u));
         Register(Reg::Ecx, Register(Reg::Ecx) & 0xffff0000u);
         Register(Reg::Eflags, flags & ~1u);

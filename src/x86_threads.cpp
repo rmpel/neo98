@@ -778,7 +778,7 @@ unsigned Application::ThreadApi(ApiName name, const unsigned *a)
             }
             void Close(unsigned handle) { app.registry.Close(handle); }
         } e{*this};
-        return Win98::VersionEx(e, a[0]);
+        return Win98::VersionEx(e, a[0], VersionFlags());
     }
     API(SetLastError)
     {

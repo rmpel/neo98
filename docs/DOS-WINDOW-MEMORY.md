@@ -226,7 +226,9 @@ gives the same (`DBP_Neo98Dos21` of `tools/dosbox_pure_files.inc`, the
 driver of the mouse in `tools/build_dosbox_pure.py`); what it answered
 before is in brackets.
 
-- **The version.** 3000h answers 0A07h, MS-DOS 7.10, with BX FF00h; 3306h
+- **The version.** On Windows Me 8.00 (0008h), which its COMMAND.COM asks
+  for (read in the file, not measured). On Windows 98:
+  3000h answers 0A07h, MS-DOS 7.10, with BX FF00h; 3306h
   BX 0A07h and DX 1000h (5.00 before).
 - **Country information.** 6501h, 6502h and 6504h-6507h leave AX the code
   page, 437 (AX as it was); 6503h fails with AX 1 and 6520h leaves AL the

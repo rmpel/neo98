@@ -17,6 +17,7 @@
 // else. Everything the guest touches is a copy behind a mutex.
 #include "host_dos_vm.h"
 #include "../src/sound_synth.h"
+#include "../src/windows_version.h"
 #include "../src/sound.h"
 #include "dosbox_pure_neo98.h"
 #include "../src/comm_host.h"
@@ -501,6 +502,7 @@ class Machine
         state->lines = launch.lines;
         state->dos_mode = launch.dos_mode;
         state->hide_windows = launch.hide_windows;
+        state->windows_me = WindowsVersion::Me;
         state->windows_again = false;
         close_acknowledged_seen = close_cancelled_seen = 0;
         state->paste_fast = launch.fast_paste;

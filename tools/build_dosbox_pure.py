@@ -295,8 +295,8 @@ static bool DBP_Neo98WindowsThere()
 {
 	if (reg_ax != 0x1600 && reg_ax != 0x160a) return false;
 	if (DBP_Neo98.dos_mode || DBP_Neo98.hide_windows) return false;
-	if (reg_ax == 0x1600) { reg_ax = 0x0a04; return true; }
-	reg_ax = 0; reg_bx = 0x040a; reg_cx = 3;
+	if (reg_ax == 0x1600) { reg_ax = DBP_Neo98.windows_me ? 0x5a04 : 0x0a04; return true; }
+	reg_ax = 0; reg_bx = DBP_Neo98.windows_me ? 0x045a : 0x040a; reg_cx = 3;
 	return true;
 }
 // NEO98: WINOLDAP's clipboard (INT 2Fh AX=17xxh, neo98_clipboard.inc).
@@ -392,8 +392,8 @@ static void DBP_Neo98Mount()
 {
 	// The DOS of a DOS box of Windows 98 SE: MS-DOS 7.10 (INT 21h AX=3000h
 	// answered 0A07h, 3306h BX 0A07h; tools/dos_dpmi_api_fixture.asm, R).
-	dos.version.major = 7;
-	dos.version.minor = 10;
+	dos.version.major = DBP_Neo98.windows_me ? 8 : 7;
+	dos.version.minor = DBP_Neo98.windows_me ? 0 : 10;
 	DBP_Neo98DpmiInstall();
 	DBP_Neo98PacketInstall();
 	DOS_DelMultiplexHandler(DBP_Neo98CloseAware);
@@ -2230,8 +2230,29 @@ RESUME_COMPAT_EXTRA = {
 }
 
 
+# The version of Windows and of its MS-DOS is a value of the session, not a
+# field of the archive: states from before Windows Me was told apart still
+# fit. Exactly these literals are undone; any other change counts.
+WINDOWS_ME_LITERALS = (
+    ('dos.version.major = DBP_Neo98.windows_me ? 8 : 7;', 'dos.version.major = 7;'),
+    ('dos.version.minor = DBP_Neo98.windows_me ? 0 : 10;', 'dos.version.minor = 10;'),
+    ('reg_ax = DBP_Neo98.windows_me ? 0x5a04 : 0x0a04;', 'reg_ax = 0x0a04;'),
+    ('reg_bx = DBP_Neo98.windows_me ? 0x045a : 0x040a;', 'reg_bx = 0x040a;'),
+)
+WINDOWS_ME_INTERFACE = '''    // The Windows of the session is Me: MS-DOS 8.00 and Windows 4.90 instead
+    // of 7.10 and 4.10. COMMAND.COM of each ends under the other's DOS.
+    bool windows_me = false;
+'''
+
+
+def without_windows_me(text):
+    for current, prior in WINDOWS_ME_LITERALS:
+        text = text.replace(current, prior)
+    return text
+
+
 def archive_identity_sources():
-    patched = patched_sources()
+    patched = {name: without_windows_me(text) for name, text in patched_sources().items()}
     extra = dict(EXTRA)
     helper_matches = all(hashlib.sha256(EXTRA[name].read_bytes()).hexdigest() == expected
                          for name, expected in RESUME_COMPAT_EXTRA.items())
@@ -2242,7 +2263,7 @@ def archive_identity_sources():
         else:
             for name in RESUME_COMPAT_SOURCES:
                 if name in ARCHIVE_PATCHES:
-                    patched[name] = ARCHIVE_PATCHES[name]((SOURCE / name).read_text())
+                    patched[name] = without_windows_me(ARCHIVE_PATCHES[name]((SOURCE / name).read_text()))
                 else:
                     del patched[name]
             for name in RESUME_COMPAT_EXTRA:
@@ -2279,7 +2300,7 @@ def state_identity():
     for name in sorted(patched):
         digest.update(name.encode())
         digest.update(hashlib.sha256(patched[name].encode()).digest())
-    digest.update(INTERFACE.read_bytes())
+    digest.update(INTERFACE.read_text().replace(WINDOWS_ME_INTERFACE, '').encode())
     for name in sorted(extra):
         digest.update(extra[name].read_bytes())
     digest.update(json.dumps(FLAGS).encode())

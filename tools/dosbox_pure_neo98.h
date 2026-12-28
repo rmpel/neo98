@@ -113,6 +113,9 @@ struct Neo98DbpState
     // The PIF's "Prevent MS-DOS-based programs from detecting Windows": INT
     // 2Fh AX=1600h and 160Ah go unanswered, as in MS-DOS mode.
     bool hide_windows = false;
+    // The Windows of the session is Me: MS-DOS 8.00 and Windows 4.90 instead
+    // of 7.10 and 4.10. COMMAND.COM of each ends under the other's DOS.
+    bool windows_me = false;
     // Paste (tools/dosbox_pure_paste.inc): with the PIF's "Allow fast
     // pasting" the characters go into the BIOS keyboard buffer whenever the
     // program asks INT 16h for a key; without it they are typed as keyboard

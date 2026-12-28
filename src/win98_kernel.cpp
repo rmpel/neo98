@@ -26,6 +26,9 @@ unsigned Version(unsigned flags)
 {
     if (flags & 0x200000)
         return 0xa03;
-    return flags & 0x80000000 ? 0xc0000004 : 0xc0005a04;
+    if (flags & 0x80000000)
+        return 0xc0000004;
+    // Windows Me says 4.10 to a program its WIN.INI marks with 00080000h.
+    return 0xc0000000 | (flags & 0x80000 ? 0x0a04 : WindowsVersion::Word());
 }
 } // namespace Win98
