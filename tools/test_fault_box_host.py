@@ -122,6 +122,7 @@ def main():
     record = next((p for p in drive_c.iterdir() if p.name.upper() == 'FAULTBOX.TXT'), None)
     written = record.read_text(errors='replace') if record else ''
     boxes = re.findall(r'FAULT BOX (\w+): (.*)$', text, re.M)
+    shown = re.findall(r'FAULT BOX shows "(.*)"$', text, re.M)
     waits = re.findall(r'^NEO98 HOST input wait=(.*) (reached|timed out)', text, re.M)
     grown = re.search(r'FAULT BOX details height (\d+) to (\d+)', text)
     reports = re.findall(r'CRASHREPORT (\S+)', text)
@@ -129,6 +130,8 @@ def main():
         'null pointer: the dialog of KERNEL32 with the program as title':
             any(t == 'Faultp' and re.fullmatch(r'FAULTP caused an invalid page fault in module FAULTP\.EXE at '
                                                  r'[0-9a-f]{4}:[0-9a-f]{8}\.', m) for t, m in boxes),
+        'the text of Windows Me names the program and the module':
+            len(shown) == 5 and 'Faultp has caused an error in FAULTP.EXE.' in shown and not any('%' in s for s in shown),
         'invalid instruction: the dialog names it':
             any(t == 'Faulti' and re.fullmatch(r'FAULTI executed an invalid instruction in module FAULTI\.EXE at '
                                                  r'[0-9a-f]{4}:[0-9a-f]{8}\.', m) for t, m in boxes),

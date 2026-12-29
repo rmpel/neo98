@@ -47,13 +47,23 @@ bool FaultString(const Pe32::Image &image, unsigned id, char *out, unsigned capa
     return false;
 }
 // FormatMessage for the inserts these strings use: %n is a string, %n!.0Wx!
-// and %n!.0Wd! a number.
+// and %n!.0Wd! a number. The text of the box in Windows Me is for wsprintf
+// instead: each %s is the next string.
 struct FaultInsert { const char *text; unsigned number; };
 void FaultFormat(char *out, unsigned capacity, unsigned &end, const char *format, const FaultInsert *inserts, unsigned count)
 {
     const auto put = [&](char c) { if (end + 1 < capacity) out[end++] = c; };
+    unsigned next = 0;
     for (const char *p = format; *p; ++p)
     {
+        if (*p == '%' && p[1] == 's')
+        {
+            if (next < count && inserts[next].text)
+                for (const char *text = inserts[next].text; *text; ++text) put(*text);
+            ++next;
+            ++p;
+            continue;
+        }
         if (*p != '%' || p[1] < '1' || p[1] > '9') { if (*p == '\n') put('\r'); put(*p); continue; }
         const unsigned index = (unsigned)(p[1] - '1');
         ++p;
@@ -242,7 +252,17 @@ bool Application::FaultBox(unsigned code, unsigned address, const unsigned *d, c
     fault_notified = true;
     char body[600];
     unsigned body_end = 0;
-    FaultFormat(body, sizeof body, body_end, message, nullptr, 0);
+    // Windows 98 has a fixed text here. Windows Me names the program, the
+    // module and the program again.
+    const FaultInsert names[] = {{title, 0}, {module, 0}, {title, 0}};
+    FaultFormat(body, sizeof body, body_end, message, names, 3);
+    if (log)
+    {
+        char entry[640];
+        const char *stop = strchr(body, '\r');
+        snprintf(entry, sizeof entry, "FAULT BOX shows \"%.*s\"", (int)(stop ? stop - body : (long)body_end), body);
+        log(entry);
+    }
     // Dr. Watson, when it runs, shows its own box for the fault of a 32-bit
     // program and writes its log (src/x86_drwatson.cpp).
     if (!Win16Process() && DrWatsonFault(code, d, fault_exception_record, body)) return true;
