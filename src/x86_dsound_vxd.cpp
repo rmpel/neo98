@@ -229,6 +229,9 @@ MixSource *MixSourceOf(unsigned guest)
 // CMP EAX, imm32. A DSOUND.DLL without that pair is not of this interface
 // (4.05 of DirectX 5 has no ioctl 3Fh); it gets no VxD and takes the wave
 // device, as before.
+// 4.07.01.3000 of Windows Me (B8010704h) was built without optimization: the
+// handle goes through EDX (6A 3F 8B 15 .. 52), and the caller keeps the answer
+// in a local variable and compares that. Its CMixSource is the one of 4.09.
 //
 // The one word of CMixSource that differs is the third mute flag at +90h,
 // which DirectX 8 added: where it exists, the DLL tests the three in a row
@@ -258,19 +261,33 @@ unsigned Application::DsoundVxdVersion()
         {
             unsigned wrapper = 0;
             for (unsigned at = 0; at + 4 <= bytes && !wrapper; ++at)
-                if (code[at] == 0x6a && code[at + 1] == 0x3f && code[at + 2] == 0xff && code[at + 3] == 0x35) wrapper = at;
+                if (code[at] == 0x6a && code[at + 1] == 0x3f &&
+                    ((code[at + 2] == 0xff && code[at + 3] == 0x35) ||
+                     (at + 9 <= bytes && code[at + 2] == 0x8b && code[at + 3] == 0x15 && code[at + 8] == 0x52)))
+                    wrapper = at;
             for (unsigned at = 0; wrapper && at + 10 <= bytes && !version; ++at)
             {
-                if (code[at] != 0xe8 || code[at + 5] != 0x3d) continue;
+                if (code[at] != 0xe8) continue;
+                unsigned number = 0; // where the immediate of the comparison lies
+                if (code[at + 5] == 0x3d) number = at + 6;
+                else if (at + 15 <= bytes && code[at + 5] == 0x89 && code[at + 6] == 0x45 && code[at + 8] == 0x81 &&
+                         code[at + 9] == 0x7d && code[at + 10] == code[at + 7]) number = at + 11;
+                else continue;
                 int relative = 0;
                 memcpy(&relative, code + at + 1, 4);
                 const unsigned target = at + 5 + (unsigned)relative;
-                if (target <= wrapper && wrapper - target < 0x40) memcpy(&version, code + at + 6, 4);
+                if (target <= wrapper && wrapper - target < 0x40) memcpy(&version, code + number, 4);
             }
             static const unsigned char mutes[] = {0x33, 0xc0, 0x39, 0x41, 0x3c, 0x75};
             static const unsigned char last[] = {0x39, 0x81, 0x90, 0x00, 0x00, 0x00};
             for (unsigned at = 0; at + 13 <= bytes && !third; ++at)
                 third = !memcmp(code + at, mutes, 6) && !memcmp(code + at + 7, last, 6);
+            // The same test in 4.07: CMP [EAX+3Ch], 0; JNZ; MOV ECX, this;
+            // CMP [ECX+90h], 0.
+            static const unsigned char plain[] = {0x83, 0x78, 0x3c, 0x00, 0x75};
+            static const unsigned char plain_last[] = {0x83, 0xb9, 0x90, 0x00, 0x00, 0x00, 0x00};
+            for (unsigned at = 0; at + 16 <= bytes && !third; ++at)
+                third = !memcmp(code + at, plain, 5) && !memcmp(code + at + 9, plain_last, 7);
         }
         free(code);
         dsound_vxd_version = version;
