@@ -59,7 +59,7 @@ def msf(sector):
 
 
 def images(out, program):
-    iso = iso_bytes([('MUSIC.COM', program)])
+    iso = iso_bytes([('MUSIC.COM', program)], 'WIN98')
     data, sectors = raw(iso)
     gap, music = 150, 150
     (out / 'whole.bin').write_bytes(data + bytes(gap * 2352) + tone(2, music) + tone(3, music))
