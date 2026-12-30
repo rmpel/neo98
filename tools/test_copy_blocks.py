@@ -24,7 +24,7 @@ def main():
         subprocess.run([*compile_flags, 'tools/test_cd_image_reads.cpp', '-o', out / 'read'],
                        cwd=ROOT, env=env, check=True)
         payload = bytes(i % 251 for i in range(6 * 2048 + 17))
-        iso = iso_bytes([('PAYLOAD.BIN', payload)])
+        iso = iso_bytes([('PAYLOAD.BIN', payload)], 'WIN98')
         (out / 'test.iso').write_bytes(iso)
         subprocess.run([out / 'read', 'test.iso', 'iso'], cwd=out, check=True)
         for mode, header in [('MODE1/2048', 0), ('MODE1/2352', 16), ('MODE2/2352', 24)]:
