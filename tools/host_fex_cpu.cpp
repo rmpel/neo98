@@ -9,6 +9,7 @@
 // pages, so a host page carries the rights all of its four guest pages share
 // and the signal handler carries out the accesses the guest page allows but
 // the host page refuses (see the memory section).
+#include "../src/win98_session_arena.h"
 #include "../src/x86_cpu.h"
 #include "../src/x86_state.h"
 
@@ -96,7 +97,10 @@ uint64_t CycleOffset()
 }
 
 // Live processors, for the signal handler to find the window a fault lies in.
-constexpr unsigned MaxCpus = 64;
+// Every process a session has room for needs one, and some machines beside them
+// (the TrueType machine) do too: twice as many leaves room. A process that finds
+// no place here does not start, and CreateProcess calls its image bad.
+constexpr unsigned MaxCpus = 2 * Win98SessionArena::HolderCapacity;
 std::atomic<FexCpu *> live[MaxCpus];
 thread_local FexCpu *running = nullptr;
 struct sigaction previous_segv, previous_bus;

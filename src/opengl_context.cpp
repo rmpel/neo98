@@ -1783,6 +1783,25 @@ void Executor::Attribute(const AttributeCall &c, const U *w)
         s.mode = saved;
         return;
     }
+    if (c.family == FamilyEval1 || c.family == FamilyEval2)
+    {
+        // Doubles stay doubles: a float can round away a small domain.
+        double at[2] = {0, 0};
+        for (int k = 0; k < c.count; ++k)
+            if (c.type == E::Double)
+            {
+                if (c.vector) g.Read(w[0] + U(k) * 8, &at[k], 8);
+                else at[k] = Double(w + k * 2);
+            }
+            else
+            {
+                U word = w[k];
+                if (c.vector) g.Read(w[0] + U(k) * 4, &word, 4);
+                at[k] = Float(word);
+            }
+        EvalCoord(c.count, at[0], at[1]);
+        return;
+    }
     if (c.vector)
     {
         const unsigned size = TypeBytes(c.type);
@@ -1840,10 +1859,6 @@ void Executor::Attribute(const AttributeCall &c, const U *w)
     case FamilyIndex:
         a.index = v[0];
         break;
-    case FamilyEval1:
-    case FamilyEval2:
-        EvalCoord(c.count, v[0], v[1]);
-        break;
     default:
         break;
     }
@@ -1854,6 +1869,7 @@ void Executor::MapPoints(U slot, const U *w)
 {
     const MapCall call(slot, w);
     if (call.error) { s.Error(call.error); return; }
+    if (a.active_texture) { s.Error(E::InvalidOperation); return; }   // maps are for the first unit only
     EvalMap map;
     memcpy(map.order, call.order, sizeof map.order);
     memcpy(map.domain, call.domain, sizeof map.domain);
@@ -1874,7 +1890,14 @@ void Executor::GetMap(U target, U query, U address, U slot)
     std::vector<double> values;
     switch (query)
     {
-    case 0xa00: values.assign(map.points.begin(), map.points.end()); break;             // COEFF
+    case 0xa00:                                                                          // COEFF, u runs fastest
+        for (int j = 0; j < map.order[1]; ++j)
+            for (int i = 0; i < map.order[0]; ++i)
+            {
+                const auto point = map.points.begin() + (size_t(i) * map.order[1] + j) * EvalComponents[kind];
+                values.insert(values.end(), point, point + EvalComponents[kind]);
+            }
+        break;
     case 0xa01: values.assign(map.order, map.order + dimensions); break;                // ORDER
     case 0xa02: values.assign(map.domain, map.domain + 2 * dimensions); break;          // DOMAIN
     default: s.Error(E::InvalidEnum); return;
@@ -1966,10 +1989,9 @@ void Executor::EvalMesh(int dimensions, U mode, const int *range)
     };
     auto point = [&](int64_t i, int64_t j) { EvalPoint(dimensions, int(i), int(j)); };
     if (mode == E::Point)
-        draw(E::Points, [&] {
-            for (int64_t j = j1; j <= j2; ++j)
-                for (int64_t i = i1; i <= i2; ++i) point(i, j);
-        });
+        // Row by row, so that a large grid does not collect in memory.
+        for (int64_t j = j1; j <= j2; ++j)
+            draw(E::Points, [&] { for (int64_t i = i1; i <= i2; ++i) point(i, j); });
     else if (mode == E::Line)
     {
         for (int64_t j = j1; j <= j2; ++j)

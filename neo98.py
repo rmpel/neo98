@@ -400,8 +400,8 @@ def host_command(args, build_only=False):
 
 def cli_command(args):
     from tools import native_app
-    if not native_app.native_x64():
-        raise RuntimeError("cli and build-cli currently require Linux x86_64")
+    if not (native_app.native_x64() or sys.platform == "darwin"):
+        raise RuntimeError("cli and build-cli require Linux x86_64 or macOS")
     binary = ROOT / "build/native-app/neo98-cli"
     if not args.no_build:
         # Asset generators import pefile and capstone. Build in the same

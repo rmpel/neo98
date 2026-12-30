@@ -31,9 +31,9 @@ class Seamless
         HostSeamless::Item item;
         std::vector<unsigned> pixels;
         std::vector<HostSeamless::Rect> shape;
-        bool listed = false, minimized = false;
+        bool listed = false, minimized = false, popup = false;
         int width = 0, height = 0;
-        unsigned identity_checked = 0;
+        unsigned identity_checked = 0, identity_announced = 0;
         std::string identity_class;
         std::vector<unsigned> identity_icon;
         int icon_width = 0, icon_height = 0;
@@ -187,6 +187,22 @@ class Seamless
         SDL_VERSION(&info.version);
         return SDL_GetWindowWMInfo(window, &info) && info.subsystem == SDL_SYSWM_X11;
     }
+    // Menus, drop-down lists and tooltips. Windows shows them without
+    // activating them, so the window manager must not manage them: it would
+    // give a new window the focus, the host would make the menu the guest's
+    // foreground window, and losing the activation closes the menu.
+    static bool Popup(unsigned guest)
+    {
+        if (guest >= 0xffff0000u)
+            return false;
+        char klass[64] = {};
+        User::GetClassName(guest, klass, sizeof klass);
+        // BaseBar holds the Start menu and its submenus.
+        for (const char *name : {"#32768", "BaseBar", "ComboLBox", "tooltips_class32"})
+            if (!strcasecmp(klass, name))
+                return true;
+        return false;
+    }
     void Shape(Native &native)
     {
         SDL_SysWMinfo info;
@@ -223,9 +239,14 @@ class Seamless
             char path[PATH_MAX] = {};
             X86::Application::HostWindowProgramPath(native.item.id, path, sizeof path);
             std::string name = program[0] ? LinuxDock::Ensure(path[0] ? path : program, program, w, h, picture) : "neoME";
-            if (name != native.identity_class)
+            const unsigned announced = LinuxDock::Announcements(name);
+            if (name != native.identity_class || announced > native.identity_announced)
             {
-                XClassHint hint{const_cast<char *>(name.c_str()), const_cast<char *>(name.c_str())};
+                // Only a class that changes makes the shell look again, so
+                // the instance alternates; the class is what it looks up.
+                std::string instance = announced % 2 ? name + "-window" : name;
+                native.identity_announced = announced;
+                XClassHint hint{instance.data(), const_cast<char *>(name.c_str())};
                 XSetClassHint(info.info.x11.display, info.info.x11.window, &hint);
                 native.identity_class = name;
                 if (native.item.desktop)
@@ -424,8 +445,11 @@ class Seamless
                 unsigned flags = SDL_WINDOW_BORDERLESS | SDL_WINDOW_HIDDEN;
                 if (!item.listed || !state.seamless_dock)
                     flags |= SDL_WINDOW_SKIP_TASKBAR;
+                pointer->popup = Popup(item.id);
                 if (item.through)
                     flags |= SDL_WINDOW_TOOLTIP;
+                else if (pointer->popup)
+                    flags |= SDL_WINDOW_POPUP_MENU; // override-redirect
                 pointer->window = SDL_CreateWindow(item.title.empty() ? "neoME" : item.title.c_str(),
                                                    area.x + item.frame.left, area.y + item.frame.top,
                                                    item.frame.right - item.frame.left,
@@ -555,6 +579,14 @@ class Seamless
             {
                 SDL_ShowWindow(found->second->window);
                 SDL_RestoreWindow(found->second->window);
+            }
+            if (found->second->popup)
+            {
+                // On top, while the keyboard stays with the window it is on.
+                SDL_SysWMinfo info;
+                if (Info(found->second->window, info))
+                    XRaiseWindow(info.info.x11.display, info.info.x11.window);
+                return true;
             }
             SDL_RaiseWindow(found->second->window);
             SDL_SetWindowInputFocus(found->second->window);

@@ -483,7 +483,7 @@ def handle_setup_dialog(monitor, screen, handled):
     visible = screen_text(monitor, screen)
     if re.search(LANGUAGES[language]["key_rejected"], " ".join(visible.split())):
         raise KeyRejected("Windows Setup did not accept the product key. "
-                          "Check it and click Install again.")
+                          "Check it and try again.")
     dialogs = LANGUAGES[language]["dialogs"]
     for title, keys, label in dialogs:
         if title not in visible:
@@ -767,6 +767,12 @@ def import_folder(disk, iso, folder=None, user=False, iso_path=None):
     # drivers and components from there instead of asking for the CD.
     if iso_path:
         win98_cabs.apply(iso_path, folder, journal)
+    return finish_folder(folder, iso, journal, user, iso_path, report)
+
+
+def finish_folder(folder, iso, journal, user, iso_path, report=None):
+    """What every new folder gets at its end: the assets of the development (not `user`), the checksums, the
+    done-marker and, for the development, the snapshot the tests start from."""
     if not user:
         clear_caches()
         # The children read the folder before the done-marker exists.
@@ -777,10 +783,12 @@ def import_folder(disk, iso, folder=None, user=False, iso_path=None):
     count = win98_c.write_checksums(folder)
     record = {"iso": {"name": iso["name"], "size": iso["size"], "sha256": iso["sha256"]},
               "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
-              "files": report["files"], "directories": report["directories"], "bytes": report["bytes"],
-              "checksums": count, "volume": {"label": report["label"], "serial": report["serial"]},
+              "checksums": count,
               "registry_journal": str(journal), "time_zone": win98_time_zone.ZONE,
               "glide_driver": win98_glide_driver.VERSION}
+    if report:   # of the disk image the folder was copied from
+        record.update({"files": report["files"], "directories": report["directories"], "bytes": report["bytes"],
+                       "volume": {"label": report["label"], "serial": report["serial"]}})
     for key in ("profile", "language", "os_version", "product_type", "media_type", "validation"):
         if key in iso:
             record["iso"][key] = iso[key]

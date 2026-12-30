@@ -316,6 +316,9 @@ def screen(out, check):
         check('screen: the window leaves the screen when the episode plays', until(lambda: 'Player.Open' in calls() and not shown(), 25))
         check("screen: and Kodi's window becomes the active one",
               until(lambda: x.property(x.root, '_NET_ACTIVE_WINDOW') == [kodi_window], 5))
+        # Long enough for the program to show Now Playing in its tree (its timer
+        # runs every 200 ms): the episodes must still be there after the stop.
+        time.sleep(1.5)
         test_kodi_server.call(server.port, 'NEO98Test.Stop')
         check('screen: Kodi stops the video, NEO98 has the screen again', until(shown, 5))
         check('screen: the second play gives Kodi the screen again', until(lambda: calls().count('Player.Open') == 2 and not shown(), 15))

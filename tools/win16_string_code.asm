@@ -13,7 +13,9 @@
 ; do the same are listed in `recover`: Win16StringFault (src/ne_loader.cpp)
 ; sends a fault between `from` and `to` to the label `at`, which takes the
 ; frame down (push bp, mov bp,sp, push ds, push si, push di, as every entry
-; here starts) and answers zero.
+; here starts) and answers zero. For a null DS or ES it loads the selector of
+; linear 0 instead, so DX takes the selector of an answer before the first
+; access through ES: lstrcat(NULL, "") is 0:0 in Windows.
 ;
 ; USER compares and folds with tables of the system locale 409h (US
 ; English, the locale of the Windows 98 SE and 95 OSR2 drives); these are
@@ -128,6 +130,7 @@ k_lstrcat:
         repne scasb
         push cx
         les di, [bp + 10]
+        mov dx, es
         push di
         repne scasb
         lds si, [bp + 6]
@@ -139,7 +142,6 @@ k_lstrcat:
         rep movsw
         adc cx, cx
         rep movsb
-        mov dx, es
         LEAVE
         retf 8
 .end:
@@ -164,6 +166,7 @@ k_lstrcpyn:
         not cx
         lds si, [bp + 8]
         les di, [bp + 12]
+        mov dx, es
         cmp cx, bx
         jbe .short
         mov cx, bx
@@ -175,7 +178,6 @@ k_lstrcpyn:
         rep movsb
         stosb
         mov ax, [bp + 12]
-        mov dx, es
         LEAVE
         retf 10
 .end:
@@ -315,13 +317,13 @@ u_ansiupper.fail equ fold.fail
 u_ansinext:
         ENTER
 .check: les di, [bp + 6]
+        mov dx, es
         mov al, [es:di]
 .checked:
         or al, al
         jz .at
         inc di
 .at:    mov ax, di
-        mov dx, es
         LEAVE
         retf 4
 .fail:  LEAVE

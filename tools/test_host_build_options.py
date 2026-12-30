@@ -65,6 +65,10 @@ class HostBuildOptions(unittest.TestCase):
         self.assertEqual(options.configure(cli=True), ('linux-x64', 'none'))
         self.assertEqual(os.environ['NEO98_WITH_VULKAN'], '0')
 
+    def test_cli_on_mac(self):
+        self.host('darwin', 'arm64')
+        self.assertEqual(options.configure(cli=True), ('macos-arm64', 'none'))
+
     def test_cli_explicit_gpu_rejected(self):
         self.host('linux', 'x86_64')
         with self.assertRaisesRegex(RuntimeError, 'CLI build has no GPU'):

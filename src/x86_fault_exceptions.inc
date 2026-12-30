@@ -221,6 +221,12 @@ bool Application::GuestFault(unsigned code)
         return false;
     if (!access && CopyLowMemory())
         return true;
+    // A null DS or ES in the 16-bit string functions. A processor answers it
+    // with a general protection fault (Win16Interrupt); FEX and Unicorn take
+    // the null selector's base of 0 and stop at the page that is not there.
+    if (memory_fault.address < 0x10000 &&
+        (!(Register(Reg::Ds) & 0xfffc) || !(Register(Reg::Es) & 0xfffc)) && Win16StringFault())
+        return true;
     const unsigned faulting = Register(Reg::Eip);
     // A handler that continues at the same instruction without repairing the
     // access faults again. Win98 loops there too; this port stops after a few

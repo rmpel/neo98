@@ -48,13 +48,21 @@ def installed_zone(folder, zone=ZONE):
         raise SystemExit(f"{folder} has no WINDOWS/SYSTEM.DAT")
     tree = import_registry.parse(hive)["tree"]
     entry = tree.get(f"{ZONES}\\{zone}".lower())
+    # An updated installation can have the longer key instead of the
+    # name used by the Win98 answer file. Keep an exact match authoritative
+    # and read the names and transition rules from the same installed key.
+    if entry is None and zone.lower() == ZONE.lower():
+        entry = tree.get(f"{ZONES}\\{ZONE} Standard Time".lower())
     if entry is None:
         raise SystemExit(f"The installation has no time zone {zone!r} under {ZONES}")
-    values = {name.lower(): payload for name, kind, payload in entry[3]}
-    tzi = values["tzi"]
+    values = {name.lower(): (kind, payload) for name, kind, payload in entry[3]}
+    for name, kind in (('Std', REG_SZ), ('Dlt', REG_SZ), ('TZI', REG_BINARY)):
+        if name.lower() not in values or values[name.lower()][0] != kind:
+            raise SystemExit(f"Missing or invalid {name} of time zone {zone!r}")
+    tzi = values["tzi"][1]
     if len(tzi) != 44:
         raise SystemExit(f"TZI of {zone!r} has {len(tzi)} bytes, not 44")
-    return values["std"].rstrip(b"\0"), values["dlt"].rstrip(b"\0"), tzi
+    return values["std"][1].rstrip(b"\0"), values["dlt"][1].rstrip(b"\0"), tzi
 
 
 def stored_active_bias(folder=None):
@@ -124,8 +132,11 @@ def values(folder, zone=ZONE, now=None):
     bias, standard_bias, daylight_bias = struct.unpack_from("<iii", tzi)
     standard, daylight = tzi[12:28], tzi[28:44]
     now = now or datetime.datetime.now()
-    flag = classify(standard, daylight, now)
-    active = bias + (daylight_bias if flag == 2 else standard_bias)
+    try:
+        flag = classify(standard, daylight, now)
+        active = struct.pack("<i", bias + (daylight_bias if flag == 2 else standard_bias))
+    except (ValueError, struct.error) as error:
+        raise SystemExit(f"Invalid TZI of time zone {zone!r}: {error}") from error
 
     def name(text):
         # SetTimeZoneInformation writes the ANSI name into a 33-byte buffer.
@@ -139,7 +150,7 @@ def values(folder, zone=ZONE, now=None):
             ("DaylightName", REG_SZ, name(dlt_name)),
             ("StandardName", REG_SZ, name(std_name)),
             ("DaylightFlag", REG_BINARY, struct.pack("<I", flag)),
-            ("ActiveTimeBias", REG_BINARY, struct.pack("<i", active))]
+            ("ActiveTimeBias", REG_BINARY, active)]
 
 
 def record(name, kind, data):

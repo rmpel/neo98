@@ -14,6 +14,7 @@ API U SetFilePointer(U, int, int *, U);
 API U SetEndOfFile(U);
 API U FlushFileBuffers(U);
 API U SetCurrentDirectoryA(const char *);
+API U GetShortPathNameA(const char *, char *, U);
 API U GetCurrentDirectoryA(U, char *);
 API U GetFullPathNameA(const char *, U, char *, char **);
 API U GetFileAttributesA(const char *);
@@ -104,5 +105,27 @@ void run_file_test(void)
     h = _lcreat("legacy", 0);
     check(h >= 5 && h < 256 && _lwrite(h, "ARM", 3) == 3 && !_lclose(h), 527);
     check(DeleteFileA("legacy") && MoveFileA("contract.txt", "renamed") && DeleteFileA("renamed"), 528);
+    // The same CP1252 name must work for lookup, exact search and wildcards.
+    // Searching in uppercase must not change the spelling returned to the caller.
+    const char *lower = "\xe6\xf8\xe5 sample.txt", *upper = "\xc6\xd8\xc5 SAMPLE.TXT";
+    h = CreateFileA(lower, 0x40000000, 3, 0, 1, 128, 0);
+    check(h != ~0u && CloseHandle(h) && GetFileAttributesA(upper) != ~0u, 543);
+    h = FindFirstFileA(upper, data);
+    check(h != ~0u && equal((char *)data + 44, lower) && FindClose(h), 544);
+    h = FindFirstFileA("\xc6?\xc5 S*.TXT", data);
+    check(h != ~0u && equal((char *)data + 44, lower) && FindClose(h), 545);
+    check(FindFirstFileA("\xc6?A S*.TXT", data) == ~0u && GetLastError() == 2, 546);
+    check(DeleteFileA(upper), 547);
+    // An alternate spelling of the current directory is still the current directory.
+    check(CreateDirectoryA("\xe5", 0) && SetCurrentDirectoryA("\xe5"), 548);
+    check(!RemoveDirectoryA("..\\\xc5") && GetLastError() == 16, 549);
+    check(SetCurrentDirectoryA("..") && RemoveDirectoryA("\xc5"), 550);
+    // The short name can differ in the parent as well as the last component.
+    const char *folder = "C:\\WINDOWS\\TEMP\\FileContract\\Long Folder";
+    check(CreateDirectoryA(folder, 0) && GetShortPathNameA(folder, path, sizeof path), 551);
+    check(SetCurrentDirectoryA(folder) && !RemoveDirectoryA(path) && GetLastError() == 16, 552);
+    check(SetCurrentDirectoryA(path) && !RemoveDirectoryA(folder) && GetLastError() == 16, 553);
+    check(CreateDirectoryA("..\\Long Folder Two", 0) && RemoveDirectoryA("..\\Long Folder Two"), 554);
+    check(SetCurrentDirectoryA("..") && RemoveDirectoryA(path), 555);
     check(SetCurrentDirectoryA("C:\\") && RemoveDirectoryA("C:\\WINDOWS\\TEMP\\FileContract"), 529);
 }

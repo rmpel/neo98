@@ -278,9 +278,11 @@ void evaluators()
     put(4096,std::vector<float>(24,0.25f)); put(8192,std::vector<float>(8,0.25f));
     map(); call(c,m,S::CallList,{7}); assert(same(drawn(),surface));
     // Queries, and what glPushAttrib keeps.
-    assert((get(S::GetMapfv,0xdb0,1).size()==1));
     call(c,m,S::GetMapiv,{0xdb7,0xa01,64}); int order[2]; m.Read(64,order,8); assert(order[0]==2&&order[1]==3);
-    call(c,m,S::GetMapfv,{0xdb7,0xa00,64}); float coeff[18]; m.Read(64,coeff,72); assert(coeff[5]==0.5f&&coeff[9]==0.5f);
+    // The points come back with u running fastest.
+    const float want[18]={-0.5f,-0.5f,0, 0.5f,-0.5f,0, -0.5f,0,0.5f, 0.5f,0,0.5f, -0.5f,0.5f,0, 0.5f,0.5f,0};
+    call(c,m,S::GetMapfv,{0xdb7,0xa00,64}); float coeff[18]; m.Read(64,coeff,72); assert(!std::memcmp(coeff,want,72));
+    assert(!call(c,m,S::GetError));
     call(c,m,S::PushAttrib,{0x10000}); call(c,m,S::Disable,{0xdb7}); call(c,m,S::MapGrid2f,{1,bits(0),bits(1),1,bits(0),bits(1)});
     call(c,m,S::PopAttrib); assert(call(c,m,S::IsEnabled,{0xdb7}));
     assert((get(S::GetFloatv,0xdd3,2)==std::vector<float>{2,4}));
@@ -312,12 +314,25 @@ void evaluators()
     call(c,m,S::Begin,{3});
     for(int i=0;i<=4;++i) { const float t=i/4.0f; call(c,m,S::Vertex2f,{bits(2*t-1),bits(2*t*(1-t))}); }
     call(c,m,S::End); assert(same(line,drawn())); assert(!call(c,m,S::GetError));
+    // Doubles closer together than floats can tell.
+    const double narrow[]={1,1+1e-8}; std::memcpy(&a[1],narrow,16); c.Call(S::Map1d,a.data(),m);
+    std::array<U,16> at{}; std::memcpy(at.data(),&narrow[1],8); m.Write(8192,&narrow[1],8);
+    call(c,m,S::Begin,{0}); c.Call(S::EvalCoord1d,at.data(),m); call(c,m,S::EvalCoord1dv,{8192}); call(c,m,S::End);
+    const auto ends_=drawn(); call(c,m,S::Begin,{0}); for(int i=0;i<2;++i) call(c,m,S::Vertex2f,{bits(1),bits(0)}); call(c,m,S::End);
+    assert(same(ends_,drawn()));
+    std::memcpy(&a[1],ends,16); c.Call(S::Map1d,a.data(),m);
+    // A mesh of points, all of them.
+    call(c,m,S::EvalMesh1,{0x1b00,0,4}); const auto dots=drawn();
+    call(c,m,S::Begin,{0}); for(int i=0;i<=4;++i) call(c,m,S::EvalPoint1,{U(i)}); call(c,m,S::End); assert(same(dots,drawn()));
     // Wrong arguments change nothing.
     auto fails=[&](U slot, std::initializer_list<U> words, U code) { call(c,m,slot,words); return call(c,m,S::GetError)==code; };
     assert(fails(S::Map1f,{0xd99,bits(0),bits(1),3,3,4096},0x500));
     assert(fails(S::Map1f,{0xd97,bits(1),bits(1),3,3,4096},0x501));
     assert(fails(S::Map1f,{0xd97,bits(0),bits(1),2,3,4096},0x501));
     assert(fails(S::Map1f,{0xd97,bits(0),bits(1),3,31,4096},0x501));
+    call(c,m,OpenGL::ActiveTextureEntry,{0x84c1});
+    assert(fails(S::Map1f,{0xd97,bits(0),bits(1),3,3,8192},0x502));
+    call(c,m,OpenGL::ActiveTextureEntry,{0x84c0});
     assert(fails(S::MapGrid1f,{0,bits(0),bits(1)},0x501));
     assert(fails(S::EvalMesh1,{0x1b02,0,4},0x500));
     assert(fails(S::Enable,{0xda0},0x500));

@@ -284,6 +284,35 @@ code_start:
         add sp, 12
         call put
 
+; Null as the destination and to AnsiNext: what comes back as the pointer.
+        push word 0
+        push word 0
+        API 2, 472                      ; AnsiNext(NULL), at "hello" by now
+        mov [n1], ax
+        mov [n2], dx
+        push word 0
+        push word 0
+        FAR p4a
+        API 1, 89                       ; lstrcat(NULL, "")
+        mov [n3], ax
+        mov [n4], dx
+        push word 0
+        push word 0
+        FAR p4a
+        push word 1
+        API 1, 353                      ; lstrcpyn(NULL, "", 1)
+        push dx
+        push ax
+        push word [n4]
+        push word [n3]
+        push word [n2]
+        push word [n1]
+        FAR f_null2
+        FAR line
+        API 2, 420
+        add sp, 20
+        call put
+
 ; ------------------------------------------------------- next
         FAR s_ab
         API 2, 472                      ; AnsiNext("ab")
@@ -638,6 +667,7 @@ text     times 260 db 0
 hexout   times 600 db 0
 hexout2  times 600 db 0
 line     times 700 db 0
+f_null2  db 'null ax,dx: next(0)=%04x,%04x cat(0,e)=%04x,%04x cpyn(0,e,1)=%04x,%04x', 13, 10, 0
 data_end:
 
 section fix

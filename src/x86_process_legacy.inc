@@ -36,11 +36,16 @@ struct Application::LegacyProcessEnvironment {
  void UnlockStartup(){app.CrtLock(false);}
  unsigned LastError(){return app.last_error;}
  void ReleaseMode(){if(path_locked){path_locked=false;app.KernelPathLock(false,0);}}
- unsigned ConvertInput(unsigned,unsigned){app.last_error=50;return 0;}
+ // WinExec forwards its command and GetCurrentDirectoryA result to
+ // CreateProcessA in the caller's mode. Convert both there, only once.
+ unsigned ConvertInput(unsigned p,unsigned){return p;}
  void FreeInput(unsigned,unsigned){}
  unsigned GetDirectory(unsigned n,unsigned out){unsigned a[]={n,out};return app.KernelPathApi("GetCurrentDirectoryA",a);}
  unsigned SetDirectory(unsigned name){return app.KernelPathApi("SetCurrentDirectoryA",&name);}
- unsigned Create(const unsigned*a){return app.ProcessApi("CreateProcessA",a);}
+ unsigned Create(const unsigned*a){
+  // LoadModule supplies Search's resolved application; WinExec passes null.
+  return app.ProcessApi("CreateProcessA",a,a[0]?ProcessInput::Internal:ProcessInput::FileApi);
+ }
  // A started program leaves the caller's last error as it was: what the
  // look for its task and the wait for its input set on the way is the
  // port's own bookkeeping (WinExec of a program that ended at once left
@@ -134,7 +139,7 @@ unsigned Application::LegacyProcessApi(ApiName name,const unsigned*a){
   return Win98ProcessLegacy::LoadModule(e,a[0],a[1]);
  }
  KernelPathLock(true,0);e.path_locked=true;if(state==Failed||state==Exited)return 0;
- auto*mode=ProcessFileState();if(!mode)return 0;if(mode->process_flags&0x40){last_error=50;return 0;}
+ auto*mode=ProcessFileState();if(!mode)return 0;
  mode->thread_flags=threads[current_thread].file_api_flags;
  return Win98ProcessLegacy::WinExec(e,*mode,a[0],a[1]);
 }

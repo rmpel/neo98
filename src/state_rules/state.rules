@@ -67,6 +67,7 @@ field X86::Application::Win16Machine::HostedThread::flat custom  # Windows proce
 field TrueTypeMachine::(anonymous namespace)::State@truetype_machine.cpp::cpu custom # the TrueType driver has a processor of its own; the machine code makes a new one
 # ---- What the host installs ----
 var X86::Application::crash_context host                         # the crash reporter of the host
+var X86::Application::crash_hook host                            # the host's crash callback, a lambda of its main under Linux: its name counts the lambdas before it, so one more in main made every older state name a function that is gone; the loading host sets its own
 var X86::Application::gpu_backend host                           # the picture backend of the host (Metal)
 var X86::Application::guest_clock_storage host                   # the host's file for the distance of the guest clock to its own; the loading host has attached its own
 var X86::(anonymous namespace)::host_cursor_context host         # the host's cursor provider
@@ -150,6 +151,8 @@ field Gdi::DibLease::context auto                                # a process
 field Sound::Mixer::Source::generator_owner auto                 # the object that makes the samples
 field Sound::Output::owner host                                  # the host's audio device (an object in its main); the loading host has set its own
 field Sound::Input::owner host                                   # the host's microphone (an object in its main); the loading host has set its own
+field Sound::Synth::Held::player host                            # plays with the SoundFont of the host; a synthesizer gets its own with the next message and tells it the channels
+field Sound::Synth::Held::seen host                              # the choice of this process that player came from
 field X86::(anonymous namespace)::Driver@win16_sound.cpp::owner auto # a process
 field TextEdit::word_context auto                                # a process
 field User::(anonymous namespace)::ProcessContext@user.cpp::context auto # a process

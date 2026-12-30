@@ -25,6 +25,7 @@
 #include "legacy_data.h"
 #include "../src/volume.h"
 #include "../src/system_tree.h"
+#include "host_cd_disc.h"
 #include "host_cd_image.h"
 #include "../src/win98_short_alias.h"
 #include <algorithm>
@@ -56,6 +57,16 @@
 
 namespace HostVolume
 {
+// NEO98_VOLUME_KB=n: every drive answers as a volume of n KB, three quarters of it free where the host has that much.
+// The setup without QEMU (tools/direct_setup) installs on a disk of the size the one of a QEMU machine had: programs
+// derive settings from the size (Internet Explorer the limits of its cache).
+inline void Sized(unsigned long long &total, unsigned long long &available)
+{
+    static const unsigned long long size = getenv("NEO98_VOLUME_KB") ? strtoull(getenv("NEO98_VOLUME_KB"), nullptr, 10) * 1024 : 0;
+    if (!size) return;
+    total = size; available = std::min(available, size / 4 * 3);
+}
+
 using U = unsigned;
 inline U Fold(U c) { return c >= 'a' && c <= 'z' ? c - 32 : c; }
 inline std::string Upper(const std::string &text)
@@ -509,13 +520,22 @@ class Drive final : public Volume::Backend
         Place from, to;
         if (!Locate(source, from) || !from.record || !Locate(destination, to))
             return 2;
-        if (to.record && !to.record->tombstone)
+        // A new spelling of its own name (bubbles.bmp to Bubbles.bmp, what GRPCONV does with a line of
+        // RenameFiles) is no other entry in the way.
+        // Its own 8.3 alias as the new name is another name, not a spelling: that one stays in the way.
+        const bool respelled = to.record == from.record && Upper(Leaf(destination)) == Upper(from.record->name);
+        if (to.record && !to.record->tombstone && !respelled)
             return 183;
         if (to.record)
         {
             to.name = Leaf(destination);
             to.host = to.parent_host + "/" + ToHost(to.name);
         }
+        // On a host that tells capitals apart, another file can stand under the new spelling, unseen by Windows.
+        struct stat old_file{}, new_file{};
+        if (respelled && !lstat(from.host.c_str(), &old_file) && !lstat(to.host.c_str(), &new_file) &&
+            (old_file.st_ino != new_file.st_ino || old_file.st_dev != new_file.st_dev))
+            return 183;
         Release(from.host);
         Release(to.host);
         // A directory takes its sidecar and those of everything below it
@@ -541,11 +561,28 @@ class Drive final : public Volume::Backend
         Folder *target_folder = Enter(to.parent, to.parent_host);
         if (!source_folder || !target_folder)
             return 3;
+        // A new spelling changes the entry where it stands: its place in the folder, its alias and what it hides
+        // stay (the layer above keeps the place too, Layered::Rename).
+        if (respelled)
+            for (auto &record : source_folder->records)
+                if (&record == from.record)
+                {
+                    source_folder->spelled.erase(Upper(record.name));
+                    record.name = to.name;
+                    folders.erase(Upper(from.relative));
+                    source_folder->dirty = true;
+                    Save(*source_folder);
+                    return 0;
+                }
         Record moved = *from.record;
         // A directory moved onto the name of a removed tree directory hides
         // the tree there, as one created in its place does.
-        moved.replaced = to.record != nullptr;
-        moved.opaque = to.record && (moved.attributes & 16);
+        // A new spelling keeps what the entry was.
+        if (!respelled)
+        {
+            moved.replaced = to.record != nullptr;
+            moved.opaque = to.record && (moved.attributes & 16);
+        }
         const std::string source_name = moved.name;
         moved.name = to.name;
         moved.alias.clear();
@@ -655,6 +692,7 @@ class Drive final : public Volume::Backend
             return;
         total = (unsigned long long)info.f_blocks * info.f_frsize;
         available = (unsigned long long)info.f_bavail * info.f_frsize;
+        Sized(total, available);
     }
     const char *Label() override { return label.c_str(); }
     bool SetLabel(const char *text) override
@@ -1706,7 +1744,10 @@ class Layered final : public Volume::Backend
         Spot from, to;
         if (!Resolve(source, from) || from.root || from.index < 0 || !Resolve(destination, to) || to.root)
             return 2;
-        if (to.index >= 0)
+        // A new spelling of its own name, as in Drive::Rename: the entry stays where it is, under the layer's name.
+        const bool respelled = to.index >= 0 && to.parent == from.parent && to.index == from.index &&
+                               Upper(Drive::Leaf(destination)) == Upper(views[from.parent].items[size_t(from.index)].name);
+        if (to.index >= 0 && !respelled)
             return 183;
         const Item item = views[from.parent].items[size_t(from.index)];
         const bool directory = (item.attributes & 16) != 0;
@@ -1717,8 +1758,10 @@ class Layered final : public Volume::Backend
         // The entry has to lie in the layer before it can move there.
         if (const U error = !item.lower ? 0u : directory ? RaiseTree(from.relative) : item.upper ? 0u : Raise(from.relative))
             return error;
-        const U error = upper.Rename(Absolute(from.relative).c_str(), Absolute(to.relative).c_str());
-        if (!error && item.lower)
+        // Resolve names an entry that exists as it is spelled now; the new spelling is the caller's.
+        const std::string target = respelled ? Join(to.parent_relative, Drive::Leaf(destination)) : to.relative;
+        const U error = upper.Rename(Absolute(from.relative).c_str(), Absolute(target).c_str());
+        if (!error && item.lower && !respelled)
             upper.Remove(Absolute(from.relative).c_str(), directory, true);
         Touched(from.parent_relative, directory);
         Touched(to.parent_relative, directory);
@@ -1764,6 +1807,7 @@ class Layered final : public Volume::Backend
         }
         total = (unsigned long long)info.f_blocks * info.f_frsize;
         available = (unsigned long long)info.f_bavail * info.f_frsize;
+        Sized(total, available);
     }
     const char *Label() override
     {
@@ -2681,12 +2725,15 @@ inline bool Mount(const Options &options, const char *default_root = nullptr)
             return false;
         Volume::Mount(extra.letter, &drives[next++], extra.cdrom ? Volume::Cdrom : Volume::Fixed,
                       writable);
+        // The music of a CD in a real drive (tools/host_cd_disc.h).
+        if (extra.cdrom)
+            HostCdDisc::Insert(extra.letter, path);
     }
     return true;
 }
-// Whether a DOS session can open this CD-ROM itself: a folder or an ISO
-// image. The tracks of a CUE sheet or an NRG image are only for the Windows
-// side.
+// Whether a DOS session can have this CD-ROM: a folder or an image. The core
+// opens a folder and an ISO image itself; of a CUE sheet or an NRG image the
+// host reads the tracks for it (DosTracks, HostDosVm::Drive::tracks).
 inline bool DosCdrom(const std::string &source, CdFormat format = CdFormat::Detect)
 {
     struct stat info;
@@ -2696,6 +2743,13 @@ inline bool DosCdrom(const std::string &source, CdFormat format = CdFormat::Dete
     if (format == CdFormat::Detect)
         format = S_ISDIR(info.st_mode) ? CdFormat::Folder : DiscFormat(source);
     if (format == CdFormat::Folder) return S_ISDIR(info.st_mode);
-    return format == CdFormat::Iso && S_ISREG(info.st_mode);
+    return S_ISREG(info.st_mode);
+}
+inline bool DosTracks(CdFormat format) { return format == CdFormat::Cue || format == CdFormat::Nrg; }
+// The same for a selected path; a folder is one whatever its name ends with.
+inline bool DosTracks(const std::string &source)
+{
+    struct stat info;
+    return !stat(source.c_str(), &info) && S_ISREG(info.st_mode) && DosTracks(DiscFormat(source));
 }
 } // namespace HostVolume

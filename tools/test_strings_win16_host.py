@@ -132,6 +132,7 @@ EXPECTED98 = [
     'copy len(0)='
     '3 len(bad)=0 ax,dx: cpy(b,0)=0388,25df cpy(0,s)=0000,0000 cat(b,0)=0388,25df cpyn0=0000,0000',
     'copy after=9e0fc968656c6c6f',
+    'null ax,dx: next(0)=0001,0000 cat(0,e)=0000,0000 cpyn(0,e,1)=0000,0000',
     'next s=0134 next=0135 atend=0136 prev(s,s)=0134 prev(s,s+2)=0135',
     'DONE16',
 ]

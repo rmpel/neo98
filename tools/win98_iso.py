@@ -383,6 +383,11 @@ def _product_type(data):
     return value
 
 
+def product_type(iso):
+    """SETUPPP.INF's ProductType: "9" for the CD that came with a PC (OEM), "1" for one from a shop or a volume licence."""
+    return _metadata(_content_files(iso, setup_files(iso), ['SETUPPP.INF'])['SETUPPP.INF'])[2]
+
+
 def content_record(iso: Path, *, digest=None) -> dict:
     """Validate unknown media against the pinned files of Windows Me and return provenance.
 

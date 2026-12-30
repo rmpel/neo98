@@ -114,11 +114,14 @@ beside it are found afterwards.
 ## The drives of an MS-DOS session
 
 An MS-DOS session has the drives Windows has: drive C:, the folders of the
-host, and the CD-ROMs, a folder or an ISO image, which it finds through
-MSCDEX. A folder mounted read-only is read-only there as well. A session
-sees the drives there are when it starts; a CD put in later is there for the
-next one. The tracks of a CUE sheet are for Windows alone
-(`HostVolume::DosCdrom`).
+host, and the CD-ROMs, a folder or an image, which it finds through MSCDEX.
+The music of a CUE sheet or an NRG image plays there too: the host reads the
+tracks for the DOS machine with the reader the Windows side has
+(`HostDosVm::Drive::tracks`, `tools/host_cd_image.h`). A folder mounted
+read-only is read-only there as well. A session sees the drives there are
+when it starts; a CD put in later is there for the next one.
 
 Tests: `tools/test_dos_cdrom_host.py` (a batch file reads and writes every
-kind of drive), `tools/test_dos_drive_refresh.py`.
+kind of drive), `tools/test_dos_drive_refresh.py`, `tools/test_dos_cd_music.py`
+(a program on a CUE sheet's disc plays a track, and the sound of the session
+is that track).

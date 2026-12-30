@@ -21,9 +21,8 @@ import neo98
 import native_app
 
 
-def main():
-    out = ROOT / 'build/native-linux'
-    out.mkdir(parents=True, exist_ok=True)
+def build_exe(out):
+    """CLI.EXE, a console program of our own, in the folder of the test that wants it."""
     env = neo98.tool_environment()
     exports = {'GetStdHandle': 4, 'WriteFile': 20, 'ReadFile': 20, 'ExitProcess': 4,
                'GetCommandLineA': 0, 'GetCurrentDirectoryA': 8}
@@ -39,6 +38,14 @@ def main():
     ]
     for command in commands:
         subprocess.run(list(map(str, command)), env=env, check=True)
+    return exe
+
+
+def main():
+    out = ROOT / 'build/native-linux'
+    out.mkdir(parents=True, exist_ok=True)
+    env = neo98.tool_environment()
+    exe = build_exe(out)
     binary = ROOT / 'build/native-app/neo98-cli'
     if not binary.exists():
         binary = native_app.build_fast('neo98_cli.cpp', 'neo98-cli')

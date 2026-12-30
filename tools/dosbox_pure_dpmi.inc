@@ -75,8 +75,10 @@ enum : Bit32u {
 enum : Bit16u {
     DpmiSelLdt = 0x28,       // GDT 5
     DpmiSelCode = 0x3b,      // GDT 7, ring 3: the host's code, 003Bh as in Windows
-    DpmiSelData16 = 0x43,    // GDT 8: the locked stack, 16-bit
+    DpmiSelBios = 0x40,      // GDT 8: the BIOS data at 400h, 0040h as in Windows
     DpmiSelData32 = 0x4b,    // GDT 9: the locked stack, 32-bit
+    DpmiSelData16 = 0x53,    // GDT 10: the locked stack, 16-bit
+    DpmiSelOld16 = 0x43,     // GDT 8 up to 0.2.39: the locked stack, 16-bit
     DpmiSelReserved = 0xaf,  // LDT 21: the host's own, as in Windows (the real-mode stack of callbacks)
     DpmiFirstClient = 16,    // the first LDT entry of a client: 0087h
     DpmiLdtEntries = 8192,
@@ -289,9 +291,36 @@ void DpmiWriteCallback(PhysPt at, Bit16u cb)
     mem_writew(at + 2, cb);
 }
 
+// A state of 0.2.39 or before has the 16-bit locked stack at 0043h, where the
+// BIOS data is now. Its programs may hold that selector, on the stack or in
+// a variable, so it stays theirs until the last of them has ended.
+bool DpmiOldTable() { return dpmi.ready && DpmiBase(DpmiSelOld16) == dpmi.host; }
+void DpmiWriteStack16() { DpmiWriteDescriptor(DpmiSelData16, dpmi.host, DpmiBlockBytes - 1, 0xf2, 0); }
+// Programs read the BIOS data through 0040h without asking for it: DOS/4GW
+// answers INT 21h AH=2Ch from the timer ticks there (SETUP.EXE of Warcraft
+// II waits for its seconds to change).
+void DpmiWriteBios() { DpmiWriteDescriptor(DpmiSelBios, 0x400, 0x2ff, 0xf2, 0); }
+// The selector of the locked stack for a client of this width.
+Bit16u DpmiLockedStack(bool wide)
+{
+    if (wide) return DpmiSelData32;
+    if (DpmiOldTable()) DpmiWriteStack16();
+    return DpmiSelData16;
+}
+bool DpmiOnLocked(Bit16u sel)
+{
+    return sel == DpmiSelData16 || sel == DpmiSelData32 || (sel == DpmiSelOld16 && DpmiOldTable());
+}
+
 bool DpmiInit()
 {
-    if (dpmi.ready) return true;
+    if (dpmi.ready)
+    {
+        bool used = false;
+        for (const DpmiClient &c : dpmi.clients) used |= c.used != 0;
+        if (!used && DpmiOldTable()) { DpmiWriteStack16(); DpmiWriteBios(); }
+        return true;
+    }
     const Bitu pages = DpmiBlockBytes / 4096;
     MemHandle handle = MEM_AllocatePages(pages, true);
     if (handle <= 0) return false;
@@ -308,7 +337,7 @@ bool DpmiInit()
     mem_writeb(dpmi.host + DpmiRetf16, 0xcb);
     mem_writew(dpmi.host + DpmiRetf32, 0xcb66);
     for (Bit32u at = DpmiExcReturn; at < DpmiCodeEnd; at += 4) DpmiWriteCallback(dpmi.host + at, dpmi.cb_pm);
-    // The GDT: the LDT, the host's code and its two stack selectors.
+    // The GDT: the LDT, the host's code, its two stack selectors, the BIOS data.
     dpmi.ready = 1; // DpmiWriteDescriptor reads the base
     {
         const PhysPt a = dpmi.host + DpmiGdt + (DpmiSelLdt & 0xfff8);
@@ -321,7 +350,8 @@ bool DpmiInit()
         mem_writeb(a + 7, (Bit8u)(base >> 24));
     }
     DpmiWriteDescriptor(DpmiSelCode, dpmi.host, 0xffff, 0xfa, 0);
-    DpmiWriteDescriptor(DpmiSelData16, dpmi.host, DpmiBlockBytes - 1, 0xf2, 0);
+    DpmiWriteStack16();
+    DpmiWriteBios();
     DpmiWriteDescriptor(DpmiSelData32, dpmi.host, DpmiBlockBytes - 1, 0xf2, 0x40);
     for (unsigned i = 0; i < DpmiFirstClient; ++i) dpmi.ldt_owner[i] = 0;
     dpmi.ldt_owner[DpmiSelReserved >> 3] = 0xff;
@@ -373,7 +403,8 @@ void DpmiLoadCs(Bit16u sel)
 }
 void DpmiLoad(SegNames seg, Bit16u sel)
 {
-    if (cpu.pmode && sel && !(sel & 4) && sel != DpmiSelData16 && sel != DpmiSelData32 && sel != DpmiSelCode) sel = 0;
+    if (cpu.pmode && sel && !(sel & 4) && sel != DpmiSelData16 && sel != DpmiSelData32 && sel != DpmiSelCode &&
+        (sel & ~3) != DpmiSelBios) sel = 0;
     if (CPU_SetSegGeneral(seg, sel))
     {
         // A selector the client freed meanwhile: the register is null then.
@@ -416,7 +447,7 @@ void DpmiSavePm(DpmiFrame &f, Bit32u eip, Bit16u code, Bit32u eflags)
     f.ds = SegValue(ds); f.es = SegValue(es); f.fs = SegValue(fs); f.gs = SegValue(gs);
     // On the locked stack: what is used of it stays below a handler that
     // real mode calls meanwhile (DpmiRmToPm).
-    if (f.ss == DpmiSelData16 || f.ss == DpmiSelData32) f.locked_esp = reg_esp;
+    if (DpmiOnLocked(f.ss)) f.locked_esp = reg_esp;
 }
 void DpmiRestorePm(const DpmiFrame &f, Bit32u flags_from)
 {
@@ -1210,8 +1241,27 @@ void DpmiInt21()
         return;
     }
     case 0x51: case 0x62: // the PSP, as its selector
-        if (dos.psp() == c.psp) { reg_bx = c.sel_psp; DpmiIretWith(false); return; }
-        break;
+    {
+        // Another program's as well: under Borland's RTM.EXE the client is
+        // RTM, and the program it loads for the DOS stub has the PSP.
+        const Bit16u sel = dos.psp() == c.psp ? c.sel_psp : DpmiSegmentAlias(dos.psp());
+        if (!sel) break;
+        reg_bx = sel;
+        DpmiIretWith(false);
+        return;
+    }
+    case 0x50: // the PSP to go on with, by the selector 51h gave
+    {
+        // Borland's RTM.EXE keeps the answer of 51h around a call of DOS.
+        // With the selector taken for a segment DOS had a PSP in the middle
+        // of its own data, and the end of the program (Tyrian) went from
+        // there to an address that was none.
+        const Bit32u base = reg_bx == c.sel_psp ? c.psp * 16u : DpmiValid(reg_bx) ? DpmiBase(reg_bx) : 1;
+        if (base >= 0x100000 || (base & 15)) break;
+        dos.psp((Bit16u)(base >> 4));
+        DpmiIretWith(false);
+        return;
+    }
     default: break;
     }
     if (DpmiXlatInt21()) return;
@@ -1778,7 +1828,7 @@ void DpmiMouseCall()
     f.rm_sp = c.rm_sp;
     if (SegValue(ss) == c.host_data && reg_sp < c.rm_sp) c.rm_sp = (Bit16u)(reg_sp & ~1u);
     DpmiEnterPm();
-    DpmiLoad(ss, wide ? DpmiSelData32 : DpmiSelData16);
+    DpmiLoad(ss, DpmiLockedStack(wide));
     Bit32u esp = DpmiLockedTop;
     for (unsigned i = 0; i + 1 < dpmi.depth; ++i)
         if (dpmi.frames[i].locked_esp && dpmi.frames[i].locked_esp < esp) esp = dpmi.frames[i].locked_esp;
@@ -1817,8 +1867,8 @@ void DpmiException(Bit8u vector, Bit32u error, Bit32u eip, Bit16u code, Bit32u e
     DpmiFrame &f = DpmiPushFrame(FrException);
     DpmiSavePm(f, eip, code, eflags);
     f.vector = vector;
-    const Bit16u locked = wide ? DpmiSelData32 : DpmiSelData16;
-    const bool on_locked = SegValue(ss) == DpmiSelData16 || SegValue(ss) == DpmiSelData32;
+    const Bit16u locked = DpmiLockedStack(wide);
+    const bool on_locked = DpmiOnLocked(SegValue(ss));
     f.locked_esp = on_locked ? reg_esp : DpmiLockedTop;
     const Bit32u fault_esp = reg_esp;
     const Bit16u fault_ss = SegValue(ss);
@@ -2093,7 +2143,7 @@ void DpmiRmToPm(Bit8u kind, Bit16u sel, Bit32u off, Bit8u vector)
     if (SegValue(ss) == c.host_data && reg_sp < c.rm_sp) c.rm_sp = (Bit16u)(reg_sp & ~1u);
     const Bit32u flags = reg_flags;
     DpmiEnterPm();
-    const Bit16u locked = wide ? DpmiSelData32 : DpmiSelData16;
+    const Bit16u locked = DpmiLockedStack(wide);
     DpmiLoad(ss, locked);
     // Below a locked stack already in use by a frame further down.
     Bit32u esp = DpmiLockedTop;

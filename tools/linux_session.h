@@ -51,6 +51,9 @@ struct Options
     // drive (X86::Application::AddNativeModule), as on macOS.
     std::vector<std::string> native_modules;
     unsigned seconds = 0, scale = 1, desktop_width = 0, desktop_height = 0;
+    // --soundfont FILE, tools/host_soundfont.h; empty for the built-in tones.
+    std::string soundfont;
+    std::string extra_soundfont; // --soundfont-extra FILE, for User Bank 1
     // --refresh-rate N|monitor, tools/host_refresh.h.
     unsigned refresh = HostRefresh::Usual;
     bool quiet = true, offline = false, fullscreen = false, help = false, wifi = false, microphone = true;
@@ -101,7 +104,7 @@ inline bool Parse(int argc, char **argv, Options &out)
         else if (option == "--no-pause-unfocused") out.pause_unfocused = false;
         else if (option == "--wheel-focus") out.wheel_focus = true;
         else if (option == "--wheel-pointer") out.wheel_focus = false;
-        else if (option == "--ram-drive" || option == "--no-registry-file" || option == "--setup-linux" || option == "--host-clock") {}
+        else if (option == "--ram-drive" || option == "--no-registry-file" || option == "--setup-linux" || option == "--setup-qemu" || option == "--host-clock") {}
         else if (option == "--exe" || option == "--open-host" || option == "--activate-program" || option == "--quit-program" || option == "--command" || option == "--font" || option == "--time-limit" || option == "--game-machine" || option == "--load-state" ||
                  option == "--scale" || option == "--screenshot" || option == "--crash-report-dir" || option == "--printer-output" ||
                  option == "--state-save" || option == "--state-load" || option == "--native-module" || option == "--directory")
@@ -130,6 +133,10 @@ inline bool Parse(int argc, char **argv, Options &out)
                 else out.seconds = number;
             }
         }
+        else if (option == "--soundfont")
+        { const char *value = next(); if (!value) return false; out.soundfont = value; }
+        else if (option == "--soundfont-extra")
+        { const char *value = next(); if (!value) return false; out.extra_soundfont = value; }
         else if (option == "--refresh-rate")
         {
             const char *value = next();
@@ -165,6 +172,7 @@ inline void Help(bool window)
            "  --game-machine FOLDER  Start a game machine\n"
            "  --load-state ID        Load a game-machine state (graphical host)\n"
            "  --setup-linux          Open Linux setup (graphical host)\n"
+           "  --setup-qemu           Open Linux setup and install from an ISO in a QEMU machine\n"
            "  --drive D=FOLDER       Additional drives\n"
            "  --cdrom IMAGE         Mount an ISO, CUE, NRG or folder as CD-ROM\n"
            "  --command LINE        Guest command line\n"
@@ -174,6 +182,8 @@ inline void Help(bool window)
            "  --offline             Disconnect guest networking\n"
            "  --wifi                Expose host Wi-Fi in Windows\n"
            "  --no-microphone       Disable the Windows microphone\n"
+           "  --soundfont FILE      SoundFont (SF2) that MIDI music plays with\n"
+           "  --soundfont-extra FILE  SoundFont with extra sounds for a song (User Bank 1)\n"
            "  --net-listen ADDRESS   127.0.0.1, any or an IPv4 address for game servers\n"
            "  --desktop WIDTHxHEIGHT  Guest desktop size\n"
            "  --refresh-rate N      Refresh rate of Windows, 60 (the default) to 240, or monitor\n"
@@ -244,7 +254,7 @@ class Session
                 add(mounted.extra[i].letter, mounted.extra[i].directory, mounted.extra[i].readonly);
         for (const auto &disc : discs)
             if (Volume::Mounted(disc.first) && Volume::Type(disc.first) == Volume::Cdrom && HostVolume::DosCdrom(disc.second))
-                dos.push_back({disc.first, disc.second.c_str(), false, nullptr, nullptr, true});
+                dos.push_back({disc.first, disc.second.c_str(), false, nullptr, nullptr, true, HostVolume::DosTracks(disc.second)});
         HostDosVm::Install(Log, dos.data(), unsigned(dos.size()));
     }
 #endif

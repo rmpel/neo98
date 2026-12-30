@@ -96,6 +96,9 @@ in Windows 95 and 98:
   of DPMI 0.9 (the return to the host, the error code, the faulting CS:IP,
   the flags, SS:SP), and an invalid opcode and a selector beyond the table
   came as exceptions 06h and 0Dh (error code FFFCh).
+- **The BIOS data.** Selector 0040h is 0400h, which programs use without
+  asking (not measured): DOS/4GW answers INT 21h AH=2Ch from the timer ticks
+  there (`tools/test_dos_dpmi_bios_native.py`).
 - **Translation.** 0300h-0302h with words of the client's stack copied, a
   host stack when SS:SP is zero; a real-mode callback (0303h) with the real
   mode registers in the structure and DS:(E)SI at the real-mode stack; 0305h

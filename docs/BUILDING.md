@@ -33,7 +33,7 @@ The app has its setup assistant. When you work from the command line, the
 same installation runs with:
 
 ```sh
-brew install qemu mtools cabextract tesseract
+brew install qemu mtools cabextract tesseract nasm
 python3 neo98.py setup --iso '/path/to/Windows 98 Second Edition.iso'
 ```
 
@@ -163,7 +163,7 @@ On Ubuntu:
 ```sh
 sudo apt install git make clang-18 llvm-18 lld-18 libsdl2-dev libgtk-3-dev \
     cmake python3-venv pkg-config zlib1g-dev xwayland \
-    qemu-system-x86 mtools cabextract tesseract-ocr
+    qemu-system-x86 mtools cabextract tesseract-ocr nasm
 export NEO98_LLVM_BIN=/usr/lib/llvm-18/bin
 python3 neo98.py setup --iso '/path/to/Windows 98 Second Edition.iso'
 python3 neo98.py run --gpu none
@@ -240,7 +240,7 @@ hand twice, with the versions 0.0.1 and 0.0.2: it signs and notarizes both
 and publishes nothing.
 
 Releases carry a setup toolkit, built by `python3 tools/setup_toolkit.py`:
-QEMU (only `qemu-system-i386`), mtools, cabextract, Tesseract and Python,
+QEMU (only `qemu-system-i386`), mtools, cabextract, NASM, Tesseract and Python,
 with every library they need. With it a downloaded release installs Windows
 from an ISO without Homebrew, apt or the Xcode tools. Building the toolkit
 needs `ninja`, `pkg-config`, GLib, pixman and Tesseract (macOS: `brew install

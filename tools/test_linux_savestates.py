@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import time
 import sys
+import zlib
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(1, str(Path(__file__).resolve().parent))
 import neo98
@@ -46,7 +47,8 @@ def main():
 int main(int argc, char **argv) {
     HostGameMachine::Request make; make.machine=argv[1]; make.program="C:\\SSGAME\\SSGAME.COM";
     make.name="LinuxStates"; make.source.seamless=false;
-    if(argc>3) { make.program="D:\\SSGAME.COM"; make.name="LinuxDStates"; make.source.drives[3]=argv[3]; }
+    if(argc>3 && !strcmp(argv[3],"windows")) { make.program="C:\\WINDOWS\\NOTEPAD.EXE"; make.name="LinuxWindowsStates"; }
+    else if(argc>3) { make.program="D:\\SSGAME.COM"; make.name="LinuxDStates"; make.source.drives[3]=argv[3]; }
     HostGameMachine::Result result;
     if(!HostGameMachine::Create(make,argv[2],result)) { fprintf(stderr,"%s\n",result.error.c_str()); return 1; }
     puts(result.folder.c_str());
@@ -130,6 +132,18 @@ int main(int argc, char **argv) {
     assert (d_folder / 'D-Schicht/R0.TXT').is_file()
     assert not (game / 'R0.TXT').exists()
     assert 'state saved id=' in (out / 'drive-d.log').read_text()
+    # A callback of main() is a lambda whose name counts the lambdas before it.
+    # A state that names one does not load in a NEO98 whose main has one more,
+    # so each has the rule `host` (src/state_rules/state.rules).
+    w_folder = Path(subprocess.check_output([str(helper), str(source), str(binary), 'windows'], text=True).strip())
+    with (out / 'windows.log').open('w') as stream:
+        windows = subprocess.run([str(binary), '--game-machine', str(w_folder), '--time-limit', '40'], cwd=ROOT,
+            env=dict(env, NEO98_HOST_INPUT='8:menu=state-save,W;12:menu=quit'), stdout=stream, stderr=stream, timeout=150)
+    assert windows.returncode == 0 and 'state saved id=' in (out / 'windows.log').read_text(), (out / 'windows.log').read_text()[-3000:]
+    machine = next(w_folder.rglob('Maschine.bin')).read_bytes()
+    assert machine[:4] == b'A98Z', machine[:4]
+    machine = zlib.decompress(machine[12:])
+    assert b'__ZZN3X8611Application' in machine and b'__ZZ4mainEN' not in machine, 'the state names a lambda of main()'
     # Capture the actual GTK list, restricted to this process's windows.
     from linux_x11_test import X11
     x = X11()

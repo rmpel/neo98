@@ -47,6 +47,7 @@ installer, the names and the packages have been run on this branch.
 - [ ] Linux: `neo98.desktop`, `share/neo98` and `lib/neo98` still carry the old name and would clash with an installed Neo98
 - [x] Decided: internal names stay (`neo98.py`, `NEO98_*`, `src/win98_*`, driver files, hardware identifiers, the log prefix `NEO98 HOST`). That keeps merging from Neo98 easy, and drives that exist keep working
 - [x] `tools/setup_win98.py` is now `tools/setup_winme.py`, for it installs only Windows Me. An exception to the line above; changes Neo98 makes to its `setup_win98.py` have to be merged into it (git follows the rename)
+- [ ] Neo98 installs Windows 98 without QEMU since 0.2.43, with Windows' own Setup engine (`tools/direct_setup.py` there). It is written for the CD, INFs and registry of 98, so neoME left it out and installs in QEMU as before. A version for ME would shorten the installation to a few minutes
 - [ ] The updater still looks at the releases of Neo98 (`REPOSITORY` in `tools/update_app.py`). Builds that are no release do not look at all; change it before the first release
 - [~] Texts that say "Windows 98": changed in the menu, the About panel and System Properties. Left: game machines, error messages, and `ProductName` in `src/win98_kernel_misc.h`
 

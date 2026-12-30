@@ -67,6 +67,8 @@ def main():
     with (out / 'host.log').open('w') as stream:
         run_result = subprocess.run(command,cwd=ROOT,env=env,stdout=stream,stderr=stream,text=True,timeout=65)
     log = (out / 'host.log').read_text()
+    # GTK's loader of pictures, in a test that runs in a sandbox itself.
+    log = log.replace('WARNING: Glycin running without sandbox.', '')
     assert run_result.returncode == 0, log[-3000:]
     assert 'CRITICAL' not in log and 'WARNING' not in log, log[-3000:]
     got = fixture_output(prog / 'CLIPGET1.OUT')

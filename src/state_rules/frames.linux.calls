@@ -27,6 +27,7 @@ transient  X86::Application::CommApi::Environment::Wait sites=1  # VCOMM wait re
 transient  X86::Application::CommonMemory::Compare sites=1  # one callback inside a call
 transient  X86::Application::CommonMessage::lambda::call sites=1  # TVM_SORTCHILDRENCB: the comparison callback retains the current control operation.
 resumable  X86::Application::ConfirmEndTask sites=2  # the target task remains in HostEndTask until the confirmation result is normalized and termination finishes
+transient  X86::Application::RunConsoleControlThread sites=1  # the handlers of a program whose console window closes
 transient  X86::Application::ConsoleApi sites=2  # a console read that waits for a key, and the handler of Ctrl+C
 resumable  X86::Application::ContinueCreateWindow sites=1  # restores the interrupted notification, then advances the recorded creation phase
 resumable  X86::Application::ContinueCreateWindow::lambda::call sites=8 llvm21=9  # each notification records its next phase before passing the callback tail; failed() callers share phase 4. LLVM 21 inlines failed() into both its callers (phases 1 and 3), so its call(4, WM_NCDESTROY) is there twice
@@ -235,7 +236,6 @@ resumable  X86::Application::Win16HostedLoad sites=3  # a fresh LoadLibrary16 ga
 loop       X86::Application::Win16Invoke sites=1  # a window procedure of the 16-bit side; the same mark as Call
 transient  X86::Application::Win16KernelCall sites=2  # one callback inside a call
 loop       X86::Application::Win16LibraryEntryPoint sites=1  # the entry of a 16-bit library; no mark, so no state while it runs
-transient  X86::Application::Win16LoadNamedLibrary sites=1  # 16-bit code inside one call (a driver, a library entry, an enumeration)
 transient  X86::Application::Win16MmioBridgeCall sites=1  # a 16-bit IO procedure inside one mmio call
 resumable  X86::Application::Win16OpenDialog::Begin sites=10  # typed primary file operation clears incoming promises and registers its exact owner
 resumable  X86::Application::Win16OpenDialog::ContinueAccept sites=1  # saved path and question result resume only the remaining validation/output

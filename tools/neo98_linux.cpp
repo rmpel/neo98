@@ -19,6 +19,7 @@
 #include "host_states_linux.h"
 #include "host_pause_mark.h"
 #include "host_setup_linux.h"
+#include "host_soundfont.h"
 #include "host_machine_state.h"
 #include "host_update.h"
 #include "host_devices/service.h"
@@ -579,6 +580,12 @@ int main(int argc, char **argv)
         bool *enabled;
     };
     bool seamless_enabled = options.seamless;
+    // A click on a window of the seamless view that has no focus is the
+    // guest's too, as on Windows; SDL would only take the focus with it.
+    const auto first_click = [](bool seamless) {
+        SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, seamless ? "1" : "0");
+    };
+    first_click(seamless_enabled);
     User::SetHostWindowSurfaces(seamless_enabled && LinuxGtk::wayland_canvas);
     CursorMove cursor_move{renderer.get(), &seamless, &seamless_enabled};
     X86::Application::SetHostCursorProvider(&cursor_move, [](void *context, int x, int y) {
@@ -696,6 +703,27 @@ int main(int argc, char **argv)
     // Maschine > Mikrofon in Windows.
     menu.microphone = options.microphone;
     Sound::Microphone::SetEnabled(menu.microphone);
+    // Machine > MIDI instruments. A file that is gone leaves the built-in
+    // tones; the setting stays.
+    menu.soundfont_included = !HostSoundFont::Included().empty();
+    menu.soundfont_kept = options.soundfont;
+    if (!options.soundfont.empty())
+    {
+        std::string error;
+        const bool okay = HostSoundFont::Choose(options.soundfont, error);
+        if (okay) menu.soundfont = options.soundfont;
+        printf("NEO98 HOST soundfont %s: %s\n", options.soundfont.c_str(), okay ? "loaded" : error.c_str());
+        fflush(stdout);
+    }
+    menu.extra_soundfont_kept = options.extra_soundfont;
+    if (!options.extra_soundfont.empty())
+    {
+        std::string error;
+        const bool okay = HostSoundFont::ChooseExtra(options.extra_soundfont, error);
+        if (okay) menu.extra_soundfont = options.extra_soundfont;
+        printf("NEO98 HOST extra soundfont %s: %s\n", options.extra_soundfont.c_str(), okay ? "loaded" : error.c_str());
+        fflush(stdout);
+    }
     menu.net_listen = session.network.ListenPolicy();
     printf("NEO98 network listen=%s\n", menu.net_listen.c_str());
     menu.seamless = options.seamless;
@@ -966,6 +994,14 @@ int main(int argc, char **argv)
     double frame_pump_ms = 0, frame_render_ms = 0, frame_menu_ms = 0;
     auto next_handoff = start;
     bool auto_paused = false;
+    bool desktop_active = true;
+    auto lose_focus = [&] {
+        User::TouchCancelAll(true);
+        session.app->KeyboardModifiers(0);
+        session.app->MouseButtons(session.app->mouse_x, session.app->mouse_y, 0);
+        buttons = 0;
+        X86::Application::HostActivation(false);
+    };
     bool resize_after_frame = false;
     bool fullscreen_from_seamless = restore_seamless_after_fullscreen;
     bool machine_paused = false;
@@ -1222,6 +1258,7 @@ int main(int argc, char **argv)
     };
     auto show_seamless = [&](bool value) {
         seamless_enabled = value;
+        first_click(value);
         User::SetHostWindowSurfaces(value && LinuxGtk::wayland_canvas);
         LinuxGtk::SetSeamless(value);
         if (value && !menu.seamless_dock)
@@ -1478,6 +1515,7 @@ int main(int argc, char **argv)
             LinuxGtk::redraw = false;
         }
         User::TouchPump();
+        const bool embedded_x11 = LinuxGtk::embedded && !LinuxGtk::wayland_canvas && !seamless_enabled;
         SDL_Event event;
         while (SDL_PollEvent(&event))
         {
@@ -1496,8 +1534,6 @@ int main(int argc, char **argv)
                               int(event.tfinger.pressure * 1024), event.tfinger.timestamp);
                 continue;
             }
-            if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
-                User::TouchCancelAll(true);
             if (event.type == SDL_KEYDOWN && !event.key.repeat && standing && machine_paused)
             {
                 const auto sym = event.key.keysym.sym;
@@ -1536,14 +1572,11 @@ int main(int argc, char **argv)
                 running = false;
             else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
             {
-                session.app->KeyboardModifiers(0);
-                session.app->MouseButtons(0, 0, 0);
-                buttons = 0;
-                X86::Application::HostActivation(false);
+                if (!embedded_x11) lose_focus();
             }
             else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
             {
-                X86::Application::HostActivation(true);
+                if (!embedded_x11) X86::Application::HostActivation(true);
                 if (seamless_enabled)
                     if (const unsigned h = seamless.Guest(event.window.windowID); h && h < 0xffff0000u)
                         X86::Application::RequestForeground(h);
@@ -1751,6 +1784,26 @@ int main(int argc, char **argv)
                 printf("NEO98 HOST microphone %s\n", menu.microphone ? "on" : "off");
                 fflush(stdout);
             }
+            else if (request.action == Action::SoundFont)
+            {
+                std::string error;
+                const bool okay = HostSoundFont::Choose(request.path, error);
+                printf("NEO98 HOST soundfont %s: %s\n", request.path.empty() ? "(built-in tones)" : request.path.c_str(),
+                       okay ? "loaded" : error.c_str());
+                fflush(stdout);
+                if (okay) menu.soundfont = menu.soundfont_kept = request.path;
+                else HostMenu::Notice("Could not use the SoundFont", (error + " The instruments were not changed.").c_str());
+            }
+            else if (request.action == Action::ExtraSoundFont)
+            {
+                std::string error;
+                const bool okay = HostSoundFont::ChooseExtra(request.path, error);
+                printf("NEO98 HOST extra soundfont %s: %s\n", request.path.empty() ? "(none)" : request.path.c_str(),
+                       okay ? "loaded" : error.c_str());
+                fflush(stdout);
+                if (okay) menu.extra_soundfont = menu.extra_soundfont_kept = request.path;
+                else HostMenu::Notice("Could not use the SoundFont", (error + " The instruments were not changed.").c_str());
+            }
             else if (request.action == Action::Report)
                 session.Report("host-request");
             else if (request.action == Action::Preferences)
@@ -1819,6 +1872,8 @@ int main(int argc, char **argv)
                 if (!guest_path) make.program_file = path;
                 make.source.scale = menu.scale;
                 make.source.refresh = menu.refresh;
+                make.source.soundfont = menu.soundfont_kept;
+                make.source.extra_soundfont = menu.extra_soundfont_kept;
                 make.source.seamless = menu.seamless;
                 make.source.online = menu.online;
                 make.source.net_listen = menu.net_listen;
@@ -1848,6 +1903,16 @@ int main(int argc, char **argv)
             }
             else if (request.action == Action::CtrlAltDelete)
                 X86::Application::RequestCtrlAltDelete();
+            else if (request.action == Action::SendKey)
+            {
+                X86::Application::HostActivation(true);
+                HostSendKey::Send(*session.app, request.value);
+                last_input_time = std::chrono::steady_clock::now();
+                if (menu.seamless)
+                    seamless.Raise();
+                else
+                    LinuxGtk::FocusCanvas();
+            }
             else if (request.action == Action::Fullscreen)
             {
                 menu.fullscreen = !menu.fullscreen;
@@ -2105,9 +2170,20 @@ int main(int argc, char **argv)
                 menu.cdrom_letter = 0;
             }
         }
-        const bool focused = focus_script >= 0 ? focus_script != 0 :
+        const bool host_focused =
             LinuxGtk::Active() ||
             (seamless_enabled ? seamless.HasFocus() : SDL_GetKeyboardFocus() == window.get());
+        // X11 can move focus between the GTK shell and its SDL child on
+        // a click. Only leaving both windows should dismiss guest menus.
+        // Check every frame since GTK can lose focus without another SDL event.
+        if (LinuxGtk::embedded && !LinuxGtk::wayland_canvas && !seamless_enabled &&
+            host_focused != desktop_active)
+        {
+            if (host_focused) X86::Application::HostActivation(true);
+            else lose_focus();
+        }
+        desktop_active = host_focused;
+        const bool focused = focus_script >= 0 ? focus_script != 0 : host_focused;
         const bool pause_now = menu.pause_unfocused && !focused;
         if (auto_paused != pause_now)
         {
@@ -2570,6 +2646,8 @@ int main(int argc, char **argv)
         arguments.emplace_back(menu.online ? "--online" : "--offline");
         arguments.emplace_back(menu.wifi ? "--wifi" : "--no-wifi");
         arguments.emplace_back(menu.microphone ? "--microphone" : "--no-microphone");
+        arguments.insert(arguments.end(), {"--soundfont", menu.soundfont_kept});
+        arguments.insert(arguments.end(), {"--soundfont-extra", menu.extra_soundfont_kept});
         arguments.insert(arguments.end(), {"--net-listen", menu.net_listen});
         arguments.emplace_back(menu.seamless_taskbar ? "--seamless-taskbar" : "--seamless-no-taskbar");
         arguments.emplace_back(menu.seamless_windows ? "--seamless-windows" : "--seamless-layer");

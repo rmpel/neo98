@@ -65,6 +65,10 @@ def comparison_assets():
     import importlib
     if not (ROOT / 'tools/unicorn_assets.py').is_file():
         raise RuntimeError('Comparison fixtures are unavailable in the public release; use a runtime-content host')
+    # tools/test_host.py made them before its first test; making them again
+    # took every test 6.5 s under one lock and rewrote files others read.
+    if os.environ.get('NEO98_ASSETS_READY') == str(ROOT):
+        return
     # The tests of a host suite run side by side, and the fixtures are files
     # of one folder: one writer at a time, or a tool reads a definition file
     # another test is just writing.
@@ -122,7 +126,7 @@ def dos_vm_objects(flags, cache):
     # The core is a dynamic library the provider opens once per session;
     # the provider knows where it lies.
     core = core_dylib()
-    objects = compile_objects(ROOT, [ROOT / 'tools/host_dos_vm.cpp'], [*flags, f'-DNEO98_DOSBOX_CORE="{core.relative_to(ROOT)}"', f'-DNEO98_DOS_CORE_ID="{state_identity()}"'],
+    objects = compile_objects(ROOT, [ROOT / 'tools/host_dos_vm.cpp', ROOT / 'tools/host_soundfont.cpp'], [*flags, f'-DNEO98_DOSBOX_CORE="{core.relative_to(ROOT)}"', f'-DNEO98_DOS_CORE_ID="{state_identity()}"'],
                               neo98.tool_environment(), cache)
     return objects
 
@@ -136,15 +140,13 @@ def link_runner(flags, compile_flags, source, inputs, link_flags, temporary, env
     bundle for every runner, costing about a gigabyte of memory and several
     cores per test, and the bundle was deleted right after the link anyway.
     """
-    obj = Path(str(temporary) + '.o')
-    try:
-        subprocess.run(['clang++', *flags, *compile_flags, '-c', str(ROOT / 'tools' / source), '-o', str(obj)],
-                       cwd=ROOT, env=env, check=True)
-        subprocess.run(['clang++', *flags, str(obj), *map(str, (i for i in inputs if i is not None)), *link_flags, '-o', str(temporary)],
-                       cwd=ROOT, env=env, check=True)
-        sign_for_hypervisor(temporary)
-    finally:
-        obj.unlink(missing_ok=True)
+    from native_build import compile_objects
+    # Many tests link the same runner source: its object comes from the cache.
+    obj, = compile_objects(ROOT, [ROOT / 'tools' / source], [*flags, *compile_flags], env,
+                           ROOT / 'build/native-app/object-cache')
+    subprocess.run(['clang++', *flags, str(obj), *map(str, (i for i in inputs if i is not None)), *link_flags, '-o', str(temporary)],
+                   cwd=ROOT, env=env, check=True)
+    sign_for_hypervisor(temporary)
 
 
 @contextmanager
@@ -471,8 +473,25 @@ def build_test(source, name, *, prepare_assets=True, dos_vm=False, vulkan=None):
     # Two tests may want the same runner at the same time: link to a private
     # name and move it into place, so neither reads a half-written binary.
     temporary = out / f'.{name}.{os.getpid()}'
-    link_runner(FLAGS, [*stamp_flags(FLAGS), *gpu_flags], source, [*objects, *metal, *extra, library],
-                [*(['-Wl,-rpath,' + str(library.parent)] if library else ['-ldl', '-pthread']), *frameworks], temporary, env)
+    inputs = [*objects, *metal, *extra, library]
+    link_flags = [*(['-Wl,-rpath,' + str(library.parent)] if library else ['-ldl', '-pthread']), *frameworks]
+    compile_flags = [*stamp_flags(FLAGS), *gpu_flags]
+    # A hundred tests link the same source against the same objects under a
+    # name of their own: they get clones of one program (85 MB each otherwise).
+    from native_build import _hash, _identity, build_environment, compile_objects, locked
+    runner, = compile_objects(ROOT, [ROOT / 'tools' / source], [*FLAGS, *compile_flags], env, out / 'object-cache')
+    files = [p for p in map(Path, [runner, *(i for i in inputs if i is not None)])]
+    key = _identity({'flags': FLAGS, 'link': list(map(str, link_flags)), 'environment': build_environment(env),
+                     'files': [[str(p), p.stem if p.suffix == '.o' and p.parent.name == 'objects' else _hash(p)] for p in files]})
+    shared = out / 'runners'
+    shared.mkdir(exist_ok=True)
+    with locked(shared / (key + '.lock')):
+        program = shared / key
+        if not program.is_file():
+            pending = shared / f'.{key}.{os.getpid()}'
+            link_runner(FLAGS, compile_flags, source, inputs, link_flags, pending, env)
+            os.replace(pending, program)
+    subprocess.run(['cp', *(['-c'] if sys.platform == 'darwin' else ['--reflink=auto']), str(program), str(temporary)], check=True)
     os.replace(temporary, binary)
     return binary
 
@@ -601,6 +620,8 @@ def build_fast(source, name, *, compile_flags=(), link_flags=(), extra_inputs=()
     """
     replaced = replaced or {}
     hives_only = source in ('neo98_linux.cpp', 'neo98_cli.cpp', 'neo98_kms.cpp')
+    if source == 'neo98_cli.cpp' and not native_x64():
+        link_flags = [*link_flags, '-liconv']   # the console's code pages; a library of its own on macOS
     # The headless probe of the tests and the runner of the Linux session's
     # cursor bounds are built as the hosts are too: they read the tables of
     # drive C: when they start (tools/probe_application.cpp,

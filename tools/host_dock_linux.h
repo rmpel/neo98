@@ -2,6 +2,7 @@
 #pragma once
 #include "host_game_machine.h"
 #include <gdk-pixbuf/gdk-pixbuf.h>
+#include <chrono>
 #include <map>
 #include <set>
 
@@ -9,6 +10,20 @@ namespace LinuxDock
 {
 inline std::string machine, game;
 inline std::map<std::string, std::string> written;
+using Clock = std::chrono::steady_clock;
+inline std::map<std::string, Clock::time_point> added; // launchers the desktop did not have before
+// GNOME Shell takes about five seconds to notice a new launcher. A window
+// that opens before that gets the app of another window of this process, and
+// keeps it. How often the windows of `id` have to name their class again,
+// for the shell to look the launcher up: once it should know it, and once
+// more for a slow desktop.
+inline unsigned Announcements(const std::string &id)
+{
+    const auto found = added.find(id);
+    if (found == added.end()) return 0;
+    const auto age = Clock::now() - found->second;
+    return age >= std::chrono::seconds(15) ? 2 : age >= std::chrono::seconds(7) ? 1 : 0;
+}
 inline std::string Quote(const std::string &text)
 {
     std::string argument, result = "\"";
@@ -76,8 +91,12 @@ inline std::string Ensure(const std::string &program, const char *name, int widt
         if (!saved || rename(temporary.c_str(), icon.c_str())) { unlink(temporary.c_str()); return id; }
     }
     const auto entry = directory + "/" + id + ".desktop", temporary = entry + "." + std::to_string(getpid());
+    const bool known = !access(entry.c_str(), F_OK);
     if (HostGameMachine::WriteText(temporary, text, 0644) && !rename(temporary.c_str(), entry.c_str()))
+    {
         written[id] = std::move(signature);
+        if (!known) added[id] = Clock::now();
+    }
     else unlink(temporary.c_str());
     return id;
 }

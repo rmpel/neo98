@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // New Win32/HFILE ABI adapter for NEO98's native RAM volume.
 #include "x86_app.h"
+#include "dos_vm.h"
 #include "win98_szdd.h"
 #include "win98_volume_information.h"
 #include "win98_drive_type.h"
 #include "win98_path_family.h"
+#include "win98_short_alias.h"
 #include "win98_disk_space.h"
 #include "win98_file_open.h"
 #include "win98_file_times.h"
@@ -27,9 +29,21 @@ namespace
 // two bytes more wiped the filter's first character (an empty file list).
 constexpr unsigned FindDataBytes = 318;
 unsigned Fold(unsigned c) { return c >= 'a' && c <= 'z' ? c - 32 : c; }
-bool PathEqual(const char *a,const char *b) {
-    while(*a&&Fold(*a)==Fold(*b))++a,++b;
-    return *a==*b;
+// Use the same case pairs as Files::Store for long names and 8.3 aliases.
+bool SameLetter(unsigned char a, unsigned char b)
+{
+    return Win98ShortAlias::NameFold(a) == Win98ShortAlias::NameFold(b);
+}
+bool CurrentDirectory(const Files::Session &files, const char *path)
+{
+    const char *a = path, *b = files.current;
+    if (!SameLetter(*a, *b)) return false; // different drives
+    while (*a && SameLetter(*a, *b)) ++a, ++b;
+    if (*a == *b) return true;
+    // A long name and its 8.3 alias identify the same directory. Any
+    // component can use either spelling, including the current path itself.
+    unsigned target, current;
+    return !files.store.Lookup(path, target) && !files.store.Lookup(files.current, current) && target == current;
 }
 unsigned LookupNameError(const char *path,unsigned error)
 {
@@ -48,7 +62,7 @@ bool MatchPlain(const char *pattern, const char *name)
     const char *star = nullptr, *retry = nullptr;
     while (*name)
     {
-        if (*pattern == '?' || Fold((unsigned char)*pattern) == Fold((unsigned char)*name))
+        if (*pattern == '?' || SameLetter(*pattern, *name))
             ++pattern, ++name;
         else if (*pattern == '*')
             star = pattern++, retry = name;
@@ -556,7 +570,7 @@ unsigned Application::FileApi(ApiName name, const unsigned *a)
         break;
     API(RemoveDirectoryA)
         // The process's current directory stays valid until it changes away.
-        e = PathEqual(absolute, files.current) ? 16 : files.store.Remove(absolute, true); break;
+        e = CurrentDirectory(files, absolute) ? 16 : files.store.Remove(absolute, true); break;
     API(DeleteFileA) e = files.store.Remove(absolute, false); break;
     API(MoveFileA)
     {

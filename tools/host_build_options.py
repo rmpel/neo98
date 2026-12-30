@@ -31,8 +31,6 @@ def resolve(target='auto', gpu='auto', *, cli=False):
     if target != 'auto' and target != local:
         raise RuntimeError(f'--target {target} cannot build on {sys.platform} {machine}; cross compilation is unavailable')
     if cli:
-        if local != 'linux-x64':
-            raise RuntimeError('cli and build-cli currently require Linux x86_64')
         if gpu not in ('auto', 'none'):
             raise RuntimeError('The CLI build has no GPU backend; use --gpu none or omit --gpu')
         return local, 'none'

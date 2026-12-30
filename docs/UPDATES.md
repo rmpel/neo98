@@ -93,4 +93,6 @@ version removes it.
 `--version` prints the version of a package, and `--state-engines` the layouts
 of saved states it reads. A release changes the layout of DOS states whenever
 `tools/build_dosbox_pure.py` or its patches change; everybody with such states
-is then asked, so changes to the DOS machine are best kept together.
+is then asked. Where a change leaves them readable, checked with states of the
+last release, `COMPATIBLE_KEYS` in that file keeps their layout's name. Other
+changes to the DOS machine are best kept together.

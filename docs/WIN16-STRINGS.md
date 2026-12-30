@@ -31,7 +31,9 @@ As Windows 98 SE and 95 OSR2 do (measured under QEMU with
   linear address 0, the interrupt table of real mode. In Windows
   `lstrlen(NULL)` is 3 there, the length of the first vector's bytes;
   `lstrcpy(buffer, NULL)` copies them, `lstrcpy(NULL, "hello")` writes over
-  them and answers 0:0, `lstrcmp(NULL, "a")` is -1. Neo98 does the same with
+  them and answers 0:0, `lstrcmp(NULL, "a")` is -1. `lstrcat` and `lstrcpyn`
+  answer 0:0 for a null destination too, and `AnsiNext(NULL)` 0:1 where a
+  character stands at 0 (measured in Windows 98 SE only). Neo98 does the same with
   its machine's first megabyte, which holds other bytes at 0.
 - USER compares and folds with tables of the system locale 409h (USER's
   data says which; the drives of Windows 98 SE and 95 OSR2 here are 409h,

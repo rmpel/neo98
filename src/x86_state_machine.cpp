@@ -36,7 +36,9 @@ namespace MachineState
 namespace
 {
 constexpr unsigned long long StreamMagic = 0x4554415453383941ull; // "A98STATE"
-constexpr unsigned ProcessCapacity = 64;
+// Every process a session has room for: a state that left some out would load
+// without them.
+constexpr unsigned ProcessCapacity = Win98SessionArena::HolderCapacity;
 // The calls a thread may stand in. Each of them only waits: it has changed
 // nothing by the time it suspends the thread, and made again it waits again
 // (a Sleep for its whole time, a wait with its whole timeout).
@@ -345,7 +347,7 @@ struct Machine
             return false;
         }
         if (eip == 0x71000f10 || eip == 0x71000f30 || eip == Application::CloseProgramThread ||
-            eip == Application::AccessConfirmThread)
+            eip == Application::AccessConfirmThread || eip == Application::ConsoleControlThread)
         {
             if (eip == Application::CloseProgramThread && frames && a.SavedCloseProgramThread(index)) return true;
             snprintf(why, bytes, "%s thread %u is a thread of the port that keeps its state on the host stack (%08x)",
