@@ -940,7 +940,7 @@ struct Machine
     static X86::Cpu *NewProcessor(const char *purpose, X86::CpuBackend engine, bool pair)
     {
         X86::Cpu *cpu = nullptr;
-#ifdef __linux__
+#if defined(__linux__) && defined(__x86_64__)
         if (engine == X86::CpuBackend::Fex || engine == X86::CpuBackend::Unicorn) engine = X86::CpuBackend::Native;
 #endif
         if (X86::CreateCpu(engine, cpu, purpose) != X86::CpuError::Ok || !cpu)

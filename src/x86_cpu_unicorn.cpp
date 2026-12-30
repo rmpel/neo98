@@ -89,7 +89,7 @@ class UnicornCpu final : public Cpu
   public:
     unsigned ImageDataPageSize() const override
     {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(__aarch64__)
         return getpagesize() == 16384 ? 16384 : 0;
 #else
         return 0;
@@ -297,6 +297,10 @@ class UnicornCpu final : public Cpu
         // have the CPU whose registers the patch group hands out.
         unsigned long long value = 0;
         error = uc_reg_read(uc, UC_X86_REG_EAX, &value);
+        if (error)
+            return error;
+        uc_x86_mmr interrupts = {0, GuestIdtBase, GuestIdtLimit, 0};
+        error = uc_reg_write(uc, UC_X86_REG_IDTR, &interrupts);
         if (error)
             return error;
         if (const auto registers = Extensions().registers)

@@ -106,8 +106,26 @@ def native_x64():
     return sys.platform == 'linux' and platform.machine() == 'x86_64'
 
 
+def linux_arm64():
+    """A Raspberry Pi 4 or 5 or another 64-bit ARM computer with Linux: the
+    windows, menus and Vulkan of the Linux host, and the x86 engines of the
+    Mac, FEX and Unicorn (docs/RASPBERRY-PI.md)."""
+    return sys.platform == 'linux' and platform.machine() == 'aarch64'
+
+
+def linux_host():
+    """Whether the hosts are those of Linux (tools/neo98_linux.cpp). Which
+    engine runs the x86 code is another question: native_x64."""
+    return native_x64() or linux_arm64()
+
+
+def has_fex():
+    """Whether 32-bit processes run on FEXCore here (fex_objects)."""
+    return (sys.platform == 'darwin' or linux_arm64()) and os.environ.get('NEO98_WITH_FEX') != '0'
+
+
 def fiber_source():
-    return ROOT / ('src/fiber_x86_64.S' if native_x64() else 'src/fiber_aarch64.S')
+    return ROOT / ('src/fiber_x86_64.S' if platform.machine() == 'x86_64' else 'src/fiber_aarch64.S')
 
 
 def runtime_sources():
@@ -241,7 +259,7 @@ def sign_for_hypervisor(binary):
 
 def arm64_objects(flags, cache):
     """The machine of ARM64 processes on macOS and its framework."""
-    if sys.platform != 'darwin':
+    if sys.platform != 'darwin' or platform.machine() != 'arm64':
         return [], []
     from native_build import compile_objects
     objects = compile_objects(ROOT, [ROOT / 'tools/host_arm64_cpu.cpp'], flags, neo98.tool_environment(), cache)
@@ -321,15 +339,15 @@ def host_menu_objects(flags, cache, host_media=False):
 
 
 def fex_objects(flags, cache):
-    """FEXCore behind X86::Cpu, the engine of 32-bit processes on the macOS
-    host (tools/host_fex_cpu.cpp). Always linked on
-    macOS; tools/build_fex_host.py builds the patched libraries the first time.
+    """FEXCore behind X86::Cpu, the engine of 32-bit processes on ARM64, macOS
+    and Linux (tools/host_fex_cpu.cpp). Always linked
+    there; tools/build_fex_host.py builds the patched libraries the first time.
     NEO98_CPU=unicorn goes back to Unicorn at run time, and NEO98_WITH_FEX=0
     leaves FEXCore out of the link altogether."""
     if native_x64():
         from native_build import compile_objects
         return compile_objects(ROOT, [ROOT / 'tools/host_native_cpu.cpp', ROOT / 'tools/direct_bridge.S'], flags, neo98.tool_environment(), cache)
-    if sys.platform != 'darwin' or os.environ.get('NEO98_WITH_FEX') == '0':
+    if not has_fex():
         return []
     import build_fex_host
     from native_build import compile_objects
@@ -341,11 +359,11 @@ def fex_objects(flags, cache):
 
 def test_engines():
     """The x86 engines a test runs its checks on, one after the other: FEX
-    and Unicorn on macOS, the native CPU on Linux x64, Unicorn elsewhere. The
+    and Unicorn on ARM64, the native CPU on Linux x64, Unicorn elsewhere. The
     names are values of NEO98_CPU (src/x86_cpu.cpp, ProcessCpuBackend)."""
     if native_x64():
         return ('native',)
-    if sys.platform == 'darwin':
+    if sys.platform == 'darwin' or linux_arm64():
         return ('fex', 'unicorn')
     return ('unicorn',)
 
@@ -356,14 +374,14 @@ ENGINE_NAMES = ('fex', 'unicorn', 'native')
 
 def process_engine():
     """The engine a runner built by this module gives a 32-bit process:
-    'fex' on macOS unless NEO98_CPU=unicorn or NEO98_WITH_FEX=0 say
+    'fex' on ARM64 unless NEO98_CPU=unicorn or NEO98_WITH_FEX=0 say
     otherwise, 'native' on Linux x64 and 'unicorn' on other platforms
     (src/x86_cpu.h, ProcessCpuBackend)."""
     if native_x64():
         return os.environ.get('NEO98_CPU', 'native')
     if os.environ.get('NEO98_CPU') == 'fex':
         return 'fex'
-    if sys.platform != 'darwin' or os.environ.get('NEO98_CPU') == 'unicorn' or os.environ.get('NEO98_WITH_FEX') == '0':
+    if not has_fex() or os.environ.get('NEO98_CPU') == 'unicorn':
         return 'unicorn'
     return 'fex'
 
@@ -460,8 +478,8 @@ def build_test(source, name, *, prepare_assets=True, dos_vm=False, vulkan=None):
     extra = dos_vm_objects(FLAGS, out / 'object-cache') if dos_vm else []
     # DOS probes use the same GPU selection as the desktop host. Without
     # this, NEO98_PROBE_GPU silently installs no backend on Linux.
-    with_vulkan = native_x64() and (vulkan if vulkan is not None else
-                                  dos_vm and os.environ.get('NEO98_WITH_VULKAN', '1') == '1')
+    with_vulkan = linux_host() and (vulkan if vulkan is not None else
+                                   dos_vm and os.environ.get('NEO98_WITH_VULKAN', '1') == '1')
     gpu_flags = ['-DNEO98_WITH_VULKAN'] if with_vulkan else []
     if with_vulkan:
         extra += vulkan_objects()
@@ -500,9 +518,16 @@ FAST_FLAGS = ['-std=c++17', '-O2', '-g', '-Werror=implicit-fallthrough', *MACOS_
 if native_x64():
     FLAGS += ['-DNEO98_NO_UNICORN']
     FAST_FLAGS += ['-DNEO98_NO_UNICORN']
+if linux_arm64():
+    # `char` is signed on Linux x64 and on the Mac, and unsigned here by default.
+    # The sources are written and tested with the signed one, and a saved state
+    # tells text (`char`) from bytes (`unsigned char`) by it.
+    FLAGS += ['-fsigned-char']
+    FAST_FLAGS += ['-fsigned-char']
+if linux_host():
     # The chain of a waiting thread (MachineState::Chains, the step
     # wstate=chains) follows the frame pointers of its host stack, which
-    # ARM64 always keeps and x86-64 drops at -O2.
+    # macOS always keeps and Linux drops at -O2.
     FAST_FLAGS += ['-fno-omit-frame-pointer', '-mno-omit-leaf-frame-pointer']
 # The sources of src/ in the optimised builds keep every variable with static
 # storage whole and at one address: the layout table of a saved state reads
@@ -514,7 +539,7 @@ if native_x64():
 # pass the fixtures moved by -5 to +1 % and Pinball by about -4 % CPU per API
 # call, within the noise of a loaded machine; the flag stays.
 STATE_FLAGS = ['-mllvm', '-opt-disable=globalopt', '-mllvm', '-opt-bisect-verbose=0']
-if native_x64():
+if linux_host():
     # LLVM 18 runs O2 through an explicit pipeline without globalopt.
     # The globals then retain the objects described by their DWARF types.
     STATE_FLAGS = ['-fstandalone-debug', '--neo98-state-layout']
@@ -620,7 +645,7 @@ def build_fast(source, name, *, compile_flags=(), link_flags=(), extra_inputs=()
     """
     replaced = replaced or {}
     hives_only = source in ('neo98_linux.cpp', 'neo98_cli.cpp', 'neo98_kms.cpp')
-    if source == 'neo98_cli.cpp' and not native_x64():
+    if source == 'neo98_cli.cpp' and sys.platform == 'darwin':
         link_flags = [*link_flags, '-liconv']   # the console's code pages; a library of its own on macOS
     # The headless probe of the tests and the runner of the Linux session's
     # cursor bounds are built as the hosts are too: they read the tables of
@@ -629,10 +654,10 @@ def build_fast(source, name, *, compile_flags=(), link_flags=(), extra_inputs=()
     # headers of build/generated.
     content = hives_only or source in ('probe_application.cpp', 'test_cursor_bounds.cpp')
     fast_flags = [*FAST_FLAGS, *(['-DNEO98_RUNTIME_CONTENT'] if content else [])]
-    if native_x64():
+    if linux_host():
         os.environ['PATH'] = neo98.tool_environment()['PATH']
     if not content:
-        if native_x64():
+        if linux_host():
             neo98.win98_assets(); neo98.text_assets(); neo98.user_assets(); neo98.frame_control_assets()
             neo98.dialog_assets(); neo98.registry_assets(); neo98.message_table_assets()
             comparison_assets()
@@ -645,6 +670,8 @@ def build_fast(source, name, *, compile_flags=(), link_flags=(), extra_inputs=()
     out.mkdir(exist_ok=True)
     env = neo98.tool_environment()
     arm64_table()
+    # First, because it fetches the headers src/x86_cpu_unicorn.cpp includes.
+    library = unicorn_library()
     objects = compile_objects(ROOT,
         [fiber_source(), *[ROOT / 'src' / f'{s}.cpp' for s in runtime_sources()
                            if not (content and s == 'registry') and f'{s}.cpp' not in replaced]],
@@ -654,10 +681,9 @@ def build_fast(source, name, *, compile_flags=(), link_flags=(), extra_inputs=()
                                    env, out / 'object-cache-fast')
     if content:
         objects += compile_objects(ROOT, [ROOT / 'src/registry.cpp'], [*fast_flags, *STATE_FLAGS, '-DNEO98_NO_REGISTRY_IMAGE'], env, out / 'object-cache-fast')
-    library = unicorn_library()
     metal, frameworks = host_metal_objects(fast_flags, out / 'object-cache-fast')
     metal = [*metal, *fex_objects(fast_flags, out / 'object-cache-fast')]
-    if native_x64():
+    if linux_host():
         metal += compile_objects(ROOT, [ROOT / 'tools/host_state_alloc_linux.cpp'], fast_flags, env, out / 'object-cache-fast')
     machine, machine_frameworks = arm64_objects(fast_flags, out / 'object-cache-fast')
     metal += machine
@@ -666,7 +692,7 @@ def build_fast(source, name, *, compile_flags=(), link_flags=(), extra_inputs=()
     if hives_only:
         release_dependencies(objects, out / 'object-cache-fast', binary)
     sidecars = ('.objects.json', '.layout') if source == 'neo98_linux.cpp' else (
-        ('.objects.json',) if native_x64() else ())
+        ('.objects.json',) if linux_host() else ())
     with cached_runner(binary, fast_flags, [*stamp_flags(fast_flags), *compile_flags],
                        source, [*metal, library, *extra_inputs],
                        [*(['-Wl,-rpath,' + str(library.parent)] if library else ['-ldl', '-pthread']),
@@ -674,7 +700,7 @@ def build_fast(source, name, *, compile_flags=(), link_flags=(), extra_inputs=()
                        out / 'object-cache-fast', sidecars) as temporary:
         if temporary is None:
             return binary
-        if native_x64():
+        if linux_host():
             records = []
             linked = {str(obj) for obj in objects}
             for entry in (out / 'object-cache-fast/entries').glob('*.json'):
@@ -725,7 +751,7 @@ def build_host(source='neo98_host.cpp', name='neo98-host', replaced=None, saniti
     cache_name = 'object-cache-state-asan' if sanitized else 'object-cache-fast'
     if sanitized and name == 'neo98-host':
         name = 'neo98-host-asan'
-    if native_x64() and source == 'neo98_host.cpp':
+    if linux_host() and source == 'neo98_host.cpp':
         if host_media:
             from unicorn_dependencies import ensure
             ensure('stb')
@@ -879,9 +905,18 @@ def build_kms_host(*, vulkan=None, host_media=None):
     SDL for sound only (tools/neo98_kms.cpp).
 
     host_media: build host media in (with_host_media), as build_host does.
-    vulkan: as build_host, Vulkan unless NEO98_WITH_VULKAN=0."""
-    if not native_x64():
-        raise RuntimeError('neo98-kms is built for Linux x64')
+    vulkan: as build_host, Vulkan unless NEO98_WITH_VULKAN=0.
+
+    On the Mac: neo98-host behind a launcher that takes the options of
+    neo98-kms (tools/kms_on_mac.py), for the host tests."""
+    if sys.platform == 'darwin':
+        build_host(host_media=host_media)
+        launcher = ROOT / 'build/native-app/neo98-kms'
+        launcher.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{ROOT}/tools/kms_on_mac.py" "$@"\n')
+        launcher.chmod(0o755)
+        return launcher
+    if not linux_host():
+        raise RuntimeError('neo98-kms is built for Linux')
     if vulkan is None:
         vulkan = os.environ.get('NEO98_WITH_VULKAN', '1') == '1'
     from build_host_devices import build as build_hardware_manager
@@ -947,8 +982,8 @@ def vulkan_objects():
 def build_probe(*, vulkan=False):
     """Build the headless native runner used for Linux graphics and app tests."""
     if vulkan:
-        if not native_x64():
-            raise RuntimeError('The Vulkan probe requires Linux x86_64')
+        if not linux_host():
+            raise RuntimeError('The Vulkan probe requires Linux')
         return build_fast('probe_application.cpp', 'neo98-probe-vulkan',
                           compile_flags=['-DNEO98_WITH_VULKAN'], link_flags=['-lvulkan'],
                           extra_inputs=vulkan_objects())

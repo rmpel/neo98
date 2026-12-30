@@ -227,6 +227,74 @@ static void TestBatches(Gpu::Backend &gpu)
     gpu.Release(next.bits, other.size() * sizeof(unsigned));
     gpu.Release(depth.bits, depths.size() * sizeof(unsigned short));
 }
+static long ResidentKib()
+{
+    long kib = 0;
+    char line[256];
+    FILE *status = fopen("/proc/self/status", "r");
+    assert(status);
+    while (fgets(line, sizeof line, status))
+        if (!strncmp(line, "VmRSS:", 6)) kib = atol(line + 6);
+    fclose(status);
+    return kib;
+}
+// The large draw of a scene is not always the same one of the picture. Once
+// every place in the picture kept a buffer as large as the largest draw it
+// ever had, until the GPU of a Raspberry Pi had no memory left (3DMark03).
+// 64 pictures with 2.8 MB of vertices each need no more than a few of them.
+// With a driver whose buffers are not memory of the process only the pictures
+// are checked.
+static void TestDrawMemory(Gpu::Backend &gpu)
+{
+    struct Vertex { float x, y, z, rhw; unsigned color; float pad[2]; };
+    std::vector<unsigned> pixels(64 * 64, 0);
+    Gpu::Surface color;
+    color.bits = reinterpret_cast<unsigned char *>(pixels.data());
+    color.width = color.height = 64;
+    color.pitch = 256;
+    color.bit_count = 32;
+    color.r_mask = 0xff0000;
+    color.g_mask = 0xff00;
+    color.b_mask = 0xff;
+    Gpu::State state;
+    state.viewport_width = state.viewport_height = 64;
+    constexpr unsigned Draws = 64, Large = 99999;
+    std::vector<Vertex> large(Large, Vertex{0, 0, 0, 1, 0, {0, 0}});
+    long before = 0, after = 0;   // the least of eight pictures: a driver has memory of its own
+    for (unsigned picture = 0; picture < Draws; ++picture)
+    {
+        assert(gpu.Begin(color, nullptr));
+        gpu.Clear(1, 0xff0000ff, 1, 0, nullptr, 0, state);
+        for (unsigned i = 0; i < Draws; ++i)
+        {
+            const float x = float(i % 8 * 8), y = float(i / 8 * 8);
+            const unsigned tint = 0xff000000 | (i * 3 + 1) << 16 | (picture + 1) << 8;
+            const Vertex cell[] = {{x, y, 0, 1, tint, {0, 0}}, {x + 16, y, 0, 1, tint, {0, 0}}, {x, y + 16, 0, 1, tint, {0, 0}}};
+            const bool heavy = i == picture;
+            if (heavy) memcpy(large.data(), cell, sizeof cell);
+            Gpu::Draw draw;
+            draw.primitive = Gpu::TriangleList;
+            draw.fvf = 0x144;
+            draw.stride = sizeof(Vertex);
+            draw.vertices = reinterpret_cast<const unsigned char *>(heavy ? large.data() : cell);
+            draw.vertex_count = heavy ? Large : 3;
+            draw.primitive_count = draw.vertex_count / 3;
+            gpu.Draw(draw, state);
+        }
+        gpu.End();
+        gpu.Sync(color, false);
+        for (unsigned i = 0; i < Draws; ++i)
+            assert(pixels[(i / 8 * 8 + 1) * 64 + i % 8 * 8 + 1] == ((i * 3 + 1) << 16 | (picture + 1) << 8));
+        if (picture >= 8 && picture < 16)
+            before = picture == 8 ? ResidentKib() : std::min(before, ResidentKib());
+        if (picture >= Draws - 8)
+            after = picture == Draws - 8 ? ResidentKib() : std::min(after, ResidentKib());
+    }
+    const long grown = after - before;
+    printf("draw memory: %ld KiB more after %u pictures\n", grown, Draws);
+    assert(grown < 64 * 1024);
+    gpu.Release(color.bits, pixels.size() * sizeof(unsigned));
+}
 // A depth buffer larger than the target: Direct3D asks only that it covers
 // the target. Giants renders into a 256x256 texture with the depth buffer of
 // the screen attached. The target uses the upper left part of the buffer and
@@ -265,6 +333,88 @@ static void TestLargerDepth(Gpu::Backend &gpu)
     assert(!gpu.Begin(color, &depth));
     gpu.Release(color.bits, pixels.size() * sizeof(unsigned));
     gpu.Release(depth.bits, depths.size() * sizeof(unsigned short));
+}
+// What a program wrote into its depth buffer comes back from the GPU as it
+// was, stencil included, and an OpenGL depth buffer, which has no memory,
+// keeps its values while another one is attached. With 24 bits on the GPU as
+// with 32 (NEO98_VULKAN_DEPTH in tools/host_vulkan.cpp).
+static void TestDepthValues(Gpu::Backend &gpu)
+{
+    std::vector<unsigned> pixels(64), depths(64), other(64, 0xffffffff);
+    Gpu::Surface color;
+    color.bits = reinterpret_cast<unsigned char *>(pixels.data());
+    color.width = color.height = 8;
+    color.pitch = 32;
+    color.bit_count = 32;
+    color.r_mask = 0xff0000;
+    color.g_mask = 0xff00;
+    color.b_mask = 0xff;
+    color.handle = 200;
+    Gpu::Surface depth = color;
+    depth.bits = reinterpret_cast<unsigned char *>(depths.data());
+    depth.z_bits = 24;
+    depth.stencil_bits = 8;
+    depth.depth = true;
+    depth.handle = 201;
+    auto written = [](unsigned i) { return (i * 4 + 1) << 24 | (i * 0x41041 & 0xffffff); };
+    for (unsigned i = 0; i < 64; ++i)
+        depths[i] = written(i);
+    depths[1] = 0x55ffffff;
+    Gpu::State state;
+    state.viewport_width = state.viewport_height = 8;
+    const int corner[] = {7, 7, 8, 8};
+    assert(gpu.Begin(color, &depth));
+    gpu.Clear(6, 0, .5f, 0xa5, corner, 1, state);
+    gpu.End();
+    gpu.SyncDepth(depth);
+    const char *choice = getenv("NEO98_VULKAN_DEPTH");
+    // A 32-bit float is off by one at most, 24 bits are the very same.
+    const unsigned slack = choice && !strcmp(choice, "24") ? 0 : 1;
+    for (unsigned i = 0; i < 63; ++i)
+    {
+        const unsigned expected = i == 1 ? 0x55ffffff : written(i), z = expected & 0xffffff, got = depths[i] & 0xffffff;
+        assert(depths[i] >> 24 == expected >> 24 && (got > z ? got - z : z - got) <= slack);
+    }
+    assert(depths[63] >> 24 == 0xa5 && (depths[63] & 0xffffff) >= 0x7fffff && (depths[63] & 0xffffff) <= 0x800000);
+    // Depth on the GPU only: the left half nearer than the quad, another
+    // buffer in between, then the quad passes on the right half alone.
+    unsigned token = 0x12345678;
+    Gpu::Surface kept = depth, between = depth;
+    kept.bits = reinterpret_cast<unsigned char *>(&token);
+    kept.handle = 202;
+    kept.gpu_only_depth = true;
+    between.bits = reinterpret_cast<unsigned char *>(other.data());
+    between.handle = 203;
+    const int half[] = {0, 0, 4, 8};
+    assert(gpu.Begin(color, &kept));
+    gpu.Clear(7, 0xff000000, 1, 0, nullptr, 0, state);
+    gpu.Clear(2, 0, .25f, 0, half, 1, state);
+    gpu.End();
+    assert(gpu.Begin(color, &between));
+    gpu.Clear(2, 0, 0, 0, nullptr, 0, state);
+    gpu.End();
+    struct Vertex { float x, y, z, rhw; unsigned color; };
+    const Vertex triangle[] = {{0, 0, .5f, 1, 0xff00ff00}, {16, 0, .5f, 1, 0xff00ff00}, {0, 16, .5f, 1, 0xff00ff00}};
+    Gpu::Draw draw;
+    draw.primitive = Gpu::TriangleList;
+    draw.fvf = 0x44;
+    draw.stride = sizeof(Vertex);
+    draw.vertices = reinterpret_cast<const unsigned char *>(triangle);
+    draw.vertex_count = 3;
+    draw.primitive_count = 1;
+    state.render[7] = 1;   // depth test,
+    state.render[23] = 4;  // less or equal
+    state.render[22] = 1;  // no culling
+    assert(gpu.Begin(color, &kept));
+    gpu.Draw(draw, state);
+    gpu.End();
+    gpu.Sync(color, false);
+    assert(token == 0x12345678 && pixels[8 + 1] == 0 && pixels[8 + 6] == 0xff00);
+    gpu.Forget(kept.owner, kept.handle);
+    gpu.Release(color.bits, 256);
+    gpu.Release(depth.bits, 256);
+    gpu.Release(between.bits, 256);
+    puts("VULKAN DEPTH VALUES PASS: depth and stencil unchanged, OpenGL depth kept without memory");
 }
 static void TestResidentReads(Gpu::Backend &gpu)
 {
@@ -583,7 +733,9 @@ int main()
     TestSignedBytesShader(*gpu);
     TestClippedSky(*gpu);
     TestBatches(*gpu);
+    TestDrawMemory(*gpu);
     TestLargerDepth(*gpu);
+    TestDepthValues(*gpu);
     TestPackedClip(*gpu);
     TestResidentReads(*gpu);
     TestPrimitiveRanges(*gpu);

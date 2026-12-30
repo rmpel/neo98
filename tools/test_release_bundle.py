@@ -176,6 +176,7 @@ class ReleaseBundleTest(unittest.TestCase):
 
             with patch.object(linux_app, 'ROOT', root), \
                  patch.object(linux_app, 'native_x64', return_value=True), \
+                 patch.object(linux_app, 'linux_arm64', return_value=False), \
                  patch.object(linux_app, 'core_dylib', return_value=root / 'core.so'), \
                  patch.object(linux_app, 'build_host', side_effect=build) as host_build, \
                  patch.object(linux_app, 'build_fast'), \

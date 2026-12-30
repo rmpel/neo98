@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
-from native_app import ROOT, build_host, build_fast, build_kms_host, native_x64, with_host_media
+from native_app import ROOT, build_host, build_fast, build_kms_host, linux_arm64, native_x64, with_host_media
 from build_dosbox_pure import core_dylib
 from included_soundfont import install as install_soundfont
 from mac_app import write_release
@@ -181,6 +181,11 @@ def appimage(appdir, out=ROOT / 'build/neoME-x86_64.AppImage'):
 def package(no_build=False, *, release=False, image=False):
     if release:
         os.environ['NEO98_WITH_HOST_MEDIA'] = '0'
+    if linux_arm64():
+        # The hosts there contain Unicorn (GPLv2 only), which the Apache-2.0
+        # shaderc below must not be packed with.
+        raise RuntimeError('There is no package for Linux ARM64 yet. Run Neo98 from its folder: '
+                           'python3 neo98.py run (docs/RASPBERRY-PI.md)')
     if not native_x64(): raise RuntimeError('The Linux package requires Linux x86_64.')
     if not no_build:
         build_host(vulkan=os.environ.get('NEO98_WITH_VULKAN', '1') == '1')

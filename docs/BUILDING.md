@@ -85,9 +85,24 @@ python3 tools/test_release_smoke.py --source build/win98-c --program NOTEPAD.EXE
 
 `python3 tools/test_public.py` runs every test that needs no Windows
 installation, a few at a time, and prints one table. This is what CI runs on
-Linux x64 and macOS. Tests that need drive C: are listed as NEEDS-WIN98
+Linux x64, Linux ARM64 and macOS. Tests that need drive C: are listed as NEEDS-WIN98
 instead of failing. `tools/public_tests.json` lists the tests known to fail on
 each platform; the run fails only on other failures.
+
+**Every new test MUST run on all platforms Neo98 runs on**, macOS and Linux on
+every processor it supports. The only exception is a test whose subject exists
+on one platform alone, such as Metal, the Dock, X11 or the native CPU of Linux
+x64. Such a test must say so: its description names the platform and the
+reason, and it skips elsewhere with that reason.
+
+- That a test was written or tried on one platform is no reason to skip on
+  another. Neither is a missing tool: skip for the tool, not for the platform.
+- Where only a part depends on the platform, skip that part and run the rest.
+- Where platforms must differ, such as in the size of a memory page, expect
+  the value of each instead of skipping.
+- Use the helpers instead of commands of one system: `test_support.CLONE`
+  copies a drive (`cp` has other options on macOS than on Linux), and
+  `native_app` builds and names the host of the platform.
 
 Tests that start Windows programs need an installed Windows in
 `build/win98-c` (or the folder in `NEO98_WIN98_ROOT`). They work on a private
@@ -132,8 +147,10 @@ same way: it mounts drive C:, reads the tables out of it and starts the
 registry from its hives, as the hosts do.
 
 A few tests build their Windows or DOS fixtures with the MinGW cross compiler
-(`i686-w64-mingw32-gcc`) or with `nasm`, and skip without them. On macOS:
-`brew install mingw-w64 nasm`; on Ubuntu: `sudo apt install gcc-mingw-w64-i686 nasm`.
+(`i686-w64-mingw32-gcc`) or with `nasm`, and skip without them; the test of
+DirectShow writes its films with `ffmpeg`. On macOS:
+`brew install mingw-w64 nasm ffmpeg`; on Ubuntu:
+`sudo apt install gcc-mingw-w64-i686 nasm ffmpeg`.
 
 ## Checks before every commit
 
@@ -213,6 +230,11 @@ not with version 2. The Linux version contains no Unicorn, the only part of
 Neo98 that is limited to the GPL version 2, so a Linux package with shaderc
 is distributed under the GPL version 3. The Mac app contains Unicorn and
 stays under version 2. Neo98's own license, GPL-2.0-or-later, allows both.
+
+## Raspberry Pi
+
+A 64-bit Raspberry Pi builds Neo98 from source, with the engines of the Mac
+and the window of Linux: [RASPBERRY-PI.md](RASPBERRY-PI.md).
 
 ## Making a release
 

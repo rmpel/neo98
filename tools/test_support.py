@@ -1,7 +1,12 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Host-test fixtures and explicit skips for optional inputs."""
 import argparse
+import sys
 from pathlib import Path
+
+# The start of a cp command that copies a folder or a file with its times and
+# links and shares the blocks with the original where the file system can.
+CLONE = ['cp', '-c', '-R', '-p'] if sys.platform == 'darwin' else ['cp', '-a', '--reflink=auto']
 
 
 def active_caption_pair(left, right):

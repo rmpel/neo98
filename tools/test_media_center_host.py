@@ -356,8 +356,8 @@ def main():
     parser.add_argument('--only', nargs='+', choices=PARTS)
     args = parser.parse_args()
     mac = sys.platform == 'darwin'
-    if not mac and not native_app.native_x64():
-        raise SystemExit('This test drives the Linux x64 host under X11 or the Mac host.')
+    if not mac and not native_app.linux_host():
+        raise SystemExit('This test drives the Linux host under X11 or the Mac host.')
     if not mac and not os.environ.get('DISPLAY'):
         # Every part runs the GUI host with its X11 window (the host's default
         # driver); without a display it cannot start.
@@ -371,7 +371,7 @@ def main():
     global OWN_C
     OWN_C = out / 'own-c'
     shutil.rmtree(OWN_C, ignore_errors=True)
-    subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(pristine), str(OWN_C)] if mac else ['cp', '-a', '--reflink=auto', str(pristine), str(OWN_C)], check=True)
+    subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(pristine), str(OWN_C)] if mac else [*__import__('test_support').CLONE, str(pristine), str(OWN_C)], check=True)
     shutil.copy(win98_c.journal(pristine), str(OWN_C) + '.registry')
     results, failed = {}, []
 
@@ -433,7 +433,7 @@ def main():
         elif part == 'shortcut':
             drive = out / 'shortcut-c'
             shutil.rmtree(drive, ignore_errors=True)
-            subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(pristine), str(drive)] if mac else ['cp', '-a', '--reflink=auto', str(pristine), str(drive)], check=True)
+            subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(pristine), str(drive)] if mac else [*__import__('test_support').CLONE, str(pristine), str(drive)], check=True)
             shutil.copy(win98_c.journal(pristine), str(drive) + '.registry')
             # What an earlier build left: NETFLIX.EXE.
             (drive / 'WINDOWS/NETFLIX.EXE').write_bytes(b'MZ')

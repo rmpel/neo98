@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NEO98 on macOS ARM64 and Linux x64: set up, build and run the host.
+"""NEO98 on macOS ARM64, Linux x64 and Linux ARM64 (Raspberry Pi): set up, build and run the host.
 
 `python3 neo98.py` (or `run`) starts Explorer in the host window,
 `build` builds that host.
@@ -400,8 +400,8 @@ def host_command(args, build_only=False):
 
 def cli_command(args):
     from tools import native_app
-    if not (native_app.native_x64() or sys.platform == "darwin"):
-        raise RuntimeError("cli and build-cli require Linux x86_64 or macOS")
+    if not (native_app.linux_host() or sys.platform == "darwin"):
+        raise RuntimeError("cli and build-cli require Linux or macOS")
     binary = ROOT / "build/native-app/neo98-cli"
     if not args.no_build:
         # Asset generators import pefile and capstone. Build in the same
@@ -452,7 +452,7 @@ def main():
         sys.argv = ["neo98.py sdk-build", *sys.argv[2:]]
         return arm64_sdk.main()
     parser = argparse.ArgumentParser(
-        description="NEO98: Windows 98 programs on macOS ARM64 or Linux x64. Without a command: run.",
+        description="NEO98: Windows 98 programs on macOS ARM64, Linux x64 or Linux ARM64. Without a command: run.",
         epilog="run/host: start Explorer in the host window; build: build the host; "
                "cli/build-cli: Linux terminal runtime; app: platform app package; dmg: macOS disk image; "
                "test: the host test suite (same as test-host).")

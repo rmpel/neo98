@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build the pinned FEXCore for the macOS arm64 host, with the NEO98 patches.
+"""Build the pinned FEXCore for the ARM64 hosts, macOS and Linux, with the NEO98 patches.
 
 FEXCore is the second x86 engine behind X86::Cpu. This script downloads the revisions pinned in
 fex/dependencies.json into build/fex-host/downloads, checks their sha256,
@@ -9,8 +9,8 @@ and builds only the FEXCore static libraries into build/fex-host/build.
 build/fex-host belongs to the worktree it lies in; it is never shared.
 
 The build is skipped while the stamp matches: same pins, same patches, same
-compatibility headers, same compiler and CMake arguments. Only the macOS host
-uses it.
+compatibility headers, same compiler and CMake arguments. The hosts of Linux
+x64 do not use it.
 
     build/analysis-venv/bin/python tools/build_fex_host.py [--force] [--jobs N]
 """
@@ -38,13 +38,22 @@ BUILD = OUT / 'build'
 # The libraries a runner links, in link order.
 LIBRARIES = ['FEXCore/Source/libFEXCore.a', 'FEXCore/Source/libFEXCore_Base.a', 'FEXCore/Source/libJemallocDummy.a',
              'External/fmt/libfmt.a', 'External/xxhash/cmake_unofficial/libxxhash.a',
-             'External/SoftFloat-3e/libsoftfloat_3e.a', 'External/cephes/libcephes_128bit.a',
+             # cephes calls SoftFloat, and the linker of Linux reads an archive once.
+             'External/cephes/libcephes_128bit.a', 'External/SoftFloat-3e/libsoftfloat_3e.a',
              'External/tiny-json/libtiny-json.a']
 TARGETS = [path for path in LIBRARIES]
 
 
+MACOS = sys.platform == 'darwin'
+
+
+def compatibility_flags():
+    """The Linux headers FEXCore expects, where the system has none."""
+    return ['-idirafter', str(COMPAT), '-include', str(COMPAT / 'fex_darwin_prelude.h')] if MACOS else []
+
+
 def cmake_arguments():
-    flags = f'-idirafter {COMPAT} -include {COMPAT / "fex_darwin_prelude.h"}'
+    flags = ' '.join(compatibility_flags())
     return ['-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=OFF', '-DBUILD_THUNKS=OFF',
             '-DBUILD_FEXCONFIG=OFF', '-DBUILD_FEX_LINUX_TESTS=OFF', '-DBUILD_STEAM_SUPPORT=OFF',
             '-DENABLE_FEX_ALLOCATOR=OFF', '-DENABLE_JEMALLOC_GLIBC_ALLOC=OFF', '-DENABLE_ASSERTIONS=OFF',
@@ -54,11 +63,15 @@ def cmake_arguments():
             '-DCMAKE_DISABLE_FIND_PACKAGE_fmt=ON', '-DCMAKE_DISABLE_FIND_PACKAGE_xxhash=ON',
             '-DCMAKE_DISABLE_FIND_PACKAGE_range-v3=ON', '-DCMAKE_DISABLE_FIND_PACKAGE_unordered_dense=ON',
             # Tuned for every Apple silicon Mac, not only the one that builds.
-            '-DTUNE_CPU=apple-m1',
+            # On Linux plain ARMv8.0, which the Raspberry Pi 4 has; what the
+            # translated code uses is decided at run time (host_fex_platform.h).
+            '-DTUNE_CPU=' + ('apple-m1' if MACOS else 'none'),
             # Plain objects, not LTO bitcode: every runner links FEXCore, and
             # bitcode ties the link to the exact LLVM that compiled it.
             '-DENABLE_LTO=OFF',
-            f'-DCMAKE_CXX_FLAGS={flags}']
+            *([f'-DCMAKE_CXX_FLAGS={flags}'] if MACOS else
+              # No C++ module is built, and the scanner for them is a package of its own on Debian.
+              ['-DNEO98_LIBRARY_ONLY=ON', '-DCMAKE_CXX_SCAN_FOR_MODULES=OFF'])]
 
 
 def include_directories():
@@ -68,8 +81,8 @@ def include_directories():
 
 
 def compile_flags():
-    return ['-std=gnu++20', '-DARCHITECTURE_arm64=1', '-DFEX_DISABLE_TELEMETRY=1', '-idirafter', str(COMPAT),
-            '-include', str(COMPAT / 'fex_darwin_prelude.h'), *[f'-I{d}' for d in include_directories()]]
+    return ['-std=gnu++20', '-DARCHITECTURE_arm64=1', '-DFEX_DISABLE_TELEMETRY=1',
+            *compatibility_flags(), *[f'-I{d}' for d in include_directories()]]
 
 
 def compiler_version(env):
