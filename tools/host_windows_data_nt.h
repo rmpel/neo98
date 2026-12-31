@@ -306,6 +306,16 @@ template<class Read> bool LoadNt(Read read, std::string &error) {
         pages.push_back(std::move(table));
         return &pages.back();
     };
+    static NtNls kept;
+    kept = nls;
+    Win98Nls::FromNt = [](const unsigned char *from, unsigned size, unsigned &made) -> unsigned char * {
+        const Bytes table = kept.page(Bytes(from, from + size), false);
+        if (table.empty()) return nullptr;
+        unsigned char *out = new unsigned char[table.size()];
+        std::copy(table.begin(), table.end(), out);
+        made = unsigned(table.size());
+        return out;
+    };
     if (!loadLocale(locale, crt, page, "_pctype_dll")) return invalid("LOCALE.NLS / CRTDLL.DLL");
     for (const char *name : {"VGAFIX.FON", "SSERIFE.FON"})
         if (!file(std::string(WindowsVersion::Directory()) + "\\FONTS\\" + name, data)) return false;

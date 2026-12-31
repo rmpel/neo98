@@ -979,6 +979,7 @@ int WINAPI N_LCMapStringW(LCID l, DWORD f, const W *s, int n, W *b, int room)
 }
 int WINAPI N_CompareStringW(LCID l, DWORD f, const W *a, int n, const W *b, int m)
 {
+    if (!a || !b) { SetLastError(ERROR_INVALID_PARAMETER); return 0; }
     // Two flags of Windows 2000: stop at a zero, and the code page of the system.
     if (f & 0x10000000)
     {
@@ -1949,6 +1950,10 @@ static void MakeProcess(void)
     process[2] = (U)GetModuleHandleA(0);
     process[4] = (U)parameters;
     process[6] = (U)GetProcessHeap();
+    // The locks of the list of loaded files and of this block; SFC.DLL takes the first.
+    static CRITICAL_SECTION loaderLock;
+    InitializeCriticalSection(&loaderLock);
+    process[0xa0 / 4] = (U)&loaderLock; process[0x1c / 4] = (U)&guard;
     process[0x64 / 4] = 1;                                  // processors
     process[0xa4 / 4] = 5; process[0xac / 4] = 2195 | 0x400 << 16; process[0xb0 / 4] = 2;
     // The list of loaded files has one entry here, the program.

@@ -798,3 +798,5 @@ BOOL WINAPI N_IsWindowUnicode(HWND h)
     const Bridge *b = IsBridge(GetWindowLongA(h, GWL_WNDPROC));
     return b && b->mark == MARK_A;
 }
+// The core leaves the answer empty, as Windows 98 does; on NT it means "failed".
+BOOL WINAPI N_InitializeCriticalSectionAndSpinCount(CRITICAL_SECTION *c, DWORD n) { (void)n; InitializeCriticalSection(c); return TRUE; }

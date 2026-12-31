@@ -437,7 +437,6 @@ ADVAPI GetEffectiveRightsFromAclW 3
 KERNEL32 UpdateResourceW 6
 KERNEL32 BeginUpdateResourceW 2
 ADVAPI RegOverridePredefKey 2
-ADVAPI ImmSetHotKey 4
 # Drivers that tell about themselves (WMI), and tracing: errors are the answer itself.
 ERROR CloseTrace 2
 ERROR CreateTraceInstanceId 2
@@ -471,3 +470,4 @@ ERROR WmiSetSingleInstanceA 5
 ERROR WmiSetSingleInstanceW 5
 ERROR WmiSetSingleItemA 6
 ERROR WmiSetSingleItemW 6
+ADVAPI CliImmSetHotKey 4

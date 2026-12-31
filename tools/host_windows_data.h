@@ -3,6 +3,7 @@
 #pragma once
 #include "../src/windows_runtime_data.h"
 #include "../src/windows_version.h"
+#include "../src/win98_nls.h"
 #include <cstring>
 #include <algorithm>
 #include <string>

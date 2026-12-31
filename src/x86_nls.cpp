@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "windows_version.h"
 #include "win98_localized_bytes.h"
 #ifdef NEO98_RUNTIME_CONTENT
 #include "windows_runtime_data.h"
@@ -152,7 +153,7 @@ const Win98Nls::Table *Application::DriveCodePage(unsigned page)
     char file[128], path[160];
     if (!CodePageFile(page, file, sizeof file) || count == sizeof loaded / sizeof loaded[0])
         return nullptr;
-    snprintf(path, sizeof path, "C:\\WINDOWS\\SYSTEM\\%s", file);
+    snprintf(path, sizeof path, "%s\\%s", WindowsVersion::SystemDirectory(), file);
     Loaded record{page, {}};
     unsigned handle = 0, status = 0, size = 0, done = 0;
     if (!files.Open(path, 1, 1, 3, 0, handle, status))
@@ -160,6 +161,12 @@ const Win98Nls::Table *Application::DriveCodePage(unsigned page)
         unsigned char *bytes = !files.Size(handle, size) && size ? new unsigned char[size] : nullptr;
         if (bytes && !files.Read(handle, bytes, size, done) && done == size)
         {
+            if (WindowsVersion::Nt && Win98Nls::FromNt)
+                if (unsigned char *made = Win98Nls::FromNt(bytes, size, size))
+                {
+                    delete[] bytes;
+                    bytes = made;
+                }
             record.table = {bytes, size};
             if (!record.table.Valid())
             {

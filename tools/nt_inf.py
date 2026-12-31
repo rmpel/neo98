@@ -189,6 +189,12 @@ def parts(files):
     for name in COMPONENTS:
         if name in files:
             sources += [(name, line[0]) for line in Inf(text(files[name])).lines("Optional Components")]
+    if "INTL.INF" in files:
+        # The language of the disc and its group: code pages, keyboards, fonts.
+        intl = Inf(text(files["INTL.INF"]))
+        locale = (intl.value("DefaultValues", "Locale") or ["00000409"])[0]
+        group = (intl.value("Locales", locale) + ["", "", "1"])[2] or "1"
+        sources += [("INTL.INF", f"LG_INSTALL_{group}"), ("INTL.INF", locale)]
     parsed = {}
     for name, section in sources:
         if name not in files:

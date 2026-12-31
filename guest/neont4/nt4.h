@@ -283,6 +283,9 @@ BOOL WINAPI N_EnumDisplaySettingsW(const W *s, DWORD i, DEVMODEW *w)
     // The core leaves the refresh rate empty; NT's Settings page calls that
     // "0 Hertz, Interlaced".
     if (r && !a.dmDisplayFrequency) { a.dmDisplayFrequency = 60; a.dmFields |= DM_DISPLAYFREQUENCY; }
+    // A mode of the list speaks of size, colours, flags and refresh rate only;
+    // the Settings page of Windows 2000 calls anything else invalid.
+    if (r && i < 0xfffffffe) { a.dmFields &= 0x7c0000; a.dmDisplayFlags &= 4; }
     if (r) ModeW(w, &a);
     return r;
 }
@@ -296,16 +299,29 @@ LONG WINAPI N_ChangeDisplaySettingsExW(const W *s, DEVMODEW *w, HWND h, DWORD f,
     return r;
 }
 LONG WINAPI N_ChangeDisplaySettingsW(DEVMODEW *w, DWORD f) { return N_ChangeDisplaySettingsExW(0, w, 0, f, 0); }
-BOOL WINAPI N_EnumDisplayDevicesW(void *none, DWORD i, DISPLAY_DEVICEW *w, DWORD f)
+BOOL WINAPI N_EnumDisplayDevicesW(const W *of, DWORD i, DISPLAY_DEVICEW *w, DWORD f)
 {
+    const U room = w->cb;
     DISPLAY_DEVICEA a;
-    memset(&a, 0, sizeof a);
-    a.cb = sizeof a;
-    // Number 0 is the display as a whole on NT 4; its devices start at 1.
-    if (!EnumDisplayDevicesA(none, i ? i - 1 : 0, &a, f)) return FALSE;
-    WideCopy((W *)w->DeviceName, a.DeviceName, 32);
-    WideCopy((W *)w->DeviceString, a.DeviceString, 128);
-    w->StateFlags = a.StateFlags;
+    if (of)
+    {
+        // The monitors of a display: one.
+        if (i) return FALSE;
+        WideCopy((W *)w->DeviceName, "\\\\.\\DISPLAY1\\Monitor0", 32);
+        WideCopy((W *)w->DeviceString, "Default Monitor", 128);
+        w->StateFlags = 3; // active, attached
+    }
+    else
+    {
+        memset(&a, 0, sizeof a);
+        a.cb = sizeof a;
+        if (!EnumDisplayDevicesA(0, i, &a, f)) return FALSE;
+        WideCopy((W *)w->DeviceName, a.DeviceName, 32);
+        WideCopy((W *)w->DeviceString, a.DeviceString, 128);
+        w->StateFlags = a.StateFlags;
+    }
+    if (room >= 584) *(W *)w->DeviceID = 0;
+    if (room >= 840) WideCopy((W *)w->DeviceKey, "\\Registry\\Machine\\System\\CurrentControlSet\\Services\\neont4\\Device0", 128);
     return TRUE;
 }
 // One window station and one desktop; their handles are those of the core.
