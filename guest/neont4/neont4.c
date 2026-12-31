@@ -713,6 +713,23 @@ int WINAPI N_EnumFontsW(HDC d, const W *s, FONTENUMPROCW p, LPARAM l)
     Drop(t);
     return r;
 }
+// The character in the code page of the font in the DC.
+static U FontCharacter(HDC d, U c)
+{
+    c &= 0xffff;
+    const U set = GetTextCharset(d);
+    if (c < 0x80 || set == SYMBOL_CHARSET) return c & 0xff;
+    CHARSETINFO i;
+    const W w = (W)c;
+    unsigned char a[2] = {0, 0};
+    if (WideCharToMultiByte(TranslateCharsetInfo((DWORD *)set, &i, TCI_SRCCHARSET) ? i.ciACP : CP_ACP, 0, (LPCWSTR)&w, 1,
+                            (char *)a, 2, 0, 0) == 2) return (U)a[0] << 8 | a[1];
+    return a[0];
+}
+DWORD WINAPI N_GetGlyphOutlineW(HDC d, U c, U format, GLYPHMETRICS *m, DWORD n, void *to, const MAT2 *by)
+{
+    return GetGlyphOutlineA(d, format & GGO_GLYPH_INDEX ? c : FontCharacter(d, c), format, m, n, to, by);
+}
 U WINAPI N_GetOutlineTextMetricsW(HDC d, U n, OUTLINETEXTMETRICW *w)
 {
     // Four names follow the structure, their places from its start in the last

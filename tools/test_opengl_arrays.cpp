@@ -222,6 +222,26 @@ void swap_copy()
         assert(pixel(picture.bits)==0x0000ff && pixel(back)==0xff0000);
     }
 }
+// Contexts of one window draw into the same picture and keep their own state
+// (3D Pipes: a context for every pipe); a context that leaves gets its own.
+void window_buffers()
+{
+    Memory m; Backend backend;
+    auto pixel=[](const OpenGL::Picture &p,int x){U v;std::memcpy(&v,p.bits+x*4,4);return v&0xffffff;};
+    OpenGL::Context first(backend,1,{}), second(backend,1,{});
+    first.JoinWindow(nullptr); first.Drawable(8,8);
+    second.JoinWindow(&first); second.Drawable(8,8);
+    auto fill=[&](OpenGL::Context &c,U red,U green) {
+        call(c,m,S::ClearColor,{bits(float(red)),bits(float(green)),bits(0),bits(1)}); call(c,m,S::Clear,{0x4000}); c.Flush(); };
+    fill(first,1,0); fill(second,0,1);
+    OpenGL::Picture a,b;
+    assert(first.Swap(a,true)&&pixel(a,0)==0x00ff00);       // what the second drew last
+    assert(second.Swap(b,true)&&a.bits==b.bits);
+    second.JoinWindow(nullptr); second.Drawable(4,4);       // current to another window
+    fill(second,1,0);
+    assert(second.Swap(b,true)&&b.width==4&&pixel(b,0)==0xff0000&&a.bits!=b.bits);
+    assert(first.Swap(a,true)&&a.width==8&&pixel(a,0)==0x00ff00);
+}
 // Surfaces and curves from glMap against the same points as plain vertices.
 void evaluators()
 {
@@ -348,6 +368,7 @@ int main()
     locks();
     multitexture();
     swap_copy();
+    window_buffers();
     evaluators();
-    std::printf("OpenGL arrays passed: %u geometry cases, changed client data, array locks, multitexture, display lists, disabled vertices, deferred swap, evaluators.\n",cases);
+    std::printf("OpenGL arrays passed: %u geometry cases, changed client data, array locks, multitexture, display lists, disabled vertices, deferred swap, buffers of a window, evaluators.\n",cases);
 }

@@ -2,6 +2,7 @@
 // Drives src/truetype_machine.cpp over the files of build/win98-c and prints
 // what the original driver answers. tools/test_truetype_machine.py reads it.
 #include "../src/truetype_machine.h"
+#include "../src/windows_version.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -67,6 +68,8 @@ int main(int argc, char **argv)
     // A symbol font maps its characters at F000h + code; GDI passes that
     // start to entry 30 (with the start of FONTINFO+50h).
     const unsigned base = argc > 5 ? unsigned(strtoul(argv[5], nullptr, 16)) : 0;
+    // The driver on FreeType (tools/test_truetype_freetype.py).
+    WindowsVersion::Nt = getenv("NEO98_PROBE_NT") != nullptr;
     TrueTypeMachine::SetReader(Read);
     TrueTypeMachine::SetQuery(Query);
     if (!TrueTypeMachine::Start())

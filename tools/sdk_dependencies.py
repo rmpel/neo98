@@ -15,6 +15,8 @@ archive, for a day its own server is away.
                 characters, classes of characters, dates, sorting, the
                 allocator and its lock)
     pl_mpeg MPEG-1 decoder (MIT) of the sample player
+    freetype TrueType fonts of Windows NT 4.0 (FreeType License), for the host:
+                the TrueType driver and the black and white rasterizer
     libcxx, libcxxabi, libunwind
                 the C++ standard library and its runtime (Apache-2.0 with the
                 LLVM exception), from the release archives of LLVM
@@ -111,10 +113,17 @@ def musl_math(parts):
     return None
 
 
+FREETYPE_MODULES = {('src', name) for name in ('base', 'sfnt', 'truetype', 'raster')}
+
+
 def select(name, members):
     """{relative path: bytes} of the files to import, from {parts: bytes}."""
     if name == 'pl_mpeg':
         return {PurePosixPath(*parts): data for parts, data in members.items() if parts in (('pl_mpeg.h',), ('README.md',))}
+    if name == 'freetype':
+        return {PurePosixPath(*parts): data for parts, data in members.items()
+                if parts[0] == 'include' or parts in (('LICENSE.TXT',), ('docs', 'FTL.TXT'))
+                or (len(parts) == 3 and parts[:2] in FREETYPE_MODULES and parts[2].endswith(('.c', '.h')))}
     files = {}
     for parts, data in members.items():
         relative = musl_math(parts)

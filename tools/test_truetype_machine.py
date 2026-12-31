@@ -107,12 +107,12 @@ class Font:
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     binary = OUT / 'truetype-machine-probe'
-    from native_app import native_x64
+    from native_app import FREETYPE_FLAGS, freetype_library, native_x64
     if native_x64():
         subprocess.run(['clang++', '-std=c++17', '-O2', '-g', '-DNEO98_NO_UNICORN',
                         *map(str, [ROOT / path for path in ('tools/truetype_machine_probe.cpp',
-                            'src/truetype_machine.cpp', 'src/x86_cpu.cpp', 'src/x86_address_space.cpp',
-                            'src/jit_memory.cpp', 'tools/host_native_cpu.cpp', 'tools/direct_bridge.S')]), '-ldl', '-pthread', '-o', str(binary)],
+                            'src/truetype_machine.cpp', 'src/truetype_freetype.cpp', 'src/x86_cpu.cpp', 'src/x86_address_space.cpp',
+                            'src/jit_memory.cpp', 'tools/host_native_cpu.cpp', 'tools/direct_bridge.S')]), *FREETYPE_FLAGS, str(freetype_library()), '-ldl', '-pthread', '-o', str(binary)],
                        cwd=ROOT, check=True, env=neo98.tool_environment())
         return binary
     library = ROOT / 'build/unicorn-host/lib' / ('libunicorn.2.dylib' if sys.platform == 'darwin' else 'libunicorn.so.2')
@@ -120,9 +120,9 @@ def build():
         sys.exit('missing %s; run cmake --build build/unicorn-host/build first' % library)
     subprocess.run(['clang++', '-std=c++17', '-O1', '-g', '-fsanitize=address,undefined',
                     str(ROOT / 'tools/truetype_machine_probe.cpp'),
-                    str(ROOT / 'src/truetype_machine.cpp'), str(ROOT / 'src/x86_cpu.cpp'), str(ROOT / 'src/x86_cpu_unicorn.cpp'), str(ROOT / 'src/x86_address_space.cpp'),
+                    str(ROOT / 'src/truetype_machine.cpp'), str(ROOT / 'src/truetype_freetype.cpp'), str(ROOT / 'src/x86_cpu.cpp'), str(ROOT / 'src/x86_cpu_unicorn.cpp'), str(ROOT / 'src/x86_address_space.cpp'),
                     str(ROOT / 'src/jit_memory.cpp'),
-                    *_engine_link_extra(), str(library), '-Wl,-rpath,' + str(library.parent), '-o', str(binary)],
+                    *FREETYPE_FLAGS, str(freetype_library()), *_engine_link_extra(), str(library), '-Wl,-rpath,' + str(library.parent), '-o', str(binary)],
                    # The same clang++ as the sanitized objects of engine_link_extra.
                    cwd=ROOT, check=True, env=neo98.tool_environment())
     return binary

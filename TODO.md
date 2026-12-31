@@ -42,10 +42,13 @@ libraries come from the CD of Windows NT. What differs for 4.0:
   memory of each process are 0, as the core does not measure them
 - [ ] The app renews NEONT4.DLL on a drive that an older build made, but not the
   registry values Setup writes
-- [ ] No TrueType font works: the core runs the font driver in GDI32.DLL of
-  Windows 98 and NT has its own in WIN32K.SYS. Arial, Times New Roman and
-  Courier New become bitmap fonts, and the 3D Text screen saver stays black
-- [x] The other 3D screen savers, on the OpenGL driver of the core
+- [x] TrueType fonts: Windows 98 has its font driver in GDI32.DLL, NT in
+  WIN32K.SYS, so FreeType does it here (`src/truetype_freetype.cpp`). On the
+  17 fonts of NT 99 % of the pixels are those of the driver of Windows 98
+- [ ] TrueType: slanted and turned text differs a little more from the original
+- [x] The five 3D screen savers, on the OpenGL driver of the core
+- [ ] Services and the event log: Windows 98 has only empty functions for them
+  (`OpenSCManager`, `RegisterEventSource`...); also `ArcTo`, `PolyDraw`, `SetWorldTransform`, named pipes
 - [ ] The picture in System Properties has a pink background
 - [ ] `RTUTILS.DLL` (dial-up networking) and `MOUSE.DLL` (Control Panel) are not found
 - [ ] Sound and media
@@ -60,3 +63,4 @@ libraries come from the CD of Windows NT. What differs for 4.0:
 ## Found on the way, and also in Neo98
 
 - [x] 16-bit `TEXTMETRIC` had the order of the 32-bit one: overhang before the nine bytes instead of after them (`src/win98_win16_user.h`). Write read the space character, 32, as the overhang, took it off every width, and showed empty pages
+- [x] OpenGL contexts of one window had a picture each instead of the one of the window: the pipes of 3D Pipes with several pipes flashed in turn (`src/opengl_context.cpp`, branch `fix/opengl-window-buffers`)

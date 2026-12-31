@@ -64,6 +64,7 @@ field X86::Application::Thread::host_frames count host_frame_count # only the li
 field X86::Application::Thread::win16_flat_saved custom          # registers of a 16-bit task inside a flat call; no save point there
 field X86::Application::Win16Machine::HostedThread::flat custom  # Windows process part 3 reconstructs aliases to owning typed hosted Call marks
 
+var TrueTypeFree::(anonymous namespace)::host_objects host         # what FreeType made of the open fonts; made again from their files
 field TrueTypeMachine::(anonymous namespace)::State@truetype_machine.cpp::cpu custom # the TrueType driver has a processor of its own; the machine code makes a new one
 # ---- What the host installs ----
 var X86::Application::crash_context host                         # the crash reporter of the host

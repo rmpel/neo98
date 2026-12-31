@@ -60,5 +60,12 @@
     "files": "compiler-rt-files.json",
     "license": "Apache-2.0 WITH LLVM-exception (LICENSE.TXT)",
     "use": "128-bit division compiler helpers required by libc++ filesystem clocks; built unchanged into cxx.lib"
+  },
+  "freetype": {
+    "version": "FreeType 2.15.0",
+    "url": "https://github.com/freetype/freetype/archive/refs/tags/VER-2-15-0.tar.gz",
+    "sha256": "87c7f1f8699b91e89f773f7dcfa505b044e1dae67f62a55d4e29c3afdcac4fb8",
+    "license": "FTL OR GPL-2.0-only (LICENSE.TXT; Neo98 uses it under the FreeType License, docs/FTL.TXT)",
+    "use": "TrueType fonts of Windows NT 4.0, whose own rasterizer is in its kernel (src/truetype_freetype.cpp); linked into the host"
   }
 }

@@ -504,6 +504,11 @@ unsigned Application::OpenGLApi(unsigned entry, const unsigned *a)
         if (!context) return 0;
         const unsigned hwnd = User::WindowFromDC(a[0]);
         if (hwnd) st.context_windows[a[1] - 1] = hwnd;
+        OpenGL::Context *beside = nullptr;
+        for (unsigned i = 0; !beside && i < st.contexts.size(); ++i)
+            if (i != a[1] - 1 && st.contexts[i] && st.context_windows[i] == st.context_windows[a[1] - 1] &&
+                st.contexts[i]->PixelFormat().double_buffer == context->PixelFormat().double_buffer)
+                beside = st.contexts[i].get();
         int width = 1, height = 1;
         ClientSize(st.context_windows[a[1] - 1], width, height);
         if (st.scanout)
@@ -511,6 +516,7 @@ unsigned Application::OpenGLApi(unsigned entry, const unsigned *a)
             if (User::ScanoutBits() == st.scanout) User::SettleScanout();
             st.scanout = nullptr;
         }
+        context->JoinWindow(beside);
         context->Drawable(width, height);
         st.current[thread] = a[1];
         if (!st.table)

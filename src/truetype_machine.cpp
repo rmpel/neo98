@@ -2,6 +2,8 @@
 // The TrueType driver of Win98 as original x86 code. See truetype_machine.h.
 #include "windows_version.h"
 #include "truetype_machine.h"
+#include "truetype_freetype.h"
+#include "windows_version.h"
 #include "x86_cpu.h"
 #include "jit_memory.h"
 #include <stdio.h>
@@ -751,14 +753,26 @@ bool LoadImage()
 }
 } // namespace
 
-void SetReader(Reader reader) { machine.reader = reader; }
-void SetQuery(Query query) { machine.query = query; }
+// Windows NT 4.0 has no driver in its GDI32.DLL: FreeType stands for it.
+bool Free() { return WindowsVersion::Nt; }
+
+void SetReader(Reader reader)
+{
+    machine.reader = reader;
+    TrueTypeFree::SetReader(reader);
+}
+void SetQuery(Query query)
+{
+    machine.query = query;
+    TrueTypeFree::SetQuery(query);
+}
 void SetLocale(U locale) { machine.locale = locale; }
-bool Started() { return machine.started; }
-const char *Failure() { return machine.failure; }
+bool Started() { return Free() ? TrueTypeFree::Started() : machine.started; }
+const char *Failure() { return Free() ? TrueTypeFree::Failure() : machine.failure; }
 
 bool Start()
 {
+    if (Free()) return TrueTypeFree::Start();
     if (machine.started || machine.tried)
         return machine.started;
     machine.tried = true;
@@ -814,6 +828,7 @@ bool Start()
 
 U Call(U entry, const U *arguments, U count, bool &ok)
 {
+    if (Free()) return TrueTypeFree::Call(entry, arguments, count, ok);
     ok = false;
     if (!machine.started || machine.stopped || entry < FileView || entry >= EntryEnd)
         return 0;
@@ -850,17 +865,19 @@ bool StateBind()
            machine.cpu->SetFaultHook(FaultHook, nullptr) == X86::CpuError::Ok;
 }
 
-U Allocate(U bytes) { return machine.started ? HeapAllocate(bytes) : 0; }
+U Allocate(U bytes) { return Free() ? TrueTypeFree::Allocate(bytes) : machine.started ? HeapAllocate(bytes) : 0; }
 void Release(U address)
 {
-    if (machine.started)
+    if (Free()) TrueTypeFree::Release(address);
+    else if (machine.started)
         HeapFree(address);
 }
-bool Read(U address, void *out, U bytes) { return machine.started && Get(address, out, bytes); }
-bool Write(U address, const void *in, U bytes) { return machine.started && Put(address, in, bytes); }
-U Read32(U address) { return machine.started ? Dword(address) : 0; }
+bool Read(U address, void *out, U bytes) { return Free() ? TrueTypeFree::Read(address, out, bytes) : machine.started && Get(address, out, bytes); }
+bool Write(U address, const void *in, U bytes) { return Free() ? TrueTypeFree::Write(address, in, bytes) : machine.started && Put(address, in, bytes); }
+U Read32(U address) { return Free() ? TrueTypeFree::Read32(address) : machine.started ? Dword(address) : 0; }
 U String(const char *text)
 {
+    if (Free()) return TrueTypeFree::String(text);
     const U n = U(strlen(text)) + 1, at = Allocate(n);
     if (at)
         Put(at, text, n);

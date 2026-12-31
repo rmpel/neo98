@@ -65,6 +65,9 @@ class Context
     // The client area of the window the context draws into; the buffers
     // follow it. Called when the context becomes current and before a swap.
     void Drawable(int width, int height);
+    // The buffers belong to the window. `other`: a context that draws into the
+    // window this one becomes current to, null when there is none.
+    void JoinWindow(Context *other);
     // PFD_SWAP_COPY: copy the completed back buffer into the front buffer.
     // CPU presenters also read the front buffer back from the backend.
     bool Swap(Picture &picture, bool readback = true);

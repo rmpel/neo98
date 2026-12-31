@@ -220,8 +220,48 @@ struct Shared
 {
     std::map<U, std::shared_ptr<DisplayList>> lists;
     std::map<U, std::unique_ptr<TextureObject>> textures;
-    U next_handle = 1;
 };
+
+// The colour and depth buffers. They belong to the window: the contexts that
+// draw into one window draw into the same picture and against the same depth
+// (3D Pipes gives every pipe a context of its own).
+struct WindowBuffers
+{
+    struct Buffer
+    {
+        std::vector<U> pixels;
+        Gpu::Surface surface;
+    };
+    Gpu::Backend &backend;
+    Buffer front, back;
+    U depth_word = 0;
+    Gpu::Surface depth;
+    int width = 0, height = 0;
+
+    explicit WindowBuffers(Gpu::Backend &b) : backend(b) {}
+    WindowBuffers(const WindowBuffers &) = delete;
+    WindowBuffers &operator=(const WindowBuffers &) = delete;
+    ~WindowBuffers() { Release(); }
+    void Release()
+    {
+        for (Buffer *b : {&front, &back})
+            if (!b->pixels.empty())
+            {
+                backend.Release(reinterpret_cast<unsigned char *>(b->pixels.data()), b->pixels.size() * 4);
+                b->pixels.clear();
+                b->surface.bits = nullptr;
+            }
+        backend.Forget(depth.owner, depth.handle);
+    }
+};
+
+// The handles of one process name its textures and buffers in the backend,
+// whichever context made them.
+U NextHandle()
+{
+    static U next = 1;
+    return next++;
+}
 
 // A vertex after the vertex stage: clip coordinates with Z already moved to
 // 0..w, colours of both sides, texture coordinates and the fog factor.
@@ -543,16 +583,8 @@ struct Context::State
     DisplayList compiled;
     int call_depth = 0;
 
-    // The buffers.
-    struct Buffer
-    {
-        std::vector<U> pixels;
-        Gpu::Surface surface;
-    };
-    Buffer front, back;
-    U depth_word = 0;
-    Gpu::Surface depth;
-    int width = 0, height = 0;
+    using Buffer = WindowBuffers::Buffer;
+    std::shared_ptr<WindowBuffers> window;
     bool present = false;
 
     // The queue.
@@ -590,24 +622,29 @@ struct Context::State
         default_2d.target = E::Texture2D;
         default_1d.handle = NewHandle();
         default_2d.handle = NewHandle();
+        NewWindow();
+    }
+    void NewWindow()
+    {
+        window = std::make_shared<WindowBuffers>(backend);
+        auto &depth = window->depth;
         depth.depth = true;
         depth.gpu_only_depth = true;
-        depth.bits = reinterpret_cast<unsigned char *>(&depth_word);
-        depth.z_bits = f.depth_bits > 16 ? 24 : 16;
-        depth.stencil_bits = f.stencil_bits ? 8 : 0;
+        depth.bits = reinterpret_cast<unsigned char *>(&window->depth_word);
+        depth.z_bits = format.depth_bits > 16 ? 24 : 16;
+        depth.stencil_bits = format.stencil_bits ? 8 : 0;
         depth.bit_count = 32;
         depth.owner = owner;
         depth.handle = NewHandle();
     }
     ~State()
     {
-        ReleaseBuffers();
         backend.Forget(owner, default_1d.handle);
         backend.Forget(owner, default_2d.handle);
         if (shared.use_count() == 1)
             for (auto &t : shared->textures) backend.Forget(owner, t.second->handle);
     }
-    U NewHandle() { return shared->next_handle++; }
+    U NewHandle() { return NextHandle(); }
     void Error(U code) { if (!error) error = code; }
     Matrix &Top(U mode_)
     {
@@ -628,17 +665,6 @@ struct Context::State
     }
 
     // -- Buffers ------------------------------------------------------------
-    void ReleaseBuffers()
-    {
-        for (Buffer *b : {&front, &back})
-            if (!b->pixels.empty())
-            {
-                backend.Release(reinterpret_cast<unsigned char *>(b->pixels.data()), b->pixels.size() * 4);
-                b->pixels.clear();
-                b->surface.bits = nullptr;
-            }
-        backend.Forget(owner, depth.handle);
-    }
     void MakeBuffer(Buffer &b, int w, int h)
     {
         b.pixels.assign(size_t(w) * size_t(h), 0xff000000u);
@@ -659,18 +685,21 @@ struct Context::State
     {
         if (w < 1) w = 1;
         if (h < 1) h = 1;
-        if (w == width && h == height && !front.pixels.empty()) return;
-        Flush();
-        ReleaseBuffers();
-        width = w;
-        height = h;
-        MakeBuffer(front, w, h);
-        if (format.double_buffer) MakeBuffer(back, w, h);
-        depth.width = w;
-        depth.height = h;
-        depth.pitch = w * 4;
-        // A new depth texture: the old one had the old size.
-        depth.handle = NewHandle();
+        auto &b = *window;
+        if (w != b.width || h != b.height || b.front.pixels.empty())
+        {
+            Flush();
+            b.Release();
+            b.width = w;
+            b.height = h;
+            MakeBuffer(b.front, w, h);
+            if (format.double_buffer) MakeBuffer(b.back, w, h);
+            b.depth.width = w;
+            b.depth.height = h;
+            b.depth.pitch = w * 4;
+            // A new depth texture: the old one had the old size.
+            b.depth.handle = NewHandle();
+        }
         if (!viewport_set)
         {
             a.viewport[0] = a.viewport[1] = 0;
@@ -686,12 +715,14 @@ struct Context::State
     Buffer &DrawTarget()
     {
         const U b = a.draw_buffer;
+        Buffer &front = window->front, &back = window->back;
         if (!format.double_buffer || back.pixels.empty()) return front;
         return b == E::Front || b == E::FrontLeft || b == 0x406 /* LEFT */ ? front : back;
     }
     Buffer &ReadTarget()
     {
         const U b = a.read_buffer;
+        Buffer &front = window->front, &back = window->back;
         if (!format.double_buffer || back.pixels.empty()) return front;
         return b == E::Front || b == E::FrontLeft || b == 0x406 ? front : back;
     }
@@ -708,7 +739,7 @@ struct Context::State
         RenderProfile::Scope profile(RenderProfile::GlFlush);
         if (operations.empty()) return;
         Buffer &target = *queue_target;
-        const bool began = !target.pixels.empty() && backend.Begin(target.surface, format.depth_bits ? &depth : nullptr);
+        const bool began = !target.pixels.empty() && backend.Begin(target.surface, format.depth_bits ? &window->depth : nullptr);
         if (began)
         {
             std::array<TextureObject *, 2> bound = {reinterpret_cast<TextureObject *>(1), reinterpret_cast<TextureObject *>(1)};
@@ -776,7 +807,7 @@ struct Context::State
         auto &r = s.render;
         // Viewport: OpenGL counts Y from the bottom, the backend from the top.
         s.viewport_x = a.viewport[0];
-        s.viewport_y = height - (a.viewport[1] + a.viewport[3]);
+        s.viewport_y = window->height - (a.viewport[1] + a.viewport[3]);
         s.viewport_width = a.viewport[2];
         s.viewport_height = a.viewport[3];
         s.z_min = a.depth_near;
@@ -1555,35 +1586,44 @@ Context::~Context() = default;
 
 void Context::Drawable(int width, int height) { state->Resize(width, height); }
 void Context::Flush() { state->Flush(); }
+void Context::JoinWindow(Context *other)
+{
+    auto &s = *state;
+    if (other ? other->state->window == s.window : s.window.use_count() == 1) return;
+    s.Flush();
+    s.queue_target = nullptr;
+    if (other) s.window = other->state->window;
+    else s.NewWindow();
+}
 void Context::StateSync()
 {
-    state->Touch(state->front, false);
-    state->Touch(state->back, false);
+    state->Touch(state->window->front, false);
+    state->Touch(state->window->back, false);
 }
 
 bool Context::Swap(Picture &picture, bool readback)
 {
     auto &s = *state;
-    if (s.back.pixels.empty() && s.front.pixels.empty()) return false;
+    if (s.window->back.pixels.empty() && s.window->front.pixels.empty()) return false;
     s.Flush();
     // Our pixel formats advertise PFD_SWAP_COPY. Publishing the back buffer
     // itself lets the next clear/draw change the visible image before the
     // next SwapBuffers, and leaves GL_FRONT stale.
-    if (s.format.double_buffer && !s.back.pixels.empty())
+    if (s.format.double_buffer && !s.window->back.pixels.empty())
     {
-        if (!s.backend.CopyColor(s.back.surface, s.front.surface))
+        if (!s.backend.CopyColor(s.window->back.surface, s.window->front.surface))
         {
-            s.Touch(s.back, false);
-            s.Touch(s.front, true);
-            memcpy(s.front.pixels.data(), s.back.pixels.data(), s.back.pixels.size() * sizeof(unsigned));
+            s.Touch(s.window->back, false);
+            s.Touch(s.window->front, true);
+            memcpy(s.window->front.pixels.data(), s.window->back.pixels.data(), s.window->back.pixels.size() * sizeof(unsigned));
         }
     }
-    auto &b = s.front;
+    auto &b = s.window->front;
     if (readback) s.Touch(b, false);
     picture.bits = reinterpret_cast<const unsigned char *>(b.pixels.data());
-    picture.width = s.width;
-    picture.height = s.height;
-    picture.pitch = s.width * 4;
+    picture.width = s.window->width;
+    picture.height = s.window->height;
+    picture.pitch = s.window->width * 4;
     s.present = false;
     return true;
 }
@@ -1596,12 +1636,12 @@ bool Context::TakePresent()
 bool Context::Front(Picture &picture)
 {
     auto &s = *state;
-    if (s.front.pixels.empty()) return false;
-    s.Touch(s.front, false);
-    picture.bits = reinterpret_cast<const unsigned char *>(s.front.pixels.data());
-    picture.width = s.width;
-    picture.height = s.height;
-    picture.pitch = s.width * 4;
+    if (s.window->front.pixels.empty()) return false;
+    s.Touch(s.window->front, false);
+    picture.bits = reinterpret_cast<const unsigned char *>(s.window->front.pixels.data());
+    picture.width = s.window->width;
+    picture.height = s.window->height;
+    picture.pitch = s.window->width * 4;
     return true;
 }
 bool Context::ShareWith(Context &other)
@@ -2328,19 +2368,19 @@ void Executor::Clear(U mask)
     op.clear_stencil = a.clear_stencil;
     op.state = U(s.snapshots.size() - 1);
     // The scissor box, or the whole buffer; OpenGL clears ignore the viewport.
-    int left = 0, bottom = 0, right = s.width, top = s.height;
+    int left = 0, bottom = 0, right = s.window->width, top = s.window->height;
     if (a.scissor_test)
     {
         left = std::max(0, a.scissor[0]);
         bottom = std::max(0, a.scissor[1]);
-        right = std::min(s.width, a.scissor[0] + a.scissor[2]);
-        top = std::min(s.height, a.scissor[1] + a.scissor[3]);
+        right = std::min(s.window->width, a.scissor[0] + a.scissor[2]);
+        top = std::min(s.window->height, a.scissor[1] + a.scissor[3]);
     }
     op.has_rect = true;
     op.rect[0] = left;
-    op.rect[1] = s.height - top;
+    op.rect[1] = s.window->height - top;
     op.rect[2] = right;
-    op.rect[3] = s.height - bottom;
+    op.rect[3] = s.window->height - bottom;
     s.operations.push_back(op);
 }
 
@@ -2424,9 +2464,9 @@ void Executor::CopyTexImage(U target, int level, U internal, int x, int y, int w
         {
             const int sx = x + col, sy = y + row;
             float px[4] = {0, 0, 0, 1};
-            if (sx >= 0 && sy >= 0 && sx < s.width && sy < s.height)
+            if (sx >= 0 && sy >= 0 && sx < s.window->width && sy < s.window->height)
             {
-                const U p = source.pixels[size_t(s.height - 1 - sy) * s.width + sx];
+                const U p = source.pixels[size_t(s.window->height - 1 - sy) * s.window->width + sx];
                 px[0] = ((p >> 16) & 255) / 255.0f;
                 px[1] = ((p >> 8) & 255) / 255.0f;
                 px[2] = (p & 255) / 255.0f;
@@ -2461,8 +2501,8 @@ void Executor::DrawPixels(int width, int height, U format, U type, U pixels)
             for (int wy = std::min(lower, upper); wy < std::max(lower, upper); ++wy)
                 for (int wx = std::min(left, right); wx < std::max(left, right); ++wx)
                 {
-                    if (wx < 0 || wy < 0 || wx >= s.width || wy >= s.height) continue;
-                    U &d = target.pixels[size_t(s.height - 1 - wy) * s.width + wx];
+                    if (wx < 0 || wy < 0 || wx >= s.window->width || wy >= s.window->height) continue;
+                    U &d = target.pixels[size_t(s.window->height - 1 - wy) * s.window->width + wx];
                     if (a.blend && a.blend_src == E::SrcAlpha && a.blend_dst == E::OneMinusSrcAlpha)
                     {
                         const float al = c[3];
@@ -2504,9 +2544,9 @@ void Executor::ReadPixels(int x, int y, int width, int height, U format, U type,
         {
             const int sx = x + col;
             float px[4] = {0, 0, 0, 1};
-            if (sx >= 0 && sy >= 0 && sx < s.width && sy < s.height)
+            if (sx >= 0 && sy >= 0 && sx < s.window->width && sy < s.window->height)
             {
-                const U p = source.pixels[size_t(s.height - 1 - sy) * s.width + sx];
+                const U p = source.pixels[size_t(s.window->height - 1 - sy) * s.window->width + sx];
                 px[0] = ((p >> 16) & 255) / 255.0f;
                 px[1] = ((p >> 8) & 255) / 255.0f;
                 px[2] = (p & 255) / 255.0f;
@@ -2561,8 +2601,8 @@ void Executor::CopyPixels(int x, int y, int width, int height, U type)
         for (int c = 0; c < width; ++c)
         {
             const int sx = x + c, sy = y + r;
-            if (sx >= 0 && sy >= 0 && sx < s.width && sy < s.height)
-                copy[size_t(r) * width + c] = source.pixels[size_t(s.height - 1 - sy) * s.width + sx];
+            if (sx >= 0 && sy >= 0 && sx < s.window->width && sy < s.window->height)
+                copy[size_t(r) * width + c] = source.pixels[size_t(s.window->height - 1 - sy) * s.window->width + sx];
         }
     auto &target = s.DrawTarget();
     s.Touch(target, true);
@@ -2571,8 +2611,8 @@ void Executor::CopyPixels(int x, int y, int width, int height, U type)
         for (int c = 0; c < width; ++c)
         {
             const int wx = x0 + c, wy = y0 + r;
-            if (wx < 0 || wy < 0 || wx >= s.width || wy >= s.height) continue;
-            target.pixels[size_t(s.height - 1 - wy) * s.width + wx] = copy[size_t(r) * width + c];
+            if (wx < 0 || wy < 0 || wx >= s.window->width || wy >= s.window->height) continue;
+            target.pixels[size_t(s.window->height - 1 - wy) * s.window->width + wx] = copy[size_t(r) * width + c];
         }
 }
 
@@ -2592,8 +2632,8 @@ void Executor::Bitmap(int width, int height, float xorig, float yorig, float xmo
             {
                 if (bits[(size_t(y) * width + x) * 4] == 0.0f) continue;
                 const int wx = x0 + x, wy = y0 + y;
-                if (wx < 0 || wy < 0 || wx >= s.width || wy >= s.height) continue;
-                target.pixels[size_t(s.height - 1 - wy) * s.width + wx] = color;
+                if (wx < 0 || wy < 0 || wx >= s.window->width || wy >= s.window->height) continue;
+                target.pixels[size_t(s.window->height - 1 - wy) * s.window->width + wx] = color;
             }
     }
     a.raster[0] += xmove;
@@ -3233,7 +3273,7 @@ U Executor::Run(U slot, const U *w)
     {
         s.Flush();
         auto &target = s.DrawTarget();
-        if (&target == &s.front) s.present = true;
+        if (&target == &s.window->front) s.present = true;
         return 0;
     }
 
