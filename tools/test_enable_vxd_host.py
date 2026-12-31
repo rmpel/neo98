@@ -5,7 +5,7 @@ r"""\\.\enable and the status indicators of the accessibility features.
 ACCSTAT.EXE shows StickyKeys, MouseKeys and FilterKeys in the tray. Windows'
 accessibility VxD starts it when one of them goes on with its
 ShowStatusIndicator flag, and ACCSTAT reads the modifiers and the buttons
-through \\.\enable (control codes 103h and 104h). NeoNT4 had no such device:
+through \\.\enable (control codes 103h and 104h). Neo2000 had no such device:
 nothing started ACCSTAT, and ACCSTAT started by hand showed its error box.
 
 tools/enable_vxd_fixture.c registers a window as ACCSTAT does and writes the

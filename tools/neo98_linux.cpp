@@ -384,7 +384,7 @@ int main(int argc, char **argv)
     {
         fprintf(stderr, "%s\n", SDL_GetError());
         if (!strcmp(getenv("SDL_VIDEODRIVER"), "x11") && getenv("WAYLAND_DISPLAY"))
-            fprintf(stderr, "NeoNT4 needs XWayland in a Wayland session. Check that XWayland is running and DISPLAY is set.\n");
+            fprintf(stderr, "Neo2000 needs XWayland in a Wayland session. Check that XWayland is running and DISPLAY is set.\n");
         return 1;
     }
     if (!strcmp(SDL_GetCurrentVideoDriver(), "wayland"))
@@ -538,7 +538,7 @@ int main(int argc, char **argv)
     int width, height;
     User::PixelsSize(width, height);
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
-        SDL_CreateWindow("NeoNT4 " NEO98_LINUX_SHORT " | Ctrl+Shift+M: Machine", SDL_WINDOWPOS_CENTERED,
+        SDL_CreateWindow("Neo2000 " NEO98_LINUX_SHORT " | Ctrl+Shift+M: Machine", SDL_WINDOWPOS_CENTERED,
                          SDL_WINDOWPOS_CENTERED, width * options.scale, height * options.scale,
                          SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI),
         SDL_DestroyWindow);
@@ -2138,7 +2138,7 @@ int main(int argc, char **argv)
                 const char letter = menu.cdrom_letter ? menu.cdrom_letter : 'E';
                 if (Volume::Mounted(letter) && !menu.cdrom_letter)
                 {
-                    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "NeoNT4",
+                    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Neo2000",
                                              "Drive E: is already in use.", window.get());
                     continue;
                 }
@@ -2257,7 +2257,7 @@ int main(int argc, char **argv)
             // The window title says it, as on macOS.
             if (LinuxGtk::shell && (stalled != hang_now || stalled_seconds != hang_seconds_shown))
             {
-                const std::string name = preferences.Game().empty() ? "NeoNT4" : preferences.GameName();
+                const std::string name = preferences.Game().empty() ? "Neo2000" : preferences.GameName();
                 const std::string title =
                     stalled ? name + " [unresponsive for " + std::to_string(stalled_seconds) + " s]" : name;
                 gtk_window_set_title(GTK_WINDOW(LinuxGtk::shell), title.c_str());

@@ -9,7 +9,7 @@ point the pointer is at already, from mouse_event), a press and a release,
 after one WM_NCHITTEST; SetCursorPos makes one move. A window that appears,
 goes or moves anywhere makes the window under the still pointer take a
 move (WM_MOUSEMOVE, WM_NCHITTEST, WM_SETCURSOR), so its cursor shows.
-NeoNT4 sent WM_SETCURSOR only when the hit code or the window under the
+Neo2000 sent WM_SETCURSOR only when the hit code or the window under the
 pointer changed, none for presses, and nothing when the windows changed under
 a still pointer.
 

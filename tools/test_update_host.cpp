@@ -84,7 +84,7 @@ int main(int argc, char **argv)
             printf("MENU %s%s automatic=%d\n", menu.update.c_str(), menu.update_busy ? " (busy)" : "", menu.update_automatic);
         title = menu.update;
         automatic = menu.update_automatic;
-        if (choice == "update" || (choice == "update-ready" && title.find("NeoNT4 ") != std::string::npos))
+        if (choice == "update" || (choice == "update-ready" && title.find("Neo2000 ") != std::string::npos))
         {
             choice.clear();
             updates.Chosen();

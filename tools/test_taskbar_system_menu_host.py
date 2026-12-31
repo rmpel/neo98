@@ -9,7 +9,7 @@ windows the registered SHELLHOOK message with code 5 and the taskbar fills
 in its button) and tracks the system menu at the rectangle's top left
 corner with TPM_VERTICAL and the rectangle excluded: the menu opens above
 the button, its left edge on the button's. With no shell hook it opens
-nothing. NeoNT4 opened nothing in both cases: the hook's send to the taskbar,
+nothing. Neo2000 opened nothing in both cases: the hook's send to the taskbar,
 in Explorer's process, became a post and no rectangle came back.
 
 tools/taskbar_menu_fixture.c sends itself the message, once started by

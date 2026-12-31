@@ -177,7 +177,7 @@ inline bool Parse(int argc, char **argv, Options &out)
 }
 inline void Help(bool window)
 {
-    printf("NeoNT4 on " NEO98_LINUX_NAME "\n"
+    printf("Neo2000 on " NEO98_LINUX_NAME "\n"
            "Usage: %s --exe 'C:\\WINDOWS\\NOTEPAD.EXE' [options]\n"
            "  --drive-c FOLDER       Drive C:; defaults to NEO98_WIN98_ROOT or build/win98-c\n"
            "  --game-machine FOLDER  Start a game machine\n"

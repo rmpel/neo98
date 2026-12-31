@@ -6,7 +6,7 @@ projects.
 The exact versions, download addresses and checksums are pinned in
 `fex/dependencies.json`, `unicorn/dependencies.json` and
 `sdk/dependencies.json`. The license texts are in [LICENSES](LICENSES), and
-the app carries a copy of them in `NeoNT4.app/Contents/Resources`.
+the app carries a copy of them in `Neo2000.app/Contents/Resources`.
 
 ## Inside the app
 
@@ -17,7 +17,7 @@ the app carries a copy of them in `NeoNT4.app/Contents/Resources`.
 | [DOSBox Pure](https://github.com/schellingb/dosbox-pure) | DOS programs; its TinySoundFont (MIT) plays SoundFonts | GPL-2.0-or-later |
 | [SDL](https://www.libsdl.org) (SDL 3 with sdl2-compat on the Mac, SDL 2.30 in the Linux package) | Window, input, sound and game controllers | zlib |
 | [stb](https://github.com/nothings/stb) | TrueType text in DOS windows and Linux media pictures | MIT |
-| [FreeType](https://freetype.org) | TrueType fonts of Windows NT 4.0. Portions of this software are copyright © 1996-2026 The FreeType Project (www.freetype.org). All rights reserved. | FreeType License |
+| [FreeType](https://freetype.org) | TrueType fonts of Windows 2000. Portions of this software are copyright © 1996-2026 The FreeType Project (www.freetype.org). All rights reserved. | FreeType License |
 | [TimGM6mb](https://packages.debian.org/source/sid/timgm6mb-soundfont) by Tim Brechbill | The included SoundFont, a separate file with the instruments for MIDI music | GPL-2.0 |
 
 FEX brings a few libraries of its own:
@@ -59,7 +59,7 @@ of Tesseract) are copied from the build machine with their licenses.
 
 ## AppImage
 
-`NeoNT4-x86_64.AppImage` begins with the unchanged runtime of the
+`Neo2000-x86_64.AppImage` begins with the unchanged runtime of the
 [AppImage project](https://github.com/AppImage/type2-runtime) (MIT), the
 small program that mounts the package and starts it. It is linked statically
 with [squashfuse](https://github.com/vasi/squashfuse) (BSD-2-Clause),
@@ -69,7 +69,7 @@ with [squashfuse](https://github.com/vasi/squashfuse) (BSD-2-Clause),
 (MIT) and [musl](https://musl.libc.org) (MIT).
 `tools/linux_app.py` pins its release, checksum and source revision; the
 source code and the build recipe are in that repository at that revision.
-`NeoNT4-linux-x64.tar.gz` is the same package without the runtime.
+`Neo2000-linux-x64.tar.gz` is the same package without the runtime.
 
 ## Source code for the GPL parts
 

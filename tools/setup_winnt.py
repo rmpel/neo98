@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Install Windows NT Workstation 4.0 from its original CD (or an image of it).
+"""Install Windows 2000 Professional from its original CD (or an image of it).
 
     python3 tools/setup_winnt.py --iso ISO --target FOLDER [--user] [--work FOLDER]
 
-The setup of Windows NT only unpacks files, puts them where TXTSETUP.SIF says
-and fills in a few values in the registry it has on the CD. This does the same
-without starting it, so it needs no QEMU and no other tools. The CD has no
-product key to check (the OEM number is only noted by the original).
+The setup of Windows 2000 unpacks files, puts them where TXTSETUP.SIF says and
+makes the registry out of the lists in its INF files (tools/nt_inf.py). This
+does the same without starting it, so it needs no QEMU. The DLLs that register
+themselves do so at the first start (guest/neont4/links.c). The files are LZX
+cabinets, which bsdtar of the Mac unpacks (libarchive on Linux).
 
 Every step prints one `setup: ...` line. Exit code 0 when drive C: is ready,
 2 when cancelled, 1 for every failure; an unfinished folder is removed.
 """
 import argparse
+import concurrent.futures
 import hashlib
 import json
 import os
@@ -20,12 +22,14 @@ import re
 import shutil
 import signal
 import struct
+import subprocess
 import sys
+import tempfile
 import time
-import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import nt_hive  # noqa: E402
 import nt_inf  # noqa: E402
 import win98_c  # noqa: E402
 import win98_folder  # noqa: E402
@@ -33,9 +37,11 @@ import win98_source  # noqa: E402
 
 SECTOR = 2048
 ROOT = "WINNT"
-SPACE = 500 << 20
+SPACE = 1500 << 20
 # Files of the CD the installation cannot do without.
-NEEDED = ("TXTSETUP.SIF", "NTDLL.DLL", "SYSSETUP.INF", "DEFAULT", "SOFTWARE", "SYSTEM")
+NEEDED = ("TXTSETUP.SIF", "NTDLL.DLL", "SYSSETUP.INF", *nt_inf.HIVES)
+# The drivers, and what a service pack has newer of them.
+CABINETS = ("DRIVER.CAB", "SP1.CAB", "SP2.CAB", "SP3.CAB", "SP4.CAB")
 FILES = Path(__file__).resolve().parents[1]
 
 
@@ -62,132 +68,53 @@ def read_folder(image, lba, size):
 
 
 def open_cd(image):
-    """The files of \\I386 of a Windows NT 4.0 Workstation CD."""
+    """The files of \\I386 of a Windows 2000 Professional CD."""
     image.seek(16 * SECTOR)
     volume = image.read(SECTOR)
     if volume[:6] != b"\1CD001":
         raise RuntimeError("This is not an image of a CD.")
-    root = read_folder(image, *struct.unpack_from("<I4xI", volume, 158))
-    if "I386" not in root:
-        other = "Windows Me" if "WIN9X" in root else "Windows 98" if "WIN98" in root else None
-        raise RuntimeError(f"This is a {other} CD; NeoNT4 installs Windows NT Workstation 4.0." if other else
-                           "This CD has no I386 folder; expected a Windows NT Workstation 4.0 CD.")
     label = volume[40:72].decode("latin-1").strip()
-    files = read_folder(image, *root["I386"][:2])
-    if "TXTSETUP.SIF" not in files:
-        raise RuntimeError("The I386 folder of this CD has no TXTSETUP.SIF; expected Windows NT Workstation 4.0.")
-    return label, {name: entry for name, entry in files.items() if not entry[2]}
+    root = read_folder(image, *struct.unpack_from("<I4xI", volume, 158))
+    # The CD of Professional, or the one with all four editions of 2000 on it.
+    for path in (("I386",), ("ROOT", "W2KP", "I386")):
+        files = root
+        for name in path:
+            files = read_folder(image, *files[name][:2]) if name in files and files[name][2] else {}
+        if "TXTSETUP.SIF" in files:
+            return label, {name: entry for name, entry in files.items() if not entry[2]}
+    other = "Windows Me" if "WIN9X" in root else "Windows 98" if "WIN98" in root else None
+    raise RuntimeError(f"This is a {other} CD; Neo2000 installs Windows 2000 Professional." if other else
+                       "This CD has no I386 folder with TXTSETUP.SIF; expected a Windows 2000 Professional CD.")
 
 
-# --- The cabinets: one file each, MSZIP -----------------------------------
+# --- The cabinets ---------------------------------------------------------
 
-LENGTH = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258]
-LENGTH_BITS = [0] * 8 + [1] * 4 + [2] * 4 + [3] * 4 + [4] * 4 + [5] * 4 + [0]
-DISTANCE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097,
-            6145, 8193, 12289, 16385, 24577]
-DISTANCE_BITS = [0, 0, 0, 0] + [i // 2 for i in range(2, 28)]
-ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
-
-
-def _codes(lengths):
-    code, table = 0, {}
-    for n in range(1, 16):
-        for symbol, length in enumerate(lengths):
-            if length == n:
-                table[n, code] = symbol
-                code += 1
-        code <<= 1
-    return table
+def unpacker():
+    """The bsdtar that reads cabinets."""
+    for name in ("/usr/bin/bsdtar", "bsdtar"):
+        if tool := shutil.which(name):
+            return tool
+    raise RuntimeError("bsdtar is missing; install the package libarchive-tools.")
 
 
-def inflate_1995(data, before):
-    """Deflate as the tools of 1995 wrote it: a stored block may lack the
-    complement of its length, which zlib refuses."""
-    at, out = 0, bytearray(before)
-
-    def bits(n):
-        nonlocal at
-        value = 0
-        for i in range(n):
-            value |= (data[at >> 3] >> (at & 7) & 1) << i
-            at += 1
-        return value
-
-    def symbol(table):
-        code = 0
-        for n in range(1, 16):
-            code = code << 1 | bits(1)
-            if (n, code) in table:
-                return table[n, code]
-        raise ValueError("bad code")
-
-    last = 0
-    while not last:
-        last, kind = bits(1), bits(2)
-        if kind == 0:
-            p = (at + 7) // 8
-            n = int.from_bytes(data[p:p + 2], "little")
-            p += 4 if int.from_bytes(data[p + 2:p + 4], "little") == n ^ 0xFFFF else 2
-            out += data[p:p + n]
-            at = (p + n) * 8
-            continue
-        if kind == 1:
-            letters, distances = _codes([8] * 144 + [9] * 112 + [7] * 24 + [8] * 8), _codes([5] * 30)
-        elif kind == 2:
-            count, far, lengths = bits(5) + 257, bits(5) + 1, [0] * 19
-            for i in range(bits(4) + 4):
-                lengths[ORDER[i]] = bits(3)
-            table, lengths = _codes(lengths), []
-            while len(lengths) < count + far:
-                s = symbol(table)
-                lengths += ([s] if s < 16 else [lengths[-1]] * (3 + bits(2)) if s == 16
-                            else [0] * (3 + bits(3)) if s == 17 else [0] * (11 + bits(7)))
-            letters, distances = _codes(lengths[:count]), _codes(lengths[count:])
-        else:
-            raise ValueError("bad block")
-        while (s := symbol(letters)) != 256:
-            if s < 256:
-                out.append(s)
-                continue
-            n = LENGTH[s - 257] + bits(LENGTH_BITS[s - 257])
-            s = symbol(distances)
-            back = DISTANCE[s] + bits(DISTANCE_BITS[s])
-            for _ in range(n):
-                out.append(out[-back])
-    return bytes(out[len(before):])
-
-
-def unpack(data):
-    """(name, bytes) of the file in a cabinet of the CD."""
-    if data[:4] != b"MSCF":
-        raise ValueError("not a cabinet")
+def unpack(tool, data):
+    """(name, bytes) of the file in a cabinet with one file."""
     header = struct.unpack_from("<I", data, 16)[0]
-    at, blocks, method = struct.unpack_from("<IHH", data, 36)
     size = struct.unpack_from("<I", data, header)[0]
     name = data[header + 16:data.index(b"\0", header + 16)].decode("latin-1").upper()
-    out = bytearray()
-    for _ in range(blocks):
-        packed, plain = struct.unpack_from("<HH", data, at + 4)
-        block = data[at + 8:at + 8 + packed]
-        at += 8 + packed
-        if method & 15 == 0:
-            out += block
-            continue
-        if method & 15 != 1 or block[:2] != b"CK":
-            raise ValueError("unknown compression")
-        before = bytes(out[-32768:])
-        try:
-            part = zlib.decompressobj(-15, zdict=before).decompress(block[2:])
-        except zlib.error:
-            part = b""
-        if len(part) != plain:
-            part = inflate_1995(block[2:], before)
-        if len(part) != plain:
-            raise ValueError("wrong size of a block")
-        out += part
-    if len(out) != size:
-        raise ValueError("wrong size")
-    return name, bytes(out)
+    done = subprocess.run([tool, "-xOf", "-"], input=data, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, close_fds=False)
+    if done.returncode or len(done.stdout) != size:
+        raise ValueError("damaged cabinet")
+    return name, done.stdout
+
+
+def unpack_all(tool, data):
+    """{NAME: bytes} of a cabinet with many files."""
+    with tempfile.TemporaryDirectory() as folder:
+        if subprocess.run([tool, "-xf", "-", "-C", folder], input=data, capture_output=True).returncode:
+            raise ValueError("damaged cabinet")
+        return {p.name.upper(): p.read_bytes() for p in Path(folder).iterdir() if p.is_file() and not p.is_symlink()}
 
 
 # --- Where the files go ---------------------------------------------------
@@ -238,14 +165,20 @@ def display_values():
         string_value(service, "Group", "Video"),
         string_value(service, "ImagePath", "System32\\DRIVERS\\neont4.sys"),
         value(service, "Type", 4, number(1)), value(service, "Start", 4, number(1)), value(service, "ErrorControl", 4, number(0)),
-        string_value(card, "Device Description", "NeoNT4 Display Adapter"),
+        string_value(card, "Device Description", "Neo2000 Display Adapter"),
         value(card, "InstalledDisplayDrivers", 7, b"framebuf\0\0"),
-        value(card, "HardwareInformation.ChipType", 3, wide("NeoNT4")),
-        value(card, "HardwareInformation.DacType", 3, wide("NeoNT4")),
-        value(card, "HardwareInformation.AdapterString", 3, wide("NeoNT4 Display Adapter")),
-        value(card, "HardwareInformation.BiosString", 3, wide("NeoNT4")),
+        value(card, "HardwareInformation.ChipType", 3, wide("Neo2000")),
+        value(card, "HardwareInformation.DacType", 3, wide("Neo2000")),
+        value(card, "HardwareInformation.AdapterString", 3, wide("Neo2000 Display Adapter")),
+        value(card, "HardwareInformation.BiosString", 3, wide("Neo2000")),
         value(card, "HardwareInformation.MemorySize", 4, number(16 << 20)),
     ]
+
+
+def service_pack(files):
+    """The service pack on the CD, by the number its cabinet has."""
+    found = [name for name in files if re.fullmatch(r"SP[1-9]\.CAT", name)]
+    return f"Service Pack {max(found)[2]}" if found else ""
 
 
 def owner():
@@ -264,8 +197,9 @@ def string_value(path, name, value):
     return win98_folder.journal_record(3, path, name) + struct.pack("<II", 1, len(data)) + data
 
 
-PROFILE_FOLDERS = ("Application Data", "Desktop", "Favorites", "NetHood", "Personal", "PrintHood", "Recent", "SendTo",
-                   r"Start Menu\Programs\Startup", "Templates")
+PROFILE_FOLDERS = ("Application Data", "Cookies", "Desktop", "Favorites", r"Local Settings\Application Data", r"Local Settings\Temp",
+                   r"Local Settings\History", r"Local Settings\Temporary Internet Files", r"My Documents\My Pictures", "NetHood",
+                   "PrintHood", "Recent", "SendTo", r"Start Menu\Programs\Startup", "Templates")
 
 
 def place(folder, path):
@@ -314,7 +248,7 @@ def guest_file(name):
     for folder in (FILES / "guest-programs", FILES / "build/neont4-dll"):
         if (folder / name).is_file():
             return (folder / name).read_bytes()
-    raise RuntimeError(f"{name} is missing; build NeoNT4 first (guest/neont4/build.sh).")
+    raise RuntimeError(f"{name} is missing; build Neo2000 first (guest/neont4/build.sh).")
 
 
 def install(iso, folder, digest):
@@ -330,29 +264,44 @@ def install(iso, folder, digest):
             return data
 
         print("setup: unpacking the files of the CD", flush=True)
-        files, damaged, shown = {}, [], -1
-        for count, name in enumerate(sorted(cd)):
-            data = raw(name)
-            if name.endswith("_"):
+        tool, files, damaged, shown = unpacker(), {}, [], -1
+
+        def single(name):
+            data = raws[name]
+            # A cabinet of one file is that file; one of more stays as it is.
+            if data[:4] == b"MSCF" and struct.unpack_from("<H", data, 28)[0] == 1:
                 try:
-                    name, data = unpack(data)
+                    return unpack(tool, data)
                 except (ValueError, IndexError, struct.error):
-                    damaged.append(name)
-                    continue
-                files[name] = data
-            else:
-                files.setdefault(name, data)
-            percent = count * 80 // len(cd)
-            if percent != shown:
-                shown = percent
-                print(f"progress: {percent}", flush=True)
+                    return name, None
+            return name, data
+
+        order = sorted(cd)
+        with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as pool:
+            for start in range(0, len(order), 200):
+                raws = {name: raw(name) for name in order[start:start + 200]}
+                for name, data in pool.map(single, list(raws)):
+                    if data is None:
+                        damaged.append(name)
+                    else:
+                        files[name] = data
+                percent = start * 70 // len(cd)
+                if percent != shown:
+                    shown = percent
+                    print(f"progress: {percent}", flush=True)
+        for name in CABINETS:
+            if name in files:
+                for file, data in unpack_all(tool, files.pop(name)).items():
+                    if name != "DRIVER.CAB" or file not in files:
+                        files[file] = data
+    damaged = [name for name in damaged if not name.startswith("IIS")]  # the web server is not installed
     if damaged:
         raise RuntimeError("These files of the CD cannot be read: " + ", ".join(damaged[:8]))
     missing = [name for name in NEEDED if name not in files]
     if missing:
-        raise RuntimeError("The CD lacks " + ", ".join(missing) + "; expected Windows NT Workstation 4.0.")
-    if "4.00".encode("utf-16le") not in files["NTDLL.DLL"]:
-        raise RuntimeError("This is another version of Windows NT; NeoNT4 needs version 4.0.")
+        raise RuntimeError("The CD lacks " + ", ".join(missing) + "; expected Windows 2000 Professional.")
+    if "5.00.2195".encode("utf-16le") not in files["NTDLL.DLL"]:
+        raise RuntimeError("This is another version of Windows NT; Neo2000 needs Windows 2000.")
 
     print("setup: copying Windows NT", flush=True)
     folders, places = layout(files["TXTSETUP.SIF"].decode("latin-1"))
@@ -363,6 +312,8 @@ def install(iso, folder, digest):
         names[path.upper()].mkdir(parents=True, exist_ok=True)
     absent = []
     for key, path, name, chosen in places:
+        if key in CABINETS:
+            continue        # their files are in place; Windows keeps them for new hardware
         if key not in files:
             # A few of the parts to choose are named but not on the CD.
             if not chosen:
@@ -372,51 +323,65 @@ def install(iso, folder, digest):
     if absent:
         raise RuntimeError("The CD lacks files Windows NT needs: " + ", ".join(absent[:8]))
     system32 = root / "SYSTEM32"
+    # Setup leaves this display driver on the CD; the core reads its colours.
+    if "VGA256.DLL" in files:
+        (system32 / "VGA256.DLL").write_bytes(files["VGA256.DLL"])
     for name in ("KERNEL32.DLL", "USER32.DLL", "WINSRV.DLL", "VGA256.DLL", "UNICODE.NLS"):
         if not (system32 / name).is_file():
-            raise RuntimeError(f"{name} was not installed; expected Windows NT Workstation 4.0.")
+            raise RuntimeError(f"{name} was not installed; expected Windows 2000 Professional.")
     (system32 / "CONFIG").mkdir(parents=True, exist_ok=True)
-    for hive in ("DEFAULT", "SOFTWARE", "SYSTEM"):
-        (system32 / "CONFIG" / hive).write_bytes(files[hive])
     (root / "TEMP").mkdir(exist_ok=True)
     print("progress: 90", flush=True)
 
-    print("setup: adding NeoNT4's own files", flush=True)
+    print("setup: adding Neo2000's own files", flush=True)
     for name in ("NEONT4.DLL", "LINKS.EXE"):
         (system32 / name).write_bytes(guest_file(name))
     present = {p.name.upper() for p in root.rglob("*") if p.is_file()}
-    copies, values, links, folders = nt_inf.parts(files)
+    copies, values, links, folders, register = nt_inf.parts(files)
     for source, path in copies:
         if source in files:
             place(folder, path).write_bytes(files[source])
-    for profile in (nt_inf.PROFILE, r"C:\WINNT\Profiles\Default User", nt_inf.COMMON):
+    for profile in (nt_inf.PROFILE, r"C:\Documents and Settings\Default User", nt_inf.COMMON):
         for name in PROFILE_FOLDERS if profile != nt_inf.COMMON else ("Desktop", r"Start Menu\Programs\Startup"):
             place(folder, f"{profile}\\{name}\\.").mkdir(exist_ok=True)
     for path in folders:
         place(folder, path + "\\.").mkdir(exist_ok=True)
     lines = ["\t".join(link) for link in links]
     (system32 / "LINKS.TXT").write_bytes("\n".join([*lines, ""]).encode("cp1252"))
+    (system32 / "DLLS.TXT").write_bytes("\n".join(["\t".join(dll) for dll in register] + [""]).encode("cp1252"))
     fonts = "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts"
     records = [string_value(fonts, name, file) for name, file in font_list(files, present)]
-    for path, name, kind, data in values:
-        if name is None:
-            records.append(win98_folder.journal_record(1, path))
-        else:
-            records.append(win98_folder.journal_record(3, path, name) + struct.pack("<II", kind, len(data)) + data)
-    # Two things Setup starts once: its own welcome, which is an empty line on
-    # the CD and makes the Start menu here, and a list of old sound drivers.
-    once = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce"
-    records += [string_value(once, "Welcome", r"C:\WINNT\System32\LINKS.EXE"), win98_folder.journal_record(4, once, "MigrateMMDrivers"),
-                string_value("HKEY_LOCAL_MACHINE\\System\\CurrentControlSet\\Control", "Current User", "Administrator")]
-    version = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"
-    records += [string_value(version, "RegisteredOwner", owner()), string_value(version, "RegisteredOrganization", "")]
+    registry = nt_hive.Registry()
+    for value in [*nt_inf.hives(files), *values]:
+        registry.add(*value)
+    # What the network and video parts of Setup write.
+    registry.add(r"HKLM\SYSTEM\CurrentControlSet\Control\NetworkProvider\HwOrder", "ProviderOrder", 1, "")
+    registry.add(r"HKLM\SYSTEM\CurrentControlSet\Control\NetworkProvider\Order", "ProviderOrder", 1, "")
+    registry.add(r"HKLM\SYSTEM\CurrentControlSet\Control", "Current User", 1, "Administrator")
+    registry.add(r"HKLM\SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName", "ComputerName", 1, "NEO2000")
+    registry.add(r"HKLM\SYSTEM\CurrentControlSet\Control\ComputerName\ActiveComputerName", "ComputerName", 1, "NEO2000")
+    version = r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+    for name, value in (("CurrentVersion", "5.0"), ("CurrentBuildNumber", "2195"), ("ProductName", "Microsoft Windows 2000"),
+                        ("CSDVersion", service_pack(files)), ("SystemRoot", r"C:\WINNT"), ("PathName", r"C:\WINNT"),
+                        ("CurrentType", "Uniprocessor Free"), ("RegisteredOwner", owner()), ("RegisteredOrganization", "")):
+        registry.add(version, name, 1, value)
+    registry.add(version + r"\Winlogon", "DefaultUserName", 1, "Administrator")
+    registry.add(version + r"\ProfileList", "ProfilesDirectory", 2, r"%SystemDrive%\Documents and Settings")
+    registry.add(version + r"\ProfileList", "AllUsersProfile", 1, "All Users")
+    registry.add(version + r"\ProfileList", "DefaultUserProfile", 1, "Default User")
+    windows = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion"
+    registry.add(windows, "ProgramFilesDir", 1, r"C:\Program Files")
+    registry.add(windows, "CommonFilesDir", 1, r"C:\Program Files\Common Files")
+    registry.add(windows, "ProgramFilesPath", 2, "%ProgramFiles%")
+    for hive in registry.hives:
+        (system32 / "CONFIG" / hive).write_bytes(registry.file(hive))
     records += display_values()
     win98_c.journal(folder).write_bytes(win98_folder.journal_bytes(records, b""))
     (folder / win98_c.SIDECAR).write_text("# NEO98 volume index 1: flags\tattributes\tcdate,ctime,chundredths\talias\tname\n")
     print("setup: recording checksums", flush=True)
     count = win98_c.write_checksums(folder)
     (folder / win98_c.MARKER).write_text(json.dumps({
-        "iso": {"name": "Windows NT Workstation 4.0", "size": iso.stat().st_size, "sha256": digest, "label": label},
+        "iso": {"name": "Windows 2000 Professional", "size": iso.stat().st_size, "sha256": digest, "label": label},
         "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "checksums": count}, indent=2) + "\n")
     print("progress: 100", flush=True)
 
@@ -471,7 +436,6 @@ def main(argv=None):
 
     signal.signal(signal.SIGTERM, stop)
     if args.work and not os.environ.get("TMPDIR"):
-        import tempfile
         args.work.mkdir(parents=True, exist_ok=True)
         tempfile.tempdir = str(args.work)
     try:

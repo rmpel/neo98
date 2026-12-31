@@ -31,7 +31,7 @@ GetDateFormatA and CompareStringA. What it measured:
                          Windows 95 the locales asked after its 13 tables
                          from about the fortieth on. The runs that asked
                          the locales first answered as the checks expect;
-                         NeoNT4 keeps no such heap and answers as Windows in
+                         Neo2000 keeps no such heap and answers as Windows in
                          a session with room left.
   compressions, pages    Danish and Norwegian ("aa") and traditional Spanish
                          ("ch", "ll") sort pairs of letters as one; the

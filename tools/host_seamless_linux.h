@@ -92,7 +92,7 @@ class Seamless
             return false;
         if (!t.window)
         {
-            t.window = SDL_CreateWindow("NeoNT4 trail", 0, 0, w, h,
+            t.window = SDL_CreateWindow("Neo2000 trail", 0, 0, w, h,
                                         SDL_WINDOW_BORDERLESS | SDL_WINDOW_HIDDEN | SDL_WINDOW_ALWAYS_ON_TOP |
                                             SDL_WINDOW_SKIP_TASKBAR | SDL_WINDOW_TOOLTIP);
             if (!t.window)
@@ -238,7 +238,7 @@ class Seamless
         {
             char path[PATH_MAX] = {};
             X86::Application::HostWindowProgramPath(native.item.id, path, sizeof path);
-            std::string name = program[0] ? LinuxDock::Ensure(path[0] ? path : program, program, w, h, picture) : "NeoNT4";
+            std::string name = program[0] ? LinuxDock::Ensure(path[0] ? path : program, program, w, h, picture) : "Neo2000";
             const unsigned announced = LinuxDock::Announcements(name);
             if (name != native.identity_class || announced > native.identity_announced)
             {
@@ -414,7 +414,7 @@ class Seamless
         {
             HostSeamless::Item layer;
             layer.id = 0xfffffff0u;
-            layer.title = "NeoNT4";
+            layer.title = "Neo2000";
             layer.frame = {0, 0, mask.width, mask.height};
             layer.rects = mask.rects;
             layer.listed = state.seamless_dock;
@@ -450,7 +450,7 @@ class Seamless
                     flags |= SDL_WINDOW_TOOLTIP;
                 else if (pointer->popup)
                     flags |= SDL_WINDOW_POPUP_MENU; // override-redirect
-                pointer->window = SDL_CreateWindow(item.title.empty() ? "NeoNT4" : item.title.c_str(),
+                pointer->window = SDL_CreateWindow(item.title.empty() ? "Neo2000" : item.title.c_str(),
                                                    area.x + item.frame.left, area.y + item.frame.top,
                                                    item.frame.right - item.frame.left,
                                                    item.frame.bottom - item.frame.top, flags);

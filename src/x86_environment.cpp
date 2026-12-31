@@ -131,9 +131,9 @@ const char *Application::SessionEnvironment(unsigned &size)
         {
             // Session Manager\Environment of the registry, with the drive filled in.
             const struct { const char *name, *value; } set[] = {{"COMSPEC", "C:\\WINNT\\SYSTEM32\\CMD.EXE"}, {"OS", "Windows_NT"},
-                {"PATH", "C:\\WINNT\\SYSTEM32;C:\\WINNT"}, {"SystemRoot", "C:\\WINNT"}, {"SystemDrive", "C:"},
+                {"PATH", "C:\\WINNT\\SYSTEM32;C:\\WINNT;C:\\WINNT\\SYSTEM32\\WBEM"}, {"SystemRoot", "C:\\WINNT"}, {"SystemDrive", "C:"},
                 {"TEMP", "C:\\WINNT\\TEMP"}, {"TMP", "C:\\WINNT\\TEMP"}, {"PROCESSOR_ARCHITECTURE", "x86"}, {"USERNAME", "Administrator"},
-                {"USERDOMAIN", "NEONT4"}, {"USERPROFILE", "C:\\WINNT\\Profiles\\Administrator"}, {"HOMEDRIVE", "C:"}, {"HOMEPATH", "\\"},
+                {"USERDOMAIN", "NEO2000"}, {"USERPROFILE", "C:\\Documents and Settings\\Administrator"}, {"ALLUSERSPROFILE", "C:\\Documents and Settings\\All Users"}, {"APPDATA", "C:\\Documents and Settings\\Administrator\\Application Data"}, {"ProgramFiles", "C:\\Program Files"}, {"CommonProgramFiles", "C:\\Program Files\\Common Files"}, {"COMPUTERNAME", "NEO2000"}, {"windir", "C:\\WINNT"}, {"HOMEDRIVE", "C:"}, {"HOMEPATH", "\\"},
                 {"NUMBER_OF_PROCESSORS", "1"}, {"PATHEXT", ".COM;.EXE;.BAT;.CMD"}};
             for (const auto &v : set) session_environment.Set(v.name, v.value);
         }

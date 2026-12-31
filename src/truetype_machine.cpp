@@ -753,7 +753,7 @@ bool LoadImage()
 }
 } // namespace
 
-// Windows NT 4.0 has no driver in its GDI32.DLL: FreeType stands for it.
+// Windows 2000 has no driver in its GDI32.DLL: FreeType stands for it.
 bool Free() { return WindowsVersion::Nt; }
 
 void SetReader(Reader reader)

@@ -6,7 +6,7 @@ tools/timer_slots_fixture.c: sixty threads each make a window with four
 timers and a timer of the thread, destroy the window (or leave it to the
 end of the thread) and end. As on Windows 98, SetTimer then gives as many
 timers as at the start, and a later thread receives no WM_TIMER of an
-earlier one. NeoNT4 kept such timers until their own thread read messages
+earlier one. Neo2000 kept such timers until their own thread read messages
 again, which an ended thread never does: Explorer ran out of timers after a
 few folder windows and its tray clock stopped (docs/USER-TIMERS.md).
 

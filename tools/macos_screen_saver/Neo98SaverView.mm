@@ -79,7 +79,7 @@ static bool Start(NSBundle *bundle)
     Stop();
     Sweep();
     NSString *source = bundle.infoDictionary[@"Neo98GameMachine"];
-    NSString *host = [bundle.bundlePath stringByAppendingPathComponent:@"Contents/Helpers/NeoNT4.app/Contents/MacOS/NeoNT4"];
+    NSString *host = [bundle.bundlePath stringByAppendingPathComponent:@"Contents/Helpers/Neo2000.app/Contents/MacOS/Neo2000"];
     folder = [NSTemporaryDirectory() stringByAppendingPathComponent:[@"neo98-saver-" stringByAppendingString:NSUUID.UUID.UUIDString]];
     NSString *machine = [folder stringByAppendingPathComponent:@"Saver"], *picture = [folder stringByAppendingPathComponent:@"picture"];
     [NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:nil];

@@ -13,7 +13,7 @@ compares). The password is
 stored as ScreenSave_Data, the hex of its capitals in the saver's cipher;
 the box of the saver takes what is typed in capitals too, its field has
 ES_UPPERCASE, and USER turns every text such a field takes in, typed or set,
-to capitals. NeoNT4's edit had no ES_UPPERCASE: the right password was
+to capitals. Neo2000's edit had no ES_UPPERCASE: the right password was
 refused, "The password that you typed is not correct", and the saver never
 let the user back.
 

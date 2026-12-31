@@ -9,7 +9,7 @@ writes after each step (first paint, a popup over them and away, RDW_FRAME,
 new content, the focus) whether the border is red at the left and top edge
 and how many WM_NCPAINT the control got. EXPECTED is Windows 98 SE.
 
-NeoNT4 painted the frame of these controls in its composition or in the
+Neo2000 painted the frame of these controls in its composition or in the
 control's own paint, over the program's border, and sent no WM_NCPAINT; a
 subclassed edit without scroll bars was the only one painted through
 WM_NCPAINT. Now a subclassed list box, button and static with a frame are as
@@ -25,7 +25,7 @@ part that comes into view with no frame to show. The scroll bar's border
 after SetScrollPos: USER of Windows 98 and 95 draws the track and thumb it
 redraws there in the control's window DC at the coordinates of its client
 area, one border width up and left, over the top row of the border
-(tools/frame_direct_fixture.c, sbctl.set); NeoNT4 drew them in place, and
+(tools/frame_direct_fixture.c, sbctl.set); Neo2000 drew them in place, and
 the red row stayed. The list box gets its
 WM_NCPAINT for RDW_FRAME now: its WM_PAINT validated the frame as well, so
 the message never went out. The button and the statics keep the border at a

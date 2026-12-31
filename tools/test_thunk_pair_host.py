@@ -4,7 +4,7 @@
 """A 32-bit program connects the 16-bit half of a thunk pair it brings along.
 
 ThunkConnect32 loads the 16-bit DLL when no one has loaded it yet, and
-LoadLibrary of KRNL386 looks beside the program. NeoNT4 knew only the pairs of
+LoadLibrary of KRNL386 looks beside the program. Neo2000 knew only the pairs of
 Windows itself in a 32-bit process, so SYS_RW32.DLL of AntiVir refused its
 initialization and the scanner did not start (error 1114).
 

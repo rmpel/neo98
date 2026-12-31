@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The TrueType driver of Windows NT 4.0 (src/truetype_freetype.cpp) against
+"""The TrueType driver of Windows 2000 (src/truetype_freetype.cpp) against
 the tables of the font files: tools/test_truetype_machine.py on FreeType.
 
     build/analysis-venv/bin/python tools/test_truetype_freetype.py FOLDER

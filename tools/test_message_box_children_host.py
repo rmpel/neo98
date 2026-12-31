@@ -6,7 +6,7 @@ USER builds a message box as a dialog template: the buttons, a STATIC with
 SS_ICON (id 10) for the icon and a STATIC (id 0FFFFh, SS_NOPREFIX,
 SS_EDITCONTROL) for the text, every rectangle in dialog units. Programs and
 hooks find the text by GetDlgItem, GetDlgItemText, EnumChildWindows and
-GetWindowText, and a WH_CBT hook sees every control made. NeoNT4 made the
+GetWindowText, and a WH_CBT hook sees every control made. Neo2000 made the
 buttons only and painted icon and text into the box itself.
 
 tools/message_box_children_fixture.c opens five boxes (no icon; the four
@@ -16,7 +16,7 @@ finds. EXPECTED is the same program measured in Windows 98 SE in a virtual
 machine; Windows 95 OSR2 answers every line the same. The test compares every
 line; of the class the hook sees only that it is an atom, since the numbers
 of the atoms are each system's own (tools/test_cbt_create_host.py checks
-which class they name). NeoNT4 gave the hook the classes by name and added
+which class they name). Neo2000 gave the hook the classes by name and added
 WS_CLIPSIBLINGS to the box before the hook saw it.
 
 The single button of an MB_OK box is BS_DEFPUSHBUTTON while the box is
@@ -28,7 +28,7 @@ activation.
 
 The thread timer that ends each box runs inside the box's modal loop: the
 loop dispatches its messages, so a timer's procedure is called there, also
-for a timer without a window (NeoNT4's loop sent each message to its window,
+for a timer without a window (Neo2000's loop sent each message to its window,
 and such a tick was lost).
 
     build/analysis-venv/bin/python tools/test_message_box_children_host.py [--no-build]

@@ -132,7 +132,7 @@ def main():
                   'MIDI instruments > Choose extra SoundFont … [extra-soundfont]',
                   'Machine > Eject CD-ROM [cdrom-eject]', 'Machine > Choose drive D: … [drive-d]',
                   'View > Scale 1x [scale-1] cmd+1', 'View > Scale 2x [scale-2] cmd+2',
-                  'View > Fullscreen [fullscreen] ctrl+cmd+f', 'NeoNT4 > Quit NeoNT4 [quit] cmd+q',
+                  'View > Fullscreen [fullscreen] ctrl+cmd+f', 'Neo2000 > Quit Neo2000 [quit] cmd+q',
                   'Network > Internet connected [network-online] (enabled)'):
         check(f'menu has {title}', any(title in line for line in items))
     check('menu shows the folder CD-ROM', any('CD-ROM D: cd-folder' in line for line in items))

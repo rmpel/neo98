@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The font driver of truetype_machine.h on FreeType, for a Windows without the
-// GDI32.DLL of Windows 98: the TrueType rasterizer of Windows NT 4.0 is in its
+// GDI32.DLL of Windows 98: the TrueType rasterizer of Windows 2000 is in its
 // kernel (WIN32K.SYS). The entries take and give what the driver of Windows 98
 // does; tools/test_truetype_freetype.py compares the two over the same fonts.
 // FreeType runs the instructions of a font as the rasterizers of the 1990s did

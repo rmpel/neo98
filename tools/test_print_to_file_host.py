@@ -7,7 +7,7 @@ and print the test page of MSPRINT2.DLL. GDI.EXE asks for the name of the
 file with COMMDLG's GetSaveFileName, titled "Print To File", as Windows 98
 does (docs/PRINT-TO-FILE.md): type C:\\TESTPAGE.PRN and Enter. Verify the
 dialog, the PostScript job of one page in that file with the text of the
-test page, and the end of the test page. NeoNT4 stopped the program at
+test page, and the end of the test page. Neo2000 stopped the program at
 OpenJob: the dialog had not been built.
 
     python3 tools/test_print_to_file_host.py [--no-build] [--keep]

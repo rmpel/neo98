@@ -12,13 +12,13 @@ the same program in Windows 98 SE under QEMU:
   - at 8 pixels the gasp tables of the three faces ask for smoothing without
     grid-fitting: the glyphs are scaled from the outline alone, the font
     program does not run, and each glyph advances by its unhinted width.
-    NeoNT4 drew them hinted, and the rows at 8 pixels differed;
+    Neo2000 drew them hinted, and the rows at 8 pixels differed;
   - at 18 pixels the glyphs are hinted and smoothed, and at 9 pixels not
     smoothed; both were already as Windows.
 
 WINDOWS98 holds the rows at 8 pixels; the other rows and the glyph lines are
 compared through REST, the SHA-256 of Windows' lines. KNOWN are the three
-pixels still different, in Arial where two glyphs overlap: NeoNT4 blends
+pixels still different, in Arial where two glyphs overlap: Neo2000 blends
 them one after the other, Windows combines the two grey levels in a way not
 yet worked out (taking the darker of the two fixes one pixel and breaks
 another).

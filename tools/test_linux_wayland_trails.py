@@ -6,7 +6,7 @@ A seamless window of Wayland may not put a window of its own anywhere on the
 screen, so the host draws the pictures the trail leaves behind into the
 pointer's own picture, around the hot spot (tools/host_seamless_wayland.h);
 the X11 host shows them as windows of their own
-(tools/test_seamless_trails_host.py). NeoNT4 keeps the trail by the driver's
+(tools/test_seamless_trails_host.py). Neo2000 keeps the trail by the driver's
 rule: a move leaves the picture where the pointer was, up to the count less
 one; every 55 ms tick that finds the pointer where it was takes the oldest
 away.

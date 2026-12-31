@@ -15,7 +15,7 @@ archive, for a day its own server is away.
                 characters, classes of characters, dates, sorting, the
                 allocator and its lock)
     pl_mpeg MPEG-1 decoder (MIT) of the sample player
-    freetype TrueType fonts of Windows NT 4.0 (FreeType License), for the host:
+    freetype TrueType fonts of Windows 2000 (FreeType License), for the host:
                 the TrueType driver and the black and white rasterizer
     libcxx, libcxxabi, libunwind
                 the C++ standard library and its runtime (Apache-2.0 with the

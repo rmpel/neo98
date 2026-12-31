@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """GDI's geometry and records against Windows 98 SE, item by item.
 
-tools/gdi_compare_fixture.c draws and records the same things in NeoNT4 that
+tools/gdi_compare_fixture.c draws and records the same things in Neo2000 that
 it drew in Windows 98 SE under QEMU (one boot, 29 November 2026, 640 by 480
 at 8 bits per pixel): the rectangles of elliptic, round-rect, polygon and
 path regions, the pixels of Ellipse, RoundRect, Pie, Chord and Arc with thin
@@ -14,7 +14,7 @@ wrote (the first 16 hex digits of the SHA-256 of the item's lines).
 
 An item that differs fails the test unless KNOWN names it (by pattern,
 with the reason; docs/GDI-COMPARE.md). SKIP names the cases the fixture
-leaves out because NeoNT4 stops on them.
+leaves out because Neo2000 stops on them.
 
     build/analysis-venv/bin/python tools/test_gdi_compare_host.py [--no-build]
         [--windows FILE]   make tools/gdi_compare_windows98.txt from the
@@ -54,7 +54,7 @@ SKIP = []
 # one pattern covers cases of which some come out the same.
 GARBAGE = 'bytes Windows copies from beyond its own buffer'
 LDATA = 'lData 1234h is no string: with the count or the extent missing Windows measures what lies ' \
-        'at that address in its process, NeoNT4 an empty string'
+        'at that address in its process, Neo2000 an empty string'
 KNOWN = {
     'rr 5x5 -6,6': 'a negative corner width with a corner higher than the rectangle: Windows makes the corner lower',
     'rr 6x6 -6,6': 'the same',
@@ -71,7 +71,7 @@ KNOWN = {
     'M14 selectobject-rgn': 'the same',
     'GrayString1-pixels': LDATA, 'GrayString2': LDATA, 'GrayString2-pixels': LDATA,
     'EnumFontFamiliesExA default': 'the largest width of the records: Windows answers it from its font cache after '
-                                   "the fixture's italic fonts (Tahoma 75); in a process of its own 62, as NeoNT4 "
+                                   "the fixture's italic fonts (Tahoma 75); in a process of its own 62, as Neo2000 "
                                    '(tools/test_font_script_host.py)',
     'magic *': 'the run starts at 32 bits per pixel and switches to 8; the display of Windows 98 under '
                'QEMU was at 8 bits from the start, its system palette another',

@@ -161,21 +161,21 @@ bool Occupied(const std::string &folder)
         {
             // The app itself and its source may live in the folder of the drive.
             const std::string name = entry->d_name;
-            if (name[0] != '.' && name != "source" && name != "NeoNT4.app")
+            if (name[0] != '.' && name != "source" && name != "Neo2000.app")
                 taken = true;
         }
         closedir(directory);
     }
     return taken;
 }
-// ~/NeoNT4, or ~/Windows NT 4.0 where that name is taken by something else (on a
-// Mac ~/NeoNT4 is also ~/neont4, which may be a checkout of this project).
+// ~/Neo2000, or ~/Windows 2000 where that name is taken by something else (on a
+// Mac ~/Neo2000 is also ~/neont4, which may be a checkout of this project).
 std::string FreeDefaultMachine()
 {
     const std::string folder = HostSettings::DefaultMachine();
     if (HostSettings::Ready(folder))
         return folder;
-    return Occupied(folder) ? HostSettings::Home() + "/Windows NT 4.0" : folder;
+    return Occupied(folder) ? HostSettings::Home() + "/Windows 2000" : folder;
 }
 // Whether the folder is a drive C: with Windows on it, whoever put it there:
 // the files the import asks for (REQUIRED in tools/win98_import.py). A drive
@@ -226,7 +226,7 @@ std::string ImportFolder(const std::string &source, const std::string &wanted)
     };
     if (!wanted.empty() && wanted[0] == '/' && free(wanted))
         return wanted;
-    const std::string usual = HostSettings::Home() + "/Windows NT 4.0";
+    const std::string usual = HostSettings::Home() + "/Windows 2000";
     for (int number = 0; number < 100; ++number)
     {
         const std::string folder = number == 0   ? HostSettings::DefaultMachine()
@@ -247,10 +247,10 @@ NSMenuItem *MenuItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 // fields need for Cmd+V.
 void AssistantMenu()
 {
-    NSMenu *bar = [[NSMenu alloc] initWithTitle:@"NeoNT4"];
-    NSMenuItem *app = [[NSMenuItem alloc] initWithTitle:@"NeoNT4" action:nil keyEquivalent:@""];
-    app.submenu = [[NSMenu alloc] initWithTitle:@"NeoNT4"];
-    MenuItem(app.submenu, @"Quit NeoNT4", @selector(terminate:), @"q");
+    NSMenu *bar = [[NSMenu alloc] initWithTitle:@"Neo2000"];
+    NSMenuItem *app = [[NSMenuItem alloc] initWithTitle:@"Neo2000" action:nil keyEquivalent:@""];
+    app.submenu = [[NSMenu alloc] initWithTitle:@"Neo2000"];
+    MenuItem(app.submenu, @"Quit Neo2000", @selector(terminate:), @"q");
     [bar addItem:app];
     NSMenuItem *edit = [[NSMenuItem alloc] initWithTitle:Tr(@"Edit") action:nil keyEquivalent:@""];
     edit.submenu = [[NSMenu alloc] initWithTitle:Tr(@"Edit")];
@@ -323,7 +323,7 @@ void AssistantMenu()
                                                    NSWindowStyleMaskMiniaturizable
                                            backing:NSBackingStoreBuffered
                                              defer:NO];
-    window.title = Tr(@"Set up NeoNT4");
+    window.title = Tr(@"Set up Neo2000");
     window.delegate = self;
     window.releasedWhenClosed = NO;
     NEO98DropView *view = [[NEO98DropView alloc] initWithFrame:NSMakeRect(0, 0, w, h)];
@@ -351,7 +351,7 @@ void AssistantMenu()
     isoField = Field(view, Tr(@"ISO, ZIP or 7z file"), NSMakeRect(24, y - 28, w - 48 - 110, 24));
     isoButton = Button(view, Tr(@"Choose…"), self, @selector(chooseIso:), NSMakeRect(w - 24 - 104, y - 32, 104, 32));
     y -= 64;
-    // The CD of Windows NT 4.0 has no product key to check; the field stays unused.
+    // The CD of Windows 2000 has no product key to check; the field stays unused.
     keyField = [[NSTextField alloc] initWithFrame:NSZeroRect];
     Label(view, Tr(@"Install location:"), NSMakeRect(24, y, w - 48, 18));
     folderField = Field(view, @"", NSMakeRect(24, y - 28, w - 48 - 110, 24));
@@ -360,7 +360,7 @@ void AssistantMenu()
     y -= 62;
     toolsLabel = Label(view, @"", NSMakeRect(24, y - 22, w - 48 - 150, 40), 12);
     recheckButton = Button(view, Tr(@"Check again"), self, @selector(recheck:), NSMakeRect(w - 24 - 140, y - 18, 140, 32));
-    claimBox = [NSButton checkboxWithTitle:Tr(@"Open Windows programs with NeoNT4")
+    claimBox = [NSButton checkboxWithTitle:Tr(@"Open Windows programs with Neo2000")
                                     target:nil
                                     action:nil];
     claimBox.frame = NSMakeRect(22, 116, w - 48, 20);
@@ -427,9 +427,9 @@ void AssistantMenu()
     descriptionLabel.frame = NSMakeRect(24, height - 100, 552, 34);
     titleLabel.stringValue = Tr(!form && importing ? @"Import Windows NT" : @"Install Windows NT");
     descriptionLabel.stringValue = Tr(form
-        ? @"Install from an image of the original Windows NT Workstation 4.0 CD: ISO, ZIP or 7z. "
+        ? @"Install from an image of the original Windows 2000 Professional CD: ISO, ZIP or 7z. "
           @"No product key is needed."
-        : importing ? @"NeoNT4 copies the installation. The original stays as it is."
+        : importing ? @"Neo2000 copies the installation. The original stays as it is."
                     : @"Windows Setup will restart several times.");
     for (NSView *view in formViews) view.hidden = !form;
     recheckButton.hidden = !form || MissingTools().empty();
@@ -587,7 +587,7 @@ void AssistantMenu()
         NSAlert *alert = [NSAlert new];
         alert.messageText = Tr(@"Import this Windows NT installation?");
         alert.informativeText =
-            [NSString stringWithFormat:Tr(@"NeoNT4 copies %@ to %@ and starts Windows from the copy. The original stays as it is."),
+            [NSString stringWithFormat:Tr(@"Neo2000 copies %@ to %@ and starts Windows from the copy. The original stays as it is."),
                                        Text(source), Text(folder)];
         [alert addButtonWithTitle:Tr(@"Import")];
         [alert addButtonWithTitle:Tr(@"Cancel")];

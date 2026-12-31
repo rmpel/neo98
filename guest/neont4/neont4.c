@@ -9,7 +9,7 @@
 // NTDLL.DLL stays the original of NT, except for what needs NT's kernel or its
 // heap: those functions are here too.
 #define WIN32_LEAN_AND_MEAN
-#define _WIN32_WINNT 0x0400
+#define _WIN32_WINNT 0x0501
 #include <windows.h>
 #include <shellapi.h>
 #include <commdlg.h>
@@ -39,6 +39,23 @@ static char *NarrowN(const W *s, U n)
     return t;
 }
 static char *Narrow(const W *s) { return HERE(s) ? NarrowN(s, LenW(s)) : (char *)s; }
+// The name of an event, mutex and the like, without the session Windows 2000
+// may put before it: there is only one here.
+static char *NarrowObject(const W *s)
+{
+    char *t = Narrow(s);
+    if (!HERE(t)) return t;
+    int skip = 0;
+    static const char *const place[] = {"Global\\", "Local\\"};
+    for (int k = 0; k < 2 && !skip; ++k)
+    {
+        int i = 0;
+        while (place[k][i] && place[k][i] == t[i]) ++i;
+        if (!place[k][i]) skip = i;
+    }
+    if (skip) { int i = 0; do t[i] = t[i + skip]; while (t[i++]); }
+    return t;
+}
 static W *Widen(const char *s)
 {
     if (!HERE(s)) return (W *)s;
@@ -893,6 +910,12 @@ BOOL WINAPI N_GetVersionExW(OSVERSIONINFOW *w)
     if (!GetVersionExA(&a)) return FALSE;
     memcpy(&w->dwMajorVersion, &a.dwMajorVersion, 16);
     WideCopy((W *)w->szCSDVersion, a.szCSDVersion, 128);
+    if (w->dwOSVersionInfoSize >= sizeof(OSVERSIONINFOEXW))
+    {
+        OSVERSIONINFOEXW *x = (void *)w;
+        x->wServicePackMajor = a.szCSDVersion[0] ? a.szCSDVersion[lstrlenA(a.szCSDVersion) - 1] - '0' : 0;
+        x->wServicePackMinor = 0; x->wSuiteMask = 0; x->wProductType = 1; x->wReserved = 0;
+    }
     return TRUE;
 }
 W *WINAPI N_GetEnvironmentStringsW(void)
@@ -956,6 +979,15 @@ int WINAPI N_LCMapStringW(LCID l, DWORD f, const W *s, int n, W *b, int room)
 }
 int WINAPI N_CompareStringW(LCID l, DWORD f, const W *a, int n, const W *b, int m)
 {
+    // Two flags of Windows 2000: stop at a zero, and the code page of the system.
+    if (f & 0x10000000)
+    {
+        int k = 0;
+        if (n > 0) { while (k < n && a[k]) ++k; n = k; }
+        if (m > 0) { for (k = 0; k < m && b[k];) ++k; m = k; }
+        f &= ~0x10000000;
+    }
+    f &= ~0x40000000;
     char *s = NarrowN(a, n < 0 ? LenW(a) : (U)n), *t = NarrowN(b, m < 0 ? LenW(b) : (U)m);
     n = CompareStringA(l, f, s, -1, t, -1);
     Drop(s); Drop(t);
@@ -1852,10 +1884,12 @@ static void SetRoutine(char *nt, const BYTE *p, void *routine)
 }
 // The functions of NTDLL call each other without its export table. So the
 // first bytes of each one the layer has become a jump to the layer's.
+#include "nt5.h"
 static void JoinNtdll(HINSTANCE self)
 {
     char *nt = (char *)GetModuleHandleA("NTDLL.DLL"), *me = (char *)self;
     if (!nt) return;
+    SetRoutine(nt, (BYTE *)GetProcAddress((HMODULE)nt, "RtlCreateUnicodeString"), TakeString);
     const IMAGE_EXPORT_DIRECTORY *d[2];
     char *base[2] = {me, nt};
     for (int i = 0; i < 2; ++i)
@@ -1871,7 +1905,6 @@ static void JoinNtdll(HINSTANCE self)
         {
             BYTE *at = (BYTE *)PLACE(1, b);
             DWORD old;
-            if (!lstrcmpA(NAME(1, b), "RtlAnsiStringToUnicodeString")) SetRoutine(nt, at, TakeString);
             if (!lstrcmpA(NAME(1, b), "RtlFreeUnicodeString")) SetRoutine(nt, at, DropString);
             if (VirtualProtect(at, 5, PAGE_EXECUTE_READWRITE, &old))
             {
@@ -1888,7 +1921,7 @@ static void JoinNtdll(HINSTANCE self)
 
 // The block of the process that NT's programs reach through fs:[30h] and read
 // without a function: mostly the heap, at 18h, and the start parameters.
-static U process[128], parameters[64];
+static U process[256], parameters[64];
 static void Text(U at, const char *t) { W *w = Widen(t); parameters[at] = LenW(w) * 0x20002 + 0x20000; parameters[at + 1] = (U)w; }
 static void MakeProcess(void)
 {
@@ -1896,6 +1929,24 @@ static void MakeProcess(void)
     process[2] = (U)GetModuleHandleA(0);
     process[4] = (U)parameters;
     process[6] = (U)GetProcessHeap();
+    process[0x64 / 4] = 1;                                  // processors
+    process[0xa4 / 4] = 5; process[0xac / 4] = 2195 | 0x400 << 16; process[0xb0 / 4] = 2;
+    // The list of loaded files has one entry here, the program.
+    static U loader[10], entry[16];
+    process[3] = (U)loader;
+    loader[0] = sizeof loader; loader[1] = 1;
+    for (int i = 0; i < 3; ++i)
+    {
+        entry[i * 2] = entry[i * 2 + 1] = (U)(loader + 3 + i * 2);
+        loader[3 + i * 2] = loader[4 + i * 2] = (U)(entry + i * 2);
+    }
+    *t = 0; GetModuleFileNameA(0, t, sizeof t);
+    const char *leaf = t;
+    for (const char *s = t; *s; ++s) if (*s == '\\') leaf = s + 1;
+    entry[6] = process[2];
+    W *full = Widen(t), *base = Widen(leaf);
+    entry[9] = LenW(full) * 0x20002 + 0x20000; entry[10] = (U)full;
+    entry[11] = LenW(base) * 0x20002 + 0x20000; entry[12] = (U)base;
     parameters[0] = parameters[1] = sizeof parameters;
     parameters[2] = 1; // its pointers are pointers, not offsets
     parameters[6] = (U)GetStdHandle(STD_INPUT_HANDLE);

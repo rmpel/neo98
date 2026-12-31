@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build build/NeoNT4.app and build/NeoNT4.dmg (docs/BUILDING.md).
+"""Build build/Neo2000.app and build/Neo2000.dmg (docs/BUILDING.md).
 
     python3 neo98.py app # the bundle
     python3 neo98.py dmg # the bundle in a disk image with a link to /Applications
@@ -8,8 +8,8 @@
 The bundle carries everything the host reads at run time, so it starts on a
 Mac without this checkout, without Homebrew and without Python:
 
-    Contents/MacOS/NeoNT4 build/native-app/neo98-host, symbols stripped
-    Contents/Resources/NeoNT4.layout the fields of a saved state of this very program (tools/state_layout.py)
+    Contents/MacOS/Neo2000 build/native-app/neo98-host, symbols stripped
+    Contents/Resources/Neo2000.layout the fields of a saved state of this very program (tools/state_layout.py)
     Contents/MacOS/neo98-dock-helper the Dock icon of a guest program (tools/host_dock.h)
     Contents/Frameworks/ every library `otool -L` names outside the
                                        system (SDL2, the SDL3 it opens, Unicorn)
@@ -24,7 +24,7 @@ Mac without this checkout, without Homebrew and without Python:
     Contents/Resources/toolkit/ QEMU, mtools, cabextract, tesseract and Python for setup
                                        (tools/setup_toolkit.py)
     Contents/Resources/soundfonts/ the free SoundFont of Machine > MIDI instruments (tools/included_soundfont.py)
-    Contents/Resources/NeoNT4.icns the icon, drawn by this file
+    Contents/Resources/Neo2000.icns the icon, drawn by this file
     Contents/Resources/release.json only in the packages of the release workflow: this app updates itself
                                        (write_release, docs/UPDATES.md)
     Contents/Info.plist names the app as opener of.exe,.com,.bat,.pif,.lnk,.scr and viewer of.iso,.nrg and.cue,
@@ -51,9 +51,9 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
 
 BUILD = ROOT / 'build'
-APP = BUILD / 'NeoNT4.app'
-DMG = BUILD / 'NeoNT4.dmg'
-IDENTIFIER = 'local.neont4'
+APP = BUILD / 'Neo2000.app'
+DMG = BUILD / 'Neo2000.dmg'
+IDENTIFIER = 'local.neo2000'
 # The Python files of the assistant, relative to tools/. setup_winnt.py with
 # --user and win98_import.py import nothing else.
 SETUP_FILES = ('setup_winnt.py', 'nt_inf.py', 'win98_import.py', 'win98_c.py', 'win98_folder.py', 'win98_short_names.py',
@@ -146,7 +146,7 @@ class Canvas:
 # Block letters on a 5x7 grid.
 LETTERS = {'N': ('#...#', '##..#', '##..#', '#.#.#', '#..##', '#..##', '#...#'),
            'T': ('#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..')}
-# The plain dark blue of the title bars of Windows NT 4.0. src/neo98_oem_logo.h
+# The plain dark blue of the title bars of Windows 2000. src/neo98_oem_logo.h
 # draws the same icon for System Properties and tools/linux_app.py has it as
 # SVG: change all three.
 LETTER_COLOUR = (0, 0, 128, 255)
@@ -227,7 +227,7 @@ def build_icon(target, work=None):
     # Two builds at once (two tests) each need their own work folder.
     work = Path(work) if work else BUILD / 'app-icon'
     shutil.rmtree(work, ignore_errors=True)
-    iconset = work / 'NeoNT4.iconset'
+    iconset = work / 'Neo2000.iconset'
     iconset.mkdir(parents=True)
     master = work / 'icon-2048.png'
     draw_icon(master)
@@ -355,7 +355,7 @@ def fix_install_names(program, frameworks, renames):
 
 def document_type(name, extensions, role, types, rank='Alternate'):
     return {'CFBundleTypeName': name, 'CFBundleTypeExtensions': list(extensions), 'CFBundleTypeRole': role,
-            'LSItemContentTypes': list(types), 'LSHandlerRank': rank, 'CFBundleTypeIconFile': 'NeoNT4'}
+            'LSItemContentTypes': list(types), 'LSHandlerRank': rank, 'CFBundleTypeIconFile': 'Neo2000'}
 
 
 def imported_type(identifier, description, extensions, conforms=('public.data',)):
@@ -375,7 +375,7 @@ GAME_SERVICE_TYPES = ('com.microsoft.windows-executable', 'at.andreas-horvath.ne
 GAME_SERVICE = {
     'NSMenuItem': {'default': 'Open as game machine'},
     'NSMessage': 'openAsGameMachine',
-    'NSPortName': 'NeoNT4',
+    'NSPortName': 'Neo2000',
     'NSSendFileTypes': list(GAME_SERVICE_TYPES),
     'NSRequiredContext': {'NSApplicationIdentifier': 'com.apple.finder'},
     # The app may have to start first; the provider only queues the files.
@@ -464,17 +464,17 @@ def release_version():
 
 def info_plist(version, revision, minimum):
     return {
-        'CFBundleName': 'NeoNT4', 'CFBundleDisplayName': 'NeoNT4', 'CFBundleIdentifier': IDENTIFIER,
-        'CFBundleExecutable': 'NeoNT4', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
-        'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'NeoNT4',
+        'CFBundleName': 'Neo2000', 'CFBundleDisplayName': 'Neo2000', 'CFBundleIdentifier': IDENTIFIER,
+        'CFBundleExecutable': 'Neo2000', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
+        'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'Neo2000',
         'CFBundleDevelopmentRegion': 'en', 'LSMinimumSystemVersion': minimum,
         'LSApplicationCategoryType': 'public.app-category.utilities', 'NSHighResolutionCapable': True,
-        'NSCameraUsageDescription': 'NeoNT4 shares the camera with Windows NT when requested.',
-        'NSMicrophoneUsageDescription': 'NeoNT4 shares the microphone with Windows NT when a program records audio.',
-        'NSLocationWhenInUseUsageDescription': 'NeoNT4 needs location permission to display Wi-Fi network names.',
-        'NSLocationUsageDescription': 'NeoNT4 needs location permission to display Wi-Fi network names.',
+        'NSCameraUsageDescription': 'Neo2000 shares the camera with Windows NT when requested.',
+        'NSMicrophoneUsageDescription': 'Neo2000 shares the microphone with Windows NT when a program records audio.',
+        'NSLocationWhenInUseUsageDescription': 'Neo2000 needs location permission to display Wi-Fi network names.',
+        'NSLocationUsageDescription': 'Neo2000 needs location permission to display Wi-Fi network names.',
         'NSPrincipalClass': 'NSApplication', 'NSSupportsAutomaticGraphicsSwitching': True,
-        'NSHumanReadableCopyright': 'NeoNT4, GPL-2.0-or-later. Windows NT is not included.',
+        'NSHumanReadableCopyright': 'Neo2000, GPL-2.0-or-later. Windows NT is not included.',
         'NSServices': [GAME_SERVICE],
         'CFBundleDocumentTypes': [
             document_type('Windows program', ('exe', 'com', 'scr'), 'Shell',
@@ -563,7 +563,7 @@ def build_app(build=True, target=APP):
     macos, frameworks, resources = contents / 'MacOS', contents / 'Frameworks', contents / 'Resources'
     for directory in (macos, frameworks, resources / 'setup/tools'):
         directory.mkdir(parents=True)
-    program = macos / 'NeoNT4'
+    program = macos / 'Neo2000'
     shutil.copyfile(binary, program)
     program.chmod(0o755)
     # The DOS machine is opened with dlopen, so otool does not name it.
@@ -577,9 +577,9 @@ def build_app(build=True, target=APP):
     # Windows games and says so (tools/native_app.py, state_layout).
     layout = Path(str(binary) + '.layout')
     if layout.is_file():
-        shutil.copyfile(layout, resources / 'NeoNT4.layout')
+        shutil.copyfile(layout, resources / 'Neo2000.layout')
     else:
-        (resources / 'NeoNT4.layout').unlink(missing_ok=True)
+        (resources / 'Neo2000.layout').unlink(missing_ok=True)
         print(f'warning: {layout} is missing; this app saves no states of Windows programs', file=sys.stderr)
     # The Dock icon of a guest program (tools/host_dock.h): the host copies it
     # into a bundle per program at run time.
@@ -601,7 +601,7 @@ def build_app(build=True, target=APP):
     shutil.copyfile(ROOT / 'THIRD_PARTY.md', resources / 'THIRD_PARTY.md')
     shutil.copytree(ROOT / 'LICENSES', resources / 'LICENSES')
     install_soundfont(resources, bool(published_version()))
-    build_icon(resources / 'NeoNT4.icns', target.with_name(target.name + '.icon'))
+    build_icon(resources / 'Neo2000.icns', target.with_name(target.name + '.icon'))
     write_release(resources, 'macos-arm64')
     commit = revision()
     for name in ('NEO98HW.EXE', 'NEO98CAP.DRV', 'NEO98FF.DLL', 'CAMERA.EXE', 'CAMERA.LNK'):
@@ -631,7 +631,7 @@ def build_app(build=True, target=APP):
     seal(staging)
     shutil.rmtree(target, ignore_errors=True)
     staging.rename(target)
-    leftover = [name for name in dependencies(target / 'Contents/MacOS/NeoNT4')
+    leftover = [name for name in dependencies(target / 'Contents/MacOS/Neo2000')
                 if not name.startswith(SYSTEM_PREFIXES) and not name.startswith('@rpath/')]
     for library in (target / 'Contents/Frameworks').iterdir():
         leftover += [f'{library.name}: {name}' for name in dependencies(library)
@@ -652,10 +652,10 @@ def build_dmg(build=True, app=None, target=DMG):
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
     try:
-        subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(app), str(stage / 'NeoNT4.app')], check=True)
+        subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(app), str(stage / 'Neo2000.app')], check=True)
         # The window with background, arrow and icon places (tools/dmg_layout.py).
         subprocess.run([str(neo98.analysis_python()), str(ROOT / 'tools/dmg_layout.py'),
-                        str(stage / 'NeoNT4.app'), str(target)], check=True)
+                        str(stage / 'Neo2000.app'), str(target)], check=True)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
         shutil.rmtree(target.with_name(target.name + '.layout'), ignore_errors=True)
@@ -667,10 +667,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=('app', 'dmg', 'icon'))
     parser.add_argument('--no-build', action='store_true', help='use the existing build/native-app/neo98-host')
-    parser.add_argument('--output', type=Path, help='another place for the bundle than build/NeoNT4.app')
+    parser.add_argument('--output', type=Path, help='another place for the bundle than build/Neo2000.app')
     args = parser.parse_args(argv)
     if args.command == 'icon':
-        print(build_icon(BUILD / 'NeoNT4.icns'))
+        print(build_icon(BUILD / 'Neo2000.icns'))
     elif args.command == 'app':
         build_app(not args.no_build, args.output or APP)
     else:

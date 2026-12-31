@@ -148,7 +148,7 @@ def setup_files(iso: Path) -> dict:
         entries = directory(root, root=True)
         if SETUP_FOLDER not in entries:
             if OTHER_FOLDER in entries:
-                _fail('This is a Windows 98 CD. NeoNT4 installs Windows Me; for Windows 98 use Neo98')
+                _fail('This is a Windows 98 CD. Neo2000 installs Windows Me; for Windows 98 use Neo98')
             _fail(f'ISO has no {SETUP_FOLDER} setup directory; expected a Windows Me CD')
         files = directory(entries[SETUP_FOLDER])
         for name in (next((n for n in SETUP_PROGRAMS.values() if n in files), 'SETUP.EXE'), 'SMARTDRV.EXE'):

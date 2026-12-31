@@ -33,7 +33,7 @@ int main(int argc,char**argv){
     // their guest entry suspended. Data storage must not retain guest pointers.
     for(unsigned profile=0;profile<3;++profile){
         auto*app=new X86::Application(nullptr);assert(app->Start(exe.data(),exe.size(),font.data(),font.size(),"CLIPBOARD.EXE"));app->threads[0].suspended=1;
-        const unsigned name=app->String("NeoNT4.ProcessClipboard"),format=api(*app,"RegisterClipboardFormatA",name);
+        const unsigned name=app->String("Neo2000.ProcessClipboard"),format=api(*app,"RegisterClipboardFormatA",name);
         if(profile==0){
             assert(api(*app,"OpenClipboard") && api(*app,"EmptyClipboard"));
             // GMEM_FIXED: the handle is the pointer. A GMEM_MOVEABLE handle
@@ -53,7 +53,7 @@ int main(int argc,char**argv){
             if(profile==2){assert(api(*app,"OpenClipboard") && api(*app,"EmptyClipboard") && api(*app,"CloseClipboard"));assert(!app->clipboard->storage.bytes);
                 // Original atom references saturate at WORD_MAX. Clipboard
                 // ownership must not wrap a pinned atom through zero and free it.
-                const char pinned_name[]="NeoNT4.PinnedClipboardAtom";
+                const char pinned_name[]="Neo2000.PinnedClipboardAtom";
                 const unsigned pinned=app->RegisterMessage(pinned_name);
                 for(unsigned n=0;n<65534;++n)assert(app->RegisterMessage(pinned_name)==pinned);
                 assert(api(*app,"OpenClipboard"));

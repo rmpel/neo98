@@ -9,13 +9,13 @@ single line (BS_TOP, BS_BOTTOM, BS_VCENTER, BS_LEFT, BS_RIGHT, BS_CENTER) and
 draws the lines in it with DT_WORDBREAK; the focus rectangle frames the
 block, and the check cell keeps its own place (centred, or in the first or
 last line with BS_TOP and BS_BOTTOM). A caption without BS_MULTILINE stays on
-one line and is cut at the button's edge. NeoNT4 drew every caption on one
+one line and is cut at the button's edge. Neo2000 drew every caption on one
 line.
 
 tools/button_multiline_fixture.c shows ten such buttons and writes the rows
 of ink of each, measured with the same program in Windows 98 SE (EXPECTED)
 and Windows 95 OSR2 (EXPECTED_95, which differs only in that the lines of a
-centred or right-aligned block start at its left; NeoNT4's
+centred or right-aligned block start at its left; Neo2000's
 SetMultilineButtonLinesLeft); the drive's KERNEL32 says which applies.
 The test runs it at 96 dots per inch and compares every row, and at 144 with
 CheckBoxesFollowFontSize, where the cell is 20 pixels and the lines follow

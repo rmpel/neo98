@@ -6,7 +6,7 @@ SetWindowPos with HWND_TOPMOST and HWND_NOTOPMOST, as Windows documents it:
 when a non-topmost window is made topmost, its owned windows are made
 topmost too and its owners are not changed; when a topmost window is made
 non-topmost, its owners and its owned windows become non-topmost as well.
-Owned windows stay above their owner. NeoNT4 moved the owner into the band
+Owned windows stay above their owner. Neo2000 moved the owner into the band
 and left its owned window behind, below it.
 
 tools/owned_topmost_fixture.c writes the WS_EX_TOPMOST bit and the place in

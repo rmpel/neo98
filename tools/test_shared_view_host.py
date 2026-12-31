@@ -10,7 +10,7 @@ the unnamed one by its inherited handle). Windows 98 SE and 95 OSR2 under
 QEMU: every view lies in the shared arena above 80000000h, B reads every
 one of A's views at A's address before it maps anything, and B's views lie
 at A's addresses; a second view of the named mapping in A is at the same
-address as the first. NeoNT4 put a view of an unnamed mapping in memory of
+address as the first. Neo2000 put a view of an unnamed mapping in memory of
 its own process, where another process could not read it: a pointer into it
 that a program handed to Explorer's tab control (TCM_GETITEM) crashed
 Explorer.

@@ -5,7 +5,7 @@ INPUT_HARDWARE as Windows 98 SE answers them.
 
 tools/utf7_drive_input_fixture.c, run on a copy of drive C:, writes its
 lines into C:\\MEAS\\UDI.TXT; under QEMU (tools/measure_original.py, 29
-November 2026) Windows 98 SE wrote the lines below. NeoNT4 stopped the
+November 2026) Windows 98 SE wrote the lines below. Neo2000 stopped the
 program at each of the three before (UTF-7 and the OEM name were not ported,
 INPUT_HARDWARE neither).
 

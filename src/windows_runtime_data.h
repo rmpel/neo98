@@ -15,7 +15,7 @@ namespace Win98MessageTable
 // The language and the length are those of the installation's table.
 inline unsigned Language = 0;
 inline unsigned Bytes = 0;
-inline unsigned char Data[262144] = {};
+inline unsigned char Data[0x50000] = {};
 }
 
 

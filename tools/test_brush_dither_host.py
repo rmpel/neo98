@@ -6,7 +6,7 @@ tools/brush_dither_fixture.c puts the display at 800 by 600 pixels and 16
 bits per pixel and fills with solid brushes on the screen, into a bitmap
 compatible with it and into DIB sections of 5-5-5 and 5-6-5, and reads the
 pixels back as stored. Measured with the same program in Windows 98 SE under
-QEMU (Cirrus, 5-5-5 like the display of NeoNT4), and read out of DIBENG.DLL
+QEMU (Cirrus, 5-5-5 like the display of Neo2000), and read out of DIBENG.DLL
 of Windows 98 SE and 95 OSR2, which have the same tables:
 
   - a colour the layout shows exactly (each channel one of 0, 16, 24 ... 248,
@@ -29,7 +29,7 @@ The pictures of the screen are taken back to the pattern for the comparison;
 the bitmaps and DIB sections, which DIBENG draws itself, are as measured.
 WINDOWS98 holds the SHA-256 of each group of lines as Windows gave them, so
 taken back; model() is DIBENG's rule, which gives the same lines, and names
-the lines NeoNT4 has otherwise. NeoNT4 filled every brush flat before.
+the lines Neo2000 has otherwise. Neo2000 filled every brush flat before.
 
     build/analysis-venv/bin/python tools/test_brush_dither_host.py [--no-build]
 """

@@ -5,7 +5,7 @@ r"""The confirmation box of the accessibility hot keys.
 With CONFIRMHOTKEY beside HOTKEYACTIVE (as Setup leaves the flags), the hot
 key of StickyKeys, FilterKeys, MouseKeys, High Contrast and ToggleKeys asks
 first, in the box of the accessibility helper ENABLE3.DLL; the feature goes
-on only when the box is answered with OK. NeoNT4 turned the feature on at
+on only when the box is answered with OK. Neo2000 turned the feature on at
 once.
 
 tools/access_confirm_fixture.c sets the flags of a feature, asks for its hot
@@ -259,7 +259,7 @@ def main():
         pictures += 1
         print(f"{'ok  ' if okay else 'FAIL'} the box of {name} as Windows drew it")
         if not okay and have:
-            print('     rows that differ (row: Windows, NeoNT4):',
+            print('     rows that differ (row: Windows, Neo2000):',
                   [(row, w, h) for row, (w, h) in enumerate(zip(want, have)) if w != h][:12])
     for name in NO_BOX:
         path = out / f'{name}.ppm'

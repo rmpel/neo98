@@ -11,16 +11,16 @@ over COM1).
 
 - A list box holds 32736 items, in a 16-bit and in a 32-bit program, with
   strings or of a count only; one more answers LB_ERR (not LB_ERRSPACE), and
-  a deleted item makes room again. NeoNT4 held 1024 items and answered
+  a deleted item makes room again. Neo2000 held 1024 items and answered
   LB_ERRSPACE.
 - LB_SETCOUNT to 32767 answers LB_OKAY and makes 32736 items; more answers
   LB_ERR. LB_INITSTORAGE of an empty list answers the number of items asked
   for, LB_ERRSPACE for more than the list holds (Neo98: 1024).
-- A process makes as many list boxes as it asks for (300 here); NeoNT4 had
+- A process makes as many list boxes as it asks for (300 here); Neo2000 had
   room for 64, and the 65th list box answered nothing.
 - LB_ADDSTRING and LB_INSERTSTRING with a string pointer to memory that is
   not there (3039h) add an empty item, LB_FINDSTRING with it finds nothing;
-  NeoNT4 ended the program ("Guest read violates page protection").
+  Neo2000 ended the program ("Guest read violates page protection").
 
     build/analysis-venv/bin/python tools/test_listbox_limits_host.py [--no-build]
 """

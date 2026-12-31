@@ -15,7 +15,7 @@ hidden one, an owned one; one at a place of its own takes the step back (and
 resets the counter when the next step would not fit); pop-ups and children
 get 0,0 and 0 by 0. STARTUPINFO's position and size go to the first window
 that asks for a default place or size. A window placed by default keeps on
-the monitor. NeoNT4 gave every such window 64,55 and 672 by 480, and refused
+the monitor. Neo2000 gave every such window 64,55 and 672 by 480, and refused
 STARTF_USEPOSITION and STARTF_USESIZE in CreateProcess.
 
     build/analysis-venv/bin/python tools/test_default_position_host.py [--no-build]

@@ -6,7 +6,7 @@ WINOLDAP gives the MS-DOS window's system menu its own items: "&Close" of
 its strings (without Alt+F4, which goes to the program), the popup "&Edit"
 with Mark, Copy, Paste and Scroll, "&Toolbar" (checked while the strip
 shows) and, after a separator, "&Properties" (docs/DOS-WINDOW-MENU.md).
-NeoNT4's window had USER's menu only; the strip's buttons did the work.
+Neo2000's window had USER's menu only; the strip's buttons did the work.
 
 tools/dos_system_menu_fixture.c opens C:\\WINDOWS\\COMMAND.COM, reads the
 window's system menu from its own process and sends the items' commands:
@@ -15,17 +15,17 @@ Escape, Properties, and Paste of "exit" and Enter. EXPECTED is what Windows
 95 OSR2 and Windows 98 SE answer, measured with the same program in a virtual
 machine. The drag the program posts to the window itself marks nothing:
 WINOLDAP's text area is a window of its own (ttyGrab), so the title stays
-"Mark - " and Copy puts nothing on the clipboard; NeoNT4 marked a block with
+"Mark - " and Copy puts nothing on the clipboard; Neo2000 marked a block with
 those clicks and copied the prompt. Not compared:
 
 - the states of USER's own items, which Windows sets when the menu opens and
-  NeoNT4 keeps up to date all the time;
+  Neo2000 keeps up to date all the time;
 - what follows the "exit" pasted, other than that COMMAND.COM ended: Windows
-  and NeoNT4 keep the window as it is, since COMMAND.COM ends at the last key
-  of the paste (docs/DOS-WINDOW-PASTE.md); before, NeoNT4 closed it;
+  and Neo2000 keep the window as it is, since COMMAND.COM ends at the last key
+  of the paste (docs/DOS-WINDOW-PASTE.md); before, Neo2000 closed it;
 - Alt+Space, which opens the system menu unless the Misc page leaves the key
   to the program: the fixture posts it, which is no measure of Windows, and
-  only NeoNT4's answer is checked.
+  only Neo2000's answer is checked.
 
     build/analysis-venv/bin/python tools/test_dos_system_menu_host.py [--no-build]
 """

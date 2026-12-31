@@ -167,7 +167,7 @@ inline bool SaveChoices(const Choices &choices)
 {
     if (!HostSettings::MakeDirectories(HostSettings::Directory()))
         return false;
-    std::string text = "# NeoNT4 updates\nautomatic = " + std::string(choices.automatic ? "1" : "0") + "\n";
+    std::string text = "# Neo2000 updates\nautomatic = " + std::string(choices.automatic ? "1" : "0") + "\n";
     if (!choices.accept.empty()) text += "accept = " + choices.accept + "\n";
     if (!choices.skip.empty()) text += "skip = " + choices.skip + "\n";
     if (choices.asked) text += "asked = " + std::to_string(choices.asked) + "\n";
@@ -380,9 +380,9 @@ inline void AtStart(int argc, char **argv, const Engines &engines, const std::st
         Approved(status, LoadChoices(), Affected(status, engines, machine)))
     {
         if (!Alone(true))
-            printf("NEO98 HOST update %s waits: another NeoNT4 runs\n", status.version.c_str());
+            printf("NEO98 HOST update %s waits: another Neo2000 runs\n", status.version.c_str());
         else if (const int code = Wait(Spawn("install")); code == 3)
-            printf("NEO98 HOST update %s waits: another NeoNT4 looks for updates\n", status.version.c_str());
+            printf("NEO98 HOST update %s waits: another Neo2000 looks for updates\n", status.version.c_str());
         else if (!code)
         {
             setenv("NEO98_UPDATED_FROM", Version().c_str(), 1);
@@ -415,7 +415,7 @@ inline int Command(int argc, char **argv, const Engines &engines)
         return -1;
     if (!strcmp(argv[1], "--version"))
     {
-        printf("NeoNT4 %s\n", Version().empty() ? "development build" : Version().c_str());
+        printf("Neo2000 %s\n", Version().empty() ? "development build" : Version().c_str());
         return 0;
     }
     if (strcmp(argv[1], "--state-engines"))
@@ -479,8 +479,8 @@ class Watch
             return;
         if (!Alone())
         {
-            HostMenu::Notice("Another NeoNT4 is running",
-                             "Close the other game machines first. The update is installed when NeoNT4 next starts.");
+            HostMenu::Notice("Another Neo2000 is running",
+                             "Close the other game machines first. The update is installed when Neo2000 next starts.");
             return;
         }
         setenv("NEO98_UPDATE_NOW", "1", 1);
@@ -490,7 +490,7 @@ class Watch
     void OfferInstall()
     {
         const std::string version = status.version, losses = Losses();
-        Ask("NeoNT4 " + version + " is ready",
+        Ask("Neo2000 " + version + " is ready",
             "Windows closes and starts again in the new version. Save your work first." + (losses.empty() ? "" : "\n\n" + losses),
             {"Restart and install", "Install at the next start", "Cancel"}, [this, version](int button) {
                 if (button == 0 || button == 1)
@@ -503,7 +503,7 @@ class Watch
         std::vector<std::string> buttons = {"Open the download page", asked ? "Cancel" : "Later"};
         if (!asked)
             buttons.push_back("Skip this version");
-        Ask("NeoNT4 " + version + " is available", status.reason, buttons, [this, page, version, asked](int button) {
+        Ask("Neo2000 " + version + " is available", status.reason, buttons, [this, page, version, asked](int button) {
             if (button == 0)
                 HostMenu::OpenPage(page.c_str());
             if (!asked)
@@ -521,7 +521,7 @@ class Watch
         else if (status.ready && !Approved(status, choices, affected))
         {
             const std::string version = status.version;
-            Ask("NeoNT4 " + version + " is ready", affected ? Losses() : "It was not installed yet.",
+            Ask("Neo2000 " + version + " is ready", affected ? Losses() : "It was not installed yet.",
                 {"Restart and install", "Later", "Skip this version"}, [this, version](int button) {
                     if (button == 0)
                         Install(version, true);
@@ -540,7 +540,7 @@ class Watch
             options.insert(options.end(), {"--skip", choices.skip});
         child = Spawn("check", options);
         if (!child && asked)
-            HostMenu::Notice("Updates", "The update helper of NeoNT4 did not start.");
+            HostMenu::Notice("Updates", "The update helper of Neo2000 did not start.");
     }
     void Looked(int code)
     {
@@ -553,7 +553,7 @@ class Watch
             return Look(true);
         manual = false;
         if (code == 3)
-            HostMenu::Notice("Updates", "Another NeoNT4 is downloading an update right now.");
+            HostMenu::Notice("Updates", "Another Neo2000 is downloading an update right now.");
         else if (status.ready)
             OfferInstall();
         else if (status.available)
@@ -561,7 +561,7 @@ class Watch
         else if (!status.error.empty())
             HostMenu::Notice("No update was installed", status.error.c_str());
         else
-            HostMenu::Notice("NeoNT4 is up to date", ("Version " + Version() + " is the newest one.").c_str());
+            HostMenu::Notice("Neo2000 is up to date", ("Version " + Version() + " is the newest one.").c_str());
     }
 
   public:
@@ -617,8 +617,8 @@ class Watch
         menu.update_busy = manual;
         menu.update = !active             ? std::string()
                       : manual            ? std::string("Checking for updates …")
-                      : status.ready      ? "Install NeoNT4 " + status.version + " …"
-                      : status.available  ? "Download NeoNT4 " + status.version + " …"
+                      : status.ready      ? "Install Neo2000 " + status.version + " …"
+                      : status.available  ? "Download Neo2000 " + status.version + " …"
                                           : std::string("Check for updates …");
     }
     // The menu item: what its title says.

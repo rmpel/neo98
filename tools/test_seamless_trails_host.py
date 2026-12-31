@@ -3,7 +3,7 @@
 """Pointer trails in the seamless view of the X11 host.
 
 In the seamless view the host's own pointer shows the cursor, so the guest
-draws no pointer and had no trail (docs/CONTROL-PANEL.md). Now NeoNT4 keeps
+draws no pointer and had no trail (docs/CONTROL-PANEL.md). Now Neo2000 keeps
 the trail where it does not draw the pointer, by the driver's rule (a move
 leaves the picture where the pointer was, up to the count less one; every
 55 ms tick that finds the pointer where it was takes the oldest away), and
@@ -74,7 +74,7 @@ def main():
     checks = {}
     try:
         def trail_windows():
-            return sorted((w for w in x.windows(process.pid) if w['title'] == 'NeoNT4 trail'), key=lambda w: w['x'])
+            return sorted((w for w in x.windows(process.pid) if w['title'] == 'Neo2000 trail'), key=lambda w: w['x'])
         deadline = time.monotonic() + 60
         ready = False
         while time.monotonic() < deadline and process.poll() is None and not ready:

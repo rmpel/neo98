@@ -25,13 +25,13 @@ KERNEL32 GetPrivateProfileIntW ssis
 KERNEL32 WriteProfileStringW sss
 KERNEL32 WritePrivateProfileStringW ssss
 KERNEL32 GetDriveTypeW s
-KERNEL32 OpenEventW iis
-KERNEL32 CreateMutexW iis
-KERNEL32 OpenMutexW iis
-KERNEL32 CreateSemaphoreW iiis
-KERNEL32 OpenSemaphoreW iis
-KERNEL32 CreateFileMappingW iiiiis
-KERNEL32 OpenFileMappingW iis
+KERNEL32 OpenEventW iio
+KERNEL32 CreateMutexW iio
+KERNEL32 OpenMutexW iio
+KERNEL32 CreateSemaphoreW iiio
+KERNEL32 OpenSemaphoreW iio
+KERNEL32 CreateFileMappingW iiiiio
+KERNEL32 OpenFileMappingW iio
 KERNEL32 ExpandEnvironmentStringsW sbn c
 KERNEL32 GetEnvironmentVariableW sbn c
 KERNEL32 SetEnvironmentVariableW ss
@@ -145,3 +145,13 @@ KERNEL32 BuildCommDCBW si
 KERNEL32 GetDefaultCommConfigW sii
 KERNEL32 SetDefaultCommConfigW sii
 KERNEL32 CommConfigDialogW sii
+# What Windows 2000 adds.
+KERNEL32 GetDiskFreeSpaceExW siii
+KERNEL32 GetPrivateProfileSectionNamesW bns m
+KERNEL32 WritePrivateProfileStructW ssiis
+KERNEL32 GetPrivateProfileStructW ssiis
+KERNEL32 GetCalendarInfoW iiibni c
+KERNEL32 SetCalendarInfoW iiis
+KERNEL32 CreateWaitableTimerW iio
+KERNEL32 GetLongPathNameW sbn c
+KERNEL32 OpenWaitableTimerW iio

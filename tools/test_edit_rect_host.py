@@ -14,21 +14,21 @@ Windows 95 OSR2, which Windows 98 SE answers line for line the same.
 - An EDIT with WS_BORDER and no WS_EX_CLIENTEDGE takes the bit out of its
   style and draws the border, one pixel of COLOR_WINDOWFRAME, in its client
   area, which is the whole window: its rectangle is two pixels wider than
-  NeoNT4's was, whose WS_BORDER took a pixel of frame on each side.
+  Neo2000's was, whose WS_BORDER took a pixel of frame on each side.
 - The rectangle is the client inset by 2 for that border, 1 for
   WS_EX_CLIENTEDGE, and by the margins; it starts at the inset when the
   client holds a line and both insets. A multi-line EDIT cuts it to whole
-  lines and has none while its client holds less than a line; NeoNT4 gave it
+  lines and has none while its client holds less than a line; Neo2000 gave it
   one line.
 - EM_SETRECT and EM_SETRECTNP of a multi-line EDIT inset the rectangle the
   same way, cut it to whole lines, change nothing for less than a line and
   answer 1; with no rectangle they put the client's back. A single-line EDIT
-  keeps its rectangle and answers 0. NeoNT4 took the rectangle as it came and
+  keeps its rectangle and answers 0. Neo2000 took the rectangle as it came and
   answered 0.
 
 The four pixels at the left edge and at the top are compared as well: the
 outer pixel of an EDIT with WS_BORDER and WS_EX_CLIENTEDGE is COLOR_3DFACE
-(c0c0c0) outside the client edge, in Windows and now in NeoNT4, which painted
+(c0c0c0) outside the client edge, in Windows and now in Neo2000, which painted
 it 808080 and was masked here (docs/FRAME-PAINT.md, The colour of a thin
 border).
 

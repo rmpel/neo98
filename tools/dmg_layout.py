@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The disk image of the Mac app: a small Finder window with NeoNT4 on the
+"""The disk image of the Mac app: a small Finder window with Neo2000 on the
 left, the Applications folder on the right and an arrow between them that
 says what to do.
 
@@ -58,9 +58,9 @@ def background(scale):
     def centred(text, top, face, colour):
         box = draw.textbbox((0, 0), text, font=face)
         draw.text(((w - (box[2] - box[0])) / 2 - box[0], top), text, font=face, fill=colour)
-    centred('Install NeoNT4', 28 * s, title, DARK)
-    centred('Drag NeoNT4 onto the Applications folder.', 282 * s, body, DARK)
-    centred('Then open NeoNT4 and choose your Windows 98 SE CD image.', 306 * s, body, GREY)
+    centred('Install Neo2000', 28 * s, title, DARK)
+    centred('Drag Neo2000 onto the Applications folder.', 282 * s, body, DARK)
+    centred('Then open Neo2000 and choose your Windows 98 SE CD image.', 306 * s, body, GREY)
     return image
 
 
@@ -100,7 +100,7 @@ def build(app, target):
     }
     target.unlink(missing_ok=True)
     import os
-    dmgbuild.build_dmg(str(target), 'NeoNT4', settings=settings,
+    dmgbuild.build_dmg(str(target), 'Neo2000', settings=settings,
                        lookForHiDPI=os.environ.get('NEO98_DMG_HIDPI', '1') == '1')
     return target
 

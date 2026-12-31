@@ -32,3 +32,12 @@ MakeSelfRelativeSD RtlMakeSelfRelativeSD 3 b
 MapGenericMask RtlMapGenericMask 2 t
 AreAllAccessesGranted RtlAreAllAccessesGranted 2 r
 AreAnyAccessesGranted RtlAreAnyAccessesGranted 2 r
+GetSecurityDescriptorDacl RtlGetDaclSecurityDescriptor 4 b
+GetSecurityDescriptorSacl RtlGetSaclSecurityDescriptor 4 b
+MakeAbsoluteSD RtlSelfRelativeToAbsoluteSD 11 b
+EqualPrefixSid RtlEqualPrefixSid 2 r
+SetSecurityDescriptorControl RtlSetControlSecurityDescriptor 3 b
+AddAccessAllowedAceEx RtlAddAccessAllowedAceEx 5 b
+AddAccessDeniedAceEx RtlAddAccessDeniedAceEx 5 b
+AddAuditAccessAce RtlAddAuditAccessAce 6 b
+FindFirstFreeAce RtlFirstFreeAce 2 b

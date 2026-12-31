@@ -3170,6 +3170,9 @@ bool Application::NativeProcedure(const char *dll, const char *name, unsigned or
                 item.argc = 0x20000000u | (entry.encoding << 16) | (entry.encoding & 15);
                 break;
             }
+    // Windows 98 refuses this one; on NT it works.
+    if (WindowsVersion::Nt && Equal(dll, "KERNEL32.DLL") && name && !strcmp(name, "TryEnterCriticalSection"))
+        item.argc = 1;
     if (item.argc == 0xffffffff && Equal(dll, "USER32.DLL"))
         for (const auto &entry : OriginalMessageBoxUnsupportedExports)
             if ((name && !strcmp(name, entry.name)) || (!name && ordinal == entry.ordinal)) {
@@ -7960,6 +7963,7 @@ unsigned Application::Api(ApiName name, const unsigned *a)
     API(ReinitializeCriticalSection) return CriticalApi(name, a);
     API(EnterCriticalSection) return CriticalApi(name, a);
     API(LeaveCriticalSection) return CriticalApi(name, a);
+    API(TryEnterCriticalSection) return CriticalApi(name, a);
     API(CreateWaitableTimerA) return ThreadApi(name,a);
     API(OpenWaitableTimerA) return ThreadApi(name,a);
     API(SetWaitableTimer) return WaitableTimerApi(name,a);

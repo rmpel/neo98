@@ -12,7 +12,7 @@ and COMSPEC (from SHELL=), AUTOEXEC.BAT's SET, PATH and PROMPT each at the
 end with %NAME% expanded, CMDLINE=WIN when AUTOEXEC.BAT has lines, windir
 last; a TEMP whose folder does not exist becomes x's. A 16-bit program gets
 the environment of the program that starts it; an MS-DOS window the
-session's, whatever its starter set or handed CreateProcess. NeoNT4 read
+session's, whatever its starter set or handed CreateProcess. Neo2000 read
 neither file: every program started with IO.SYS's defaults, and an MS-DOS
 window with the machine's own environment.
 

@@ -5,7 +5,7 @@
 
 A dialog of such a program has white controls, but MessageBox hands the
 dialog manager the instance of USER (USER.EXE of Windows 98 SE, segment 2,
-0F3Fh), a module for 4.0, whoever calls it. NeoNT4 went by the program's
+0F3Fh), a module for 4.0, whoever calls it. Neo2000 went by the program's
 version, and the icon and the text of a box of Shanghai II stood in white
 fields on the grey box.
 

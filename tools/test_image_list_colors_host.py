@@ -12,7 +12,7 @@ drag image; then the same at 8, 16 and 24 bits per pixel of the display
 sections of 4 and 8 bits with four colour tables (docs/DIB-DEPTHS.md).
 
 Expected: the lines of Windows 98 SE under QEMU. Its display starts at
-8 bits there and takes no 32-bit mode; NeoNT4 starts at 32. What depends on
+8 bits there and takes no 32-bit mode; Neo2000 starts at 32. What depends on
 the depth the program starts at, what the drag image mixes in at 16 and 24
 bits (memory a new bitmap of Windows holds from before) and the contents of
 new bitmaps are not compared.

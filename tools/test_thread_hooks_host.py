@@ -7,13 +7,13 @@ EXPECTED is the same program in Windows 98 SE under QEMU.
 
 - The hook is set for a live thread of any process, with the DLL, without a
   module and with the program as the module (the second process runs the same
-  program). NeoNT4 answered 0 and error 87 for every thread of another process.
+  program). Neo2000 answered 0 and error 87 for every thread of another process.
 - The DLL comes into the process with the first event of the thread, and only
   that thread hears the hook, before the hooks of the session, the latest
   first.
 - A hook handle is the same in every process: the DLL calls the next hook with
   the handle it keeps in shared memory, and the other process can take the
-  hook away. In NeoNT4 each process counted its own handles.
+  hook away. In Neo2000 each process counted its own handles.
 - The hook stays when the program that set it ends, and goes with the thread;
   a hook of the session ends with its program. Any process can take either
   away with the handle.

@@ -29,24 +29,24 @@ inline bool Spanish()
 inline NSDictionary<NSString *, NSString *> *SpanishTexts()
 {
     static NSDictionary<NSString *, NSString *> *const texts = @{
-        @"About NeoNT4" :
-            @"Acerca de NeoNT4",
+        @"About Neo2000" :
+            @"Acerca de Neo2000",
         @"Check for updates …" :
             @"Buscar actualizaciones…",
         @"Checking for updates …" :
             @"Buscando actualizaciones…",
-        @"Install NeoNT4 %@ …" :
-            @"Instalar NeoNT4 %@…",
-        @"Download NeoNT4 %@ …" :
-            @"Descargar NeoNT4 %@…",
+        @"Install Neo2000 %@ …" :
+            @"Instalar Neo2000 %@…",
+        @"Download Neo2000 %@ …" :
+            @"Descargar Neo2000 %@…",
         @"Install updates automatically" :
             @"Instalar actualizaciones automáticamente",
-        @"NeoNT4 asks GitHub once a day for a new version and installs it the next time it starts." :
-            @"NeoNT4 consulta GitHub una vez al día y, si hay una versión nueva, la instala la próxima vez que se inicia.",
+        @"Neo2000 asks GitHub once a day for a new version and installs it the next time it starts." :
+            @"Neo2000 consulta GitHub una vez al día y, si hay una versión nueva, la instala la próxima vez que se inicia.",
         @"Settings …" :
             @"Configuración…",
-        @"Quit NeoNT4" :
-            @"Salir de NeoNT4",
+        @"Quit Neo2000" :
+            @"Salir de Neo2000",
         @"File" :
             @"Archivo",
         @"Open program …" :
@@ -75,8 +75,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Generar informe de fallos",
         @"Pause" :
             @"Pausar",
-        @"Pause when NeoNT4 loses focus" :
-            @"Pausar cuando NeoNT4 pierda el foco",
+        @"Pause when Neo2000 loses focus" :
+            @"Pausar cuando Neo2000 pierda el foco",
         @"Save state" :
             @"Guardar estado",
         @"Load latest state" :
@@ -227,8 +227,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"No se puede acceder al archivo o la carpeta. El CD no cambió.",
         @"Another fullscreen app is not supported" :
             @"No se admite otra aplicación en pantalla completa",
-        @"NeoNT4 does not currently support multiple fullscreen games. Exit fullscreen in the running game, then open the other app again." :
-            @"Por ahora, NeoNT4 no admite varios juegos en pantalla completa. Sal de la pantalla completa en el juego abierto y vuelve a abrir la otra aplicación.",
+        @"Neo2000 does not currently support multiple fullscreen games. Exit fullscreen in the running game, then open the other app again." :
+            @"Por ahora, Neo2000 no admite varios juegos en pantalla completa. Sal de la pantalla completa en el juego abierto y vuelve a abrir la otra aplicación.",
         @"Game machines" :
             @"Máquinas de juego",
         @"New game machine for a program …" :
@@ -315,10 +315,10 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"El programa debe estar en una unidad de la máquina, como la unidad C:.",
         @"The game machine is still running. Close it first." :
             @"La máquina de juego sigue en ejecución. Ciérrala primero.",
-        @"NeoNT4 %@ is ready" :
-            @"NeoNT4 %@ está listo",
-        @"NeoNT4 %@ is available" :
-            @"NeoNT4 %@ está disponible",
+        @"Neo2000 %@ is ready" :
+            @"Neo2000 %@ está listo",
+        @"Neo2000 %@ is available" :
+            @"Neo2000 %@ está disponible",
         @"Windows closes and starts again in the new version. Save your work first." :
             @"Windows se cierra y vuelve a iniciarse en la versión nueva. Guarda antes tu trabajo.",
         @"It was not installed yet." :
@@ -331,20 +331,20 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Abrir la página de descarga",
         @"Skip this version" :
             @"Omitir esta versión",
-        @"Another NeoNT4 is running" :
-            @"Hay otro NeoNT4 en ejecución",
-        @"Close the other game machines first. The update is installed when NeoNT4 next starts." :
-            @"Cierra primero las otras máquinas de juego. La actualización se instala la próxima vez que se inicie NeoNT4.",
+        @"Another Neo2000 is running" :
+            @"Hay otro Neo2000 en ejecución",
+        @"Close the other game machines first. The update is installed when Neo2000 next starts." :
+            @"Cierra primero las otras máquinas de juego. La actualización se instala la próxima vez que se inicie Neo2000.",
         @"Updates" :
             @"Actualizaciones",
-        @"The update helper of NeoNT4 did not start." :
-            @"El asistente de actualización de NeoNT4 no se inició.",
-        @"Another NeoNT4 is downloading an update right now." :
-            @"Otro NeoNT4 está descargando una actualización en este momento.",
+        @"The update helper of Neo2000 did not start." :
+            @"El asistente de actualización de Neo2000 no se inició.",
+        @"Another Neo2000 is downloading an update right now." :
+            @"Otro Neo2000 está descargando una actualización en este momento.",
         @"No update was installed" :
             @"No se instaló ninguna actualización",
-        @"NeoNT4 is up to date" :
-            @"NeoNT4 está actualizado",
+        @"Neo2000 is up to date" :
+            @"Neo2000 está actualizado",
         @"Version %@ is the newest one." :
             @"La versión %@ es la más reciente.",
         @"Settings" :
@@ -393,16 +393,16 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Rehacer",
         @"Select All" :
             @"Seleccionar todo",
-        @"Set up NeoNT4" :
-            @"Configurar NeoNT4",
+        @"Set up Neo2000" :
+            @"Configurar Neo2000",
         @"Install Windows NT" :
             @"Instalar Windows NT",
         @"Import Windows NT" :
             @"Importar Windows NT",
-        @"Install from an image of the original Windows NT Workstation 4.0 CD: ISO, ZIP or 7z. No product key is needed." :
-            @"Usa una imagen del CD original de Windows NT Workstation 4.0: ISO, ZIP o 7z. No hace falta clave de producto.",
-        @"NeoNT4 copies the installation. The original stays as it is." :
-            @"NeoNT4 copia la instalación. El original no cambia.",
+        @"Install from an image of the original Windows 2000 Professional CD: ISO, ZIP or 7z. No product key is needed." :
+            @"Usa una imagen del CD original de Windows 2000 Professional: ISO, ZIP o 7z. No hace falta clave de producto.",
+        @"Neo2000 copies the installation. The original stays as it is." :
+            @"Neo2000 copia la instalación. El original no cambia.",
         @"Windows Setup will restart several times." :
             @"El instalador de Windows se reiniciará varias veces.",
         @"Windows NT image, choose a file or drop it here:" :
@@ -419,8 +419,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Ubicación de la instalación:",
         @"Check again" :
             @"Comprobar",
-        @"Open Windows programs with NeoNT4" :
-            @"Abrir los programas de Windows con NeoNT4",
+        @"Open Windows programs with Neo2000" :
+            @"Abrir los programas de Windows con Neo2000",
         @"Use existing installation…" :
             @"Usar instalación existente…",
         @"Quit" :
@@ -449,8 +449,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Elige una ubicación que todavía no tenga Windows.",
         @"Import this Windows NT installation?" :
             @"¿Importar esta instalación de Windows NT?",
-        @"NeoNT4 copies %@ to %@ and starts Windows from the copy. The original stays as it is." :
-            @"NeoNT4 copia %@ en %@ e inicia Windows desde la copia. El original no cambia.",
+        @"Neo2000 copies %@ to %@ and starts Windows from the copy. The original stays as it is." :
+            @"Neo2000 copia %@ en %@ e inicia Windows desde la copia. El original no cambia.",
         @"Import" :
             @"Importar",
         @"Could not create the folder: %@" :

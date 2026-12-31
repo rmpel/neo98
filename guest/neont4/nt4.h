@@ -585,7 +585,7 @@ HANDLE WINAPI N_CreateEventW(SECURITY_ATTRIBUTES *a, BOOL manual, BOOL set, cons
 {
     // NT's service manager sets this one when the services run; the shell waits
     // a minute for it. Without a service manager there is nothing to wait for.
-    char *t = Narrow(name);
+    char *t = NarrowObject(name);
     HANDLE h = CreateEventA(a, manual, set || (HERE(t) && !lstrcmpA(t, "ScmCreatedEvent")), t);
     const U e = GetLastError();
     Drop(t);

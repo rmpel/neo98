@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The driver of truetype_machine.h on FreeType. src/truetype_machine.cpp hands
-// its calls over here when the drive has Windows NT 4.0.
+// its calls over here when the drive has Windows 2000.
 #pragma once
 #include "truetype_machine.h"
 namespace TrueTypeFree

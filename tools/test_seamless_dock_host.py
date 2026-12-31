@@ -92,7 +92,7 @@ def main():
     # the helper too. Its copy in a bundle must not be: macOS would report the
     # program as damaged at the helper's first start.
     source_helper = binary.with_name('neo98-dock-helper')
-    subprocess.run(['xattr', '-w', 'com.apple.quarantine', '0081;00000000;NeoNT4 test;', str(source_helper)], check=True)
+    subprocess.run(['xattr', '-w', 'com.apple.quarantine', '0081;00000000;Neo2000 test;', str(source_helper)], check=True)
     log_path = out / 'host.log'
     try:
         with log_path.open('w') as log:

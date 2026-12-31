@@ -12,8 +12,8 @@ for line in open(sys.argv[1]):
     pars = ', '.join(f'U a{i}' for i in range(len(args)))
     body, call, after, free = [], [], [], []
     for i, k in enumerate(args):
-        if k == 's':
-            body.append(f'char *t{i} = Narrow((const W *)a{i});'); call.append(f't{i}'); free.append(f'Drop(t{i});')
+        if k in 'so':
+            body.append(f'char *t{i} = Narrow{"Object" if k == "o" else ""}((const W *)a{i});'); call.append(f't{i}'); free.append(f'Drop(t{i});')
         elif k in 'bp':
             size = '260' if k == 'p' else f'a{i-1}' if args[i-1:i] == 'N' else f'a{i+1}'
             body.append(f'char *t{i} = a{i} ? Take({size} + 1) : 0;'); call.append(f't{i}')
@@ -30,7 +30,7 @@ here = Path(sys.argv[1]).parent
 def lines(name):
     for line in open(here / name):
         if line.split('#')[0].split(): yield line.split('#')[0].split()
-written = (here / 'neont4.c').read_text()
+written = ''.join((here / name).read_text() for name in ('neont4.c', 'nt4.h', 'nt5.h'))
 for name, target, count, mode in lines('forward.txt'):
     pars = ', '.join(f'U a{i}' for i in range(int(count))); args = ', '.join(f'a{i}' for i in range(int(count)))
     types = ', '.join('U' for _ in range(int(count)))
@@ -41,5 +41,5 @@ for dll, name, count in lines('absent.txt'):
     if f'N_{name}(' in written: continue
     pars = ', '.join(f'U a{i}' for i in range(int(count))) or 'void'
     used = ' '.join(f'(void)a{i};' for i in range(int(count)))
-    out.append(f'U WINAPI N_{name}({pars}) {{ {used} SetLastError(ERROR_CALL_NOT_IMPLEMENTED); return {"0xc0000002" if dll == "ADVAPI32" else 0}; }}\n')
+    out.append(f'U WINAPI N_{name}({pars}) {{ {used} SetLastError(ERROR_CALL_NOT_IMPLEMENTED); return {dict(ADVAPI32="0xc0000002", ERROR="ERROR_CALL_NOT_IMPLEMENTED").get(dll, 0)}; }}\n')
 open(sys.argv[2], 'w').write('\n'.join(out))

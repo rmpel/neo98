@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Andreas Horvath
-"""Set up drive C: of NeoNT4 once, from a supported Windows Me ISO.
+"""Set up drive C: of Neo2000 once, from a supported Windows Me ISO.
 
 `python3 neo98.py setup --iso...` accepts known ISO hashes and other images
 whose setup metadata and system files match tools/win98_isos.json. It
@@ -214,7 +214,7 @@ Locale={LANGUAGES[language]["locale"]}
 SelectedKeyboard={LANGUAGES[language]["keyboard"]}
 
 [NameAndOrg]
-Name="NeoNT4"
+Name="Neo2000"
 Org=""
 Display=0
 
@@ -993,7 +993,7 @@ BREW_LINE = "brew install qemu mtools cabextract tesseract"
 def preserve_failure_logs(work):
     """Keep diagnostic logs outside the installation before removing its disk."""
     if sys.platform == 'darwin':
-        root = Path.home() / 'Library/Logs/NeoNT4'
+        root = Path.home() / 'Library/Logs/Neo2000'
     else:
         root = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'neo98/logs'
     logs = [work / name for name in ('qemu.log', 'serial.log') if (work / name).is_file()]

@@ -6,7 +6,7 @@ tools/draw_state_win16_fixture.asm calls GrayString (USER.185) and DrawState
 (USER.449) with DST_COMPLEX, once straight onto the DC and once with
 DSS_DISABLED, each with a Pascal procedure of its own that counts its calls
 and keeps its arguments. USER calls the procedure with the program's lData
-(docs/GDI-COMPARE.md); NeoNT4 stopped the program there before.
+(docs/GDI-COMPARE.md); Neo2000 stopped the program there before.
 
     build/analysis-venv/bin/python tools/test_win16_draw_state_host.py [--no-build]
 """

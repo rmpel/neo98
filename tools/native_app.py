@@ -278,7 +278,7 @@ def arm64_objects(flags, cache):
 
 
 def freetype_library():
-    """The TrueType driver of Windows NT 4.0 (src/truetype_freetype.cpp)."""
+    """The TrueType driver of Windows 2000 (src/truetype_freetype.cpp)."""
     from build_freetype import build
     return build(neo98.tool_environment())
 

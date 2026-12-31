@@ -494,6 +494,14 @@ unsigned Application::CriticalApi(ApiName name, const unsigned *a)
         Win98Critical::Delete(e, a[0]);
     else if (API_IS(name,"EnterCriticalSection"))
         Win98Critical::Enter(e, a[0]);
+    else if (API_IS(name,"TryEnterCriticalSection"))
+    {
+        // Only on NT (Import::argc). Enters only where that does not wait.
+        const auto *p = FindCritical(Read32(a[0] + 4));
+        if (p && p->data.available != 1 && p->data.owner != ThreadId()) return 0;
+        Win98Critical::Enter(e, a[0]);
+        return 1;
+    }
     else if (API_IS(name,"LeaveCriticalSection"))
         Win98Critical::Leave(e, a[0]);
     return 0;

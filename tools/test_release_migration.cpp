@@ -28,7 +28,7 @@ int main()
     std::ofstream(old + "/settings.ini") << "machine = " << machine << "\nscale = 2\nonline = 0\n";
     std::ofstream(old + "/games/example/settings.ini") << "game.name = Test\n";
     std::ofstream(logs + "/reports/example.txt") << "private report";
-    assert(HostSettings::DefaultMachine() == home + "/NeoNT4");
+    assert(HostSettings::DefaultMachine() == home + "/Neo2000");
     const auto dir = HostSettings::Directory(), log = HostSettings::LogDirectory();
     HostSettings::Settings settings;
     assert(HostSettings::Load(settings) && settings.scale == 2 && !settings.online);

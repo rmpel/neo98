@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Update a real package from its version to the next one (docs/UPDATES.md).
 
-    python3 tools/test_update_package.py build/release-assets/NeoNT4.dmg
-    python3 tools/test_update_package.py build/release-assets/NeoNT4-x86_64.AppImage
+    python3 tools/test_update_package.py build/release-assets/Neo2000.dmg
+    python3 tools/test_update_package.py build/release-assets/Neo2000-x86_64.AppImage
 
 The release workflow runs it on the packages it has just built. They need a
 version (NEO98_RELEASE_VERSION), and the Mac app a Developer ID signature:
@@ -51,11 +51,11 @@ class Mac:
 
     def __init__(self, package, folder):
         (folder / 'open').mkdir()
-        self.installed = folder / 'installed/NeoNT4.app'
+        self.installed = folder / 'installed/Neo2000.app'
         self.installed.parent.mkdir()
         self.unpacked = update_app.unpack_image(package, folder / 'open')
         subprocess.run(['ditto', str(self.unpacked), str(self.installed)], check=True)
-        self.program = self.installed / 'Contents/MacOS/NeoNT4'
+        self.program = self.installed / 'Contents/MacOS/Neo2000'
         self.python = self.installed / self.resources / 'toolkit/python/bin/python3'
         self.folder = folder
 
@@ -132,7 +132,7 @@ def main():
             (copy.unpacked / copy.resources / 'release.json').write_text(json.dumps({'version': number, 'platform': PLATFORM}))
             server.publish(package or copy.pack(), number, states)
 
-        expect(is_now() == f'NeoNT4 {version}', f'the package says its version, {version}')
+        expect(is_now() == f'Neo2000 {version}', f'the package says its version, {version}')
         states = dict(line.split(' = ', 1) for line in output(copy.program, '--state-engines', env=env).splitlines())
         expect({'dos', 'windows'} <= set(states), 'and the engines of its saved states')
         *first, last = version.split('.')
@@ -143,7 +143,7 @@ def main():
         said = output(copy.program, '--game-machine', NOTHING, env=env)
         print(said.strip())
         expect(f'NEO98 HOST updated from={version} to={following}' in said and NOTHING in said, 'the next start installs it and goes on in it')
-        expect(is_now() == f'NeoNT4 {following}', f'the package is {following} now')
+        expect(is_now() == f'Neo2000 {following}', f'the package is {following} now')
         expect(Path(update_app.read_status(work).get('previous', '')).exists(), 'the old version is still there')
         said = output(copy.program, '--game-machine', NOTHING, env=env)
         expect('updated from' not in said and NOTHING in said, 'the start after that is an ordinary one')
@@ -155,7 +155,7 @@ def main():
             status = look()
             expect((status.get('state'), status.get('reason')) == ('available', 'The signature of the new version is not valid.'),
                    'an app without the signature of the team is refused')
-            expect(is_now() == f'NeoNT4 {following}', f'the package is still {following}')
+            expect(is_now() == f'Neo2000 {following}', f'the package is still {following}')
         server.shutdown()
     print('test_update_package: all checks passed')
     return 0

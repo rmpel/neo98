@@ -8,7 +8,7 @@ GetNumberFormatA in its own process, in a process it starts, after
 WM_SETTINGCHANGE and WM_WININICHANGE, then sets the thousands separator with
 SetLocaleInfoA. EXPECTED is the same program in Windows 98 SE under QEMU
 (29 November 2026): KERNEL32 keeps the values it read for the session, and
-only SetLocaleInfoA changes them (docs/LOCALES.md). NeoNT4 read the registry
+only SetLocaleInfoA changes them (docs/LOCALES.md). Neo2000 read the registry
 for every answer.
 
     build/analysis-venv/bin/python tools/test_locale_cache_host.py [--no-build]
@@ -77,7 +77,7 @@ def main():
         if not okay:
             print(f'     Neo98: {mine}')
     if len(got) != len(want):
-        print(f'FAIL NeoNT4 wrote {len(got)} lines, Windows {len(want)}')
+        print(f'FAIL Neo2000 wrote {len(got)} lines, Windows {len(want)}')
         failed += 1
     if failed:
         print(f'locale cache host: {failed} checks fail; log: {out / "log.txt"}')
