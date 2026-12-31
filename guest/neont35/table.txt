@@ -1,0 +1,141 @@
+# Unicode functions of NT that only turn their strings into ANSI and back.
+# DLL name arguments: i as it is, s string (or number) in, b buffer out followed
+# by n its size in characters, N size before its buffer, p a buffer of 260
+# characters out. After the arguments: B answers BOOL, m the buffer holds a
+# list of strings, c answers a count of characters.
+KERNEL32 CreateFileW siiiiii
+KERNEL32 lstrcmpiW ss
+KERNEL32 lstrcmpW ss
+KERNEL32 DeleteFileW s
+KERNEL32 GetCurrentDirectoryW Nb c
+KERNEL32 GetModuleFileNameW ibn c
+KERNEL32 GetModuleHandleW s
+KERNEL32 GetProfileIntW ssi
+KERNEL32 GetProfileStringW sssbn m
+KERNEL32 GetProfileSectionW sbn m
+KERNEL32 GetWindowsDirectoryW bn c
+KERNEL32 GetSystemDirectoryW bn c
+KERNEL32 LoadLibraryW s
+KERNEL32 LoadLibraryExW sii
+KERNEL32 SetCurrentDirectoryW s
+KERNEL32 GetFileAttributesW s
+KERNEL32 GetPrivateProfileStringW sssbns m
+KERNEL32 GetPrivateProfileSectionW sbns m
+KERNEL32 GetPrivateProfileIntW ssis
+KERNEL32 WriteProfileStringW sss
+KERNEL32 WritePrivateProfileStringW ssss
+KERNEL32 GetDriveTypeW s
+KERNEL32 CreateEventW iiis
+KERNEL32 OpenEventW iis
+KERNEL32 CreateMutexW iis
+KERNEL32 OpenMutexW iis
+KERNEL32 CreateSemaphoreW iiis
+KERNEL32 OpenSemaphoreW iis
+KERNEL32 CreateFileMappingW iiiiis
+KERNEL32 OpenFileMappingW iis
+KERNEL32 ExpandEnvironmentStringsW sbn c
+KERNEL32 GetEnvironmentVariableW sbn c
+KERNEL32 SetEnvironmentVariableW ss
+KERNEL32 GetDiskFreeSpaceW siiii
+KERNEL32 AddAtomW s
+KERNEL32 FindAtomW s
+KERNEL32 GetAtomNameW ibn c
+KERNEL32 GlobalAddAtomW s
+KERNEL32 GlobalFindAtomW s
+KERNEL32 GlobalGetAtomNameW ibn c
+KERNEL32 MoveFileW ss
+KERNEL32 SetFileAttributesW si
+KERNEL32 CopyFileW ssi
+KERNEL32 CreateDirectoryW si
+KERNEL32 CreateDirectoryExW ssi
+KERNEL32 RemoveDirectoryW s
+KERNEL32 FindFirstChangeNotificationW sii
+KERNEL32 GetConsoleTitleW bn c
+KERNEL32 SetConsoleTitleW s
+KERNEL32 GetTempFileNameW ssip
+KERNEL32 GetTempPathW Nb c
+KERNEL32 SetLocaleInfoW iis
+KERNEL32 GetLocaleInfoW iibn c
+KERNEL32 GetDateFormatW iiisbn c
+KERNEL32 GetTimeFormatW iiisbn c
+KERNEL32 GetNumberFormatW iisibn c
+KERNEL32 GetCurrencyFormatW iisibn c
+KERNEL32 GetVolumeInformationW sbniiibn B
+KERNEL32 SetVolumeLabelW ss
+KERNEL32 GetLogicalDriveStringsW Nb m
+KERNEL32 OutputDebugStringW s
+KERNEL32 FindResourceW iss
+KERNEL32 FatalAppExitW is
+KERNEL32 GetShortPathNameW sbn c
+USER32 LoadCursorW is
+USER32 LoadIconW is
+USER32 LoadBitmapW is
+USER32 LoadImageW isiiii
+USER32 LoadMenuW is
+USER32 LoadAcceleratorsW is
+USER32 LoadKeyboardLayoutW si
+USER32 WinHelpW isii
+USER32 SetWindowTextW is
+USER32 GetWindowTextW ibn c
+USER32 GetWindowTextLengthW i
+USER32 SetDlgItemTextW iis
+USER32 GetDlgItemTextW iibn c
+USER32 RegisterWindowMessageW s
+USER32 RegisterClipboardFormatW s
+USER32 GetClipboardFormatNameW ibn c
+USER32 FindWindowW ss
+USER32 GetClassNameW ibn c
+USER32 UnregisterClassW si
+USER32 GetPropW is
+USER32 SetPropW isi
+USER32 RemovePropW is
+USER32 GetKeyNameTextW ibn c
+USER32 MapVirtualKeyW ii
+USER32 GetMenuStringW iibni c
+USER32 TranslateAcceleratorW iii
+USER32 CallMsgFilterW ii
+USER32 MessageBoxW issi
+USER32 DlgDirListW ipiii
+GDI32 CreateFontW iiiiiiiiiiiiis
+GDI32 CreateDCW sssi
+GDI32 CreateICW sssi
+GDI32 AddFontResourceW s
+GDI32 RemoveFontResourceW s
+GDI32 CreateScalableFontResourceW isss
+GDI32 GetTextFaceW iNb c
+GDI32 GetCharABCWidthsW iiii
+GDI32 GetCharWidthW iiii
+GDI32 GetCharWidth32W iiii
+ADVAPI32 RegDeleteKeyW is
+ADVAPI32 RegOpenKeyW isi
+ADVAPI32 RegOpenKeyExW isiii
+ADVAPI32 RegCreateKeyW isi
+ADVAPI32 RegCreateKeyExW isisiiiii
+ADVAPI32 RegDeleteValueW is
+ADVAPI32 RegEnumKeyW iibn E
+ADVAPI32 RegConnectRegistryW sii
+ADVAPI32 RegLoadKeyW iss
+ADVAPI32 RegUnLoadKeyW is
+KERNEL32 CreateNamedPipeW siiiiiii
+KERNEL32 WaitNamedPipeW si
+KERNEL32 CreateMailslotW siii
+KERNEL32 WritePrivateProfileSectionW sss
+KERNEL32 SetComputerNameW s
+KERNEL32 VerLanguageNameW ibn c
+USER32 ChangeMenuW isisi
+USER32 TabbedTextOutW iiisiiii
+USER32 GetTabbedTextExtentW isiii
+USER32 LoadCursorFromFileW s
+USER32 GetKeyboardLayoutNameW p
+GDI32 CopyMetaFileW is
+GDI32 CopyEnhMetaFileW is
+GDI32 GetMetaFileW s
+GDI32 GetEnhMetaFileW s
+GDI32 CreateMetaFileW s
+ADVAPI32 RegSaveKeyW isi
+ADVAPI32 RegRestoreKeyW isi
+ADVAPI32 RegReplaceKeyW isss
+WINMM mciSendStringW sbni E
+WINMM mciGetErrorStringW ibn
+WINMM mmioOpenW sii
+WINMM mmioRenameW ssii

@@ -191,7 +191,7 @@ inline bool loadKernelNames(Reader &kernel) {
     }
     return kernel.ok;
 }
-template <class Page> inline bool loadLocale(const Bytes &data, const Bytes &crt, Page page) {
+template <class Page> inline bool loadLocale(const Bytes &data, const Bytes &crt, Page page, const char *characters = "_pctype") {
     Reader r{data}, c{crt};
     unsigned count = r.get(0, 4), calendars = r.get(4, 4), directory = r.get(8, 4) * 2;
     if (count > 1024 || calendars > 256) return false;
@@ -262,7 +262,7 @@ template <class Page> inline bool loadLocale(const Bytes &data, const Bytes &crt
     // one of EOF stands before it. The names of the C locale (__lc_time_c) are
     // 43 pointers, from "Sun" to the time format. Later versions of the DLL
     // (Internet Explorer, Office, Visual Basic) keep both at other places.
-    const unsigned image = c.peBase(), classes = c.peExport("_pctype");
+    const unsigned image = c.peBase(), classes = c.peExport(characters);
     if (!classes) return false;
     Bytes pointer = c.peData(classes, 4); Reader first{pointer};
     if (!copy(OriginalCType, c.peData(first.get(0, 4) - image - 2, 514))) return false;

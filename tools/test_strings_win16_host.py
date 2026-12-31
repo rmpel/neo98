@@ -12,7 +12,7 @@ the run here, on a copy of drive C:, must give the same lines. Only the
 bytes at linear 0, which a null pointer reads in Windows (the real mode
 interrupt table, of another machine there), may differ.
 
-KERNEL's and USER's functions of this kind run as 16-bit code of neoME's own
+KERNEL's and USER's functions of this kind run as 16-bit code of NeoNT35's own
 (tools/win16_string_code.asm, docs/WIN16-STRINGS.md): the run must make
 none of these calls through a gate (the host logs the first call of each
 gate), and src/win16_string_code.h must be the assembly (when nasm is

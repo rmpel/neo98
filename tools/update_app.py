@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Look for a new neoME release, prepare it, and put it in place (docs/UPDATES.md).
+"""Look for a new NeoNT35 release, prepare it, and put it in place (docs/UPDATES.md).
 
     update_app.py check   --app PACKAGE --release FILE --work FOLDER [--force] [--skip VERSION]
     update_app.py install --app PACKAGE --release FILE --work FOLDER
     update_app.py clean   --app PACKAGE --release FILE --work FOLDER
 
 The host runs it with the Python of the setup toolkit (tools/host_update.h).
-PACKAGE is neoME.app on the Mac, the AppImage file on Linux, or the unpacked
+PACKAGE is NeoNT35.app on the Mac, the AppImage file on Linux, or the unpacked
 folder of the Linux archive, which cannot replace itself. FILE is the
 release.json of the running package. Only the release workflow writes one, so
 nothing built from a checkout ever updates itself.
@@ -61,8 +61,8 @@ import urllib.request
 REPOSITORY = 'https://github.com/horvath456/neo98'
 FEED = REPOSITORY + '/releases/latest/download'
 FORMAT = 1
-IDENTIFIER = 'local.neome'
-PACKAGES = {'macos-arm64': 'neoME.dmg', 'linux-x64': 'neoME-x86_64.AppImage'}
+IDENTIFIER = 'local.neont35'
+PACKAGES = {'macos-arm64': 'NeoNT35.dmg', 'linux-x64': 'NeoNT35-x86_64.AppImage'}
 INTERVAL = 20 * 3600
 # How long an install waits for a look that a Neo98 left behind when it ended.
 PATIENCE = 5
@@ -160,7 +160,7 @@ def request(address):
     if not allowed(address):
         raise Problem('Updates are only downloaded over HTTPS.')
     # No version and nothing about this machine: GitHub only wants a name.
-    return opener().open(urllib.request.Request(address, headers={'User-Agent': 'neoME'}), timeout=60)
+    return opener().open(urllib.request.Request(address, headers={'User-Agent': 'NeoNT35'}), timeout=60)
 
 
 def fetch_feed(feed):
@@ -248,11 +248,11 @@ def why_not(app, platform):
         # Started from the disk image, or from the Downloads folder, which
         # macOS shows a new app only through a read-only copy.
         if '/AppTranslocation/' in str(app) or os.statvfs(app).f_flag & os.ST_RDONLY:
-            return 'Move neoME to the Applications folder first, so that it can update itself.'
+            return 'Move NeoNT35 to the Applications folder first, so that it can update itself.'
         if not team(app):
-            return 'This copy of neoME is not signed for updates.'
+            return 'This copy of NeoNT35 is not signed for updates.'
     elif not is_appimage(app):
-        return 'Only the AppImage of neoME can update itself.'
+        return 'Only the AppImage of NeoNT35 can update itself.'
     if not os.access(app.parent, os.W_OK) or (app.is_dir() and not os.access(app, os.W_OK)):
         return f'You may not change the folder {app.parent}.'
     return ''
@@ -276,7 +276,7 @@ def requirement(app):
     ID of the team that signed the copy that runs."""
     signer = team(app)
     if not signer:
-        raise Problem('This copy of neoME is not signed for updates.')
+        raise Problem('This copy of NeoNT35 is not signed for updates.')
     return (f'anchor apple generic and identifier "{IDENTIFIER}" and '
             'certificate 1[field.1.2.840.113635.100.6.2.6] exists and '
             f'certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "{signer}"')
@@ -301,14 +301,14 @@ def verify_app(new, app, version):
 
 
 def unpack_image(image, folder):
-    """neoME.app out of the disk image, which the Finder never shows."""
-    mount, new = folder / 'image', folder / 'neoME.app'
+    """NeoNT35.app out of the disk image, which the Finder never shows."""
+    mount, new = folder / 'image', folder / 'NeoNT35.app'
     mount.mkdir()
     result = tool('/usr/bin/hdiutil', 'attach', '-readonly', '-nobrowse', '-noautoopen', '-mountpoint', mount, image)
     if result.returncode:
         raise Problem('The disk image could not be opened: ' + result.stderr.strip())
     try:
-        copied = tool('/usr/bin/ditto', mount / 'neoME.app', new)
+        copied = tool('/usr/bin/ditto', mount / 'NeoNT35.app', new)
         if copied.returncode:
             raise Problem('The new version could not be unpacked: ' + copied.stderr.strip())
     finally:
@@ -396,7 +396,7 @@ def install_image(new, app):
 
 def starts(new, platform, version):
     """Whether the new version runs on this system at all: it says its number."""
-    program = new / 'Contents/MacOS/neoME' if platform == 'macos-arm64' else new
+    program = new / 'Contents/MacOS/NeoNT35' if platform == 'macos-arm64' else new
     env = {name: value for name, value in os.environ.items()
            if not name.startswith('NEO98_') and name not in ('APPIMAGE', 'APPDIR', 'ARGV0', 'OWD')}
     try:
@@ -404,7 +404,7 @@ def starts(new, platform, version):
                                 stdin=subprocess.DEVNULL, timeout=120, env=env)
     except (OSError, subprocess.TimeoutExpired):
         return False
-    return result.returncode == 0 and f'neoME {version}' in result.stdout.splitlines()
+    return result.returncode == 0 and f'NeoNT35 {version}' in result.stdout.splitlines()
 
 
 def forget(work, status):
@@ -538,7 +538,7 @@ def main(argv=None):
                 break
             except OSError:
                 if time.monotonic() >= until:
-                    print('Another neoME is updating.')
+                    print('Another NeoNT35 is updating.')
                     return 3
                 time.sleep(0.05)
         code = 0

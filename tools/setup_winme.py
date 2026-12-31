@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Andreas Horvath
-"""Set up drive C: of neoME once, from a supported Windows Me ISO.
+"""Set up drive C: of NeoNT35 once, from a supported Windows Me ISO.
 
 `python3 neo98.py setup --iso...` accepts known ISO hashes and other images
 whose setup metadata and system files match tools/win98_isos.json. It
@@ -141,7 +141,7 @@ def prepare_disk(path):
     mbr[510:512] = b"\x55\xaa"
     with path.open("r+b") as disk:
         disk.write(mbr)
-    run("mformat", "-i", f"{path}@@{PARTITION_OFFSET}", "-F", "-v", "NEOME", "::")
+    run("mformat", "-i", f"{path}@@{PARTITION_OFFSET}", "-F", "-v", "NEONT35", "::")
     # mformat knows nothing in front of the volume. The boot sector finds IO.SYS
     # by the "hidden sectors" there, and SYS.COM keeps the field: with 0 the
     # first start from the hard disk hangs.
@@ -214,12 +214,12 @@ Locale={LANGUAGES[language]["locale"]}
 SelectedKeyboard={LANGUAGES[language]["keyboard"]}
 
 [NameAndOrg]
-Name="neoME"
+Name="NeoNT35"
 Org=""
 Display=0
 
 [Network]
-ComputerName="NEOME"
+ComputerName="NEONT35"
 Workgroup="WORKGROUP"
 Display=0
 
@@ -993,7 +993,7 @@ BREW_LINE = "brew install qemu mtools cabextract tesseract"
 def preserve_failure_logs(work):
     """Keep diagnostic logs outside the installation before removing its disk."""
     if sys.platform == 'darwin':
-        root = Path.home() / 'Library/Logs/neoME'
+        root = Path.home() / 'Library/Logs/NeoNT35'
     else:
         root = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'neo98/logs'
     logs = [work / name for name in ('qemu.log', 'serial.log') if (work / name).is_file()]

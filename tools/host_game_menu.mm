@@ -242,7 +242,7 @@ bool InstallService()
             return true;
         // The service of the Finder, for the app in its bundle only: a host
         // of a checkout must not take the requests meant for the app.
-        if (!Screen() || !NSApp || ![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"local.neome"])
+        if (!Screen() || !NSApp || ![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"local.neont35"])
             return false;
         service = [NEO98GameService new];
         NSApp.servicesProvider = service;

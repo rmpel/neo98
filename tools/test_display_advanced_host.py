@@ -130,7 +130,7 @@ def main():
                        'rundll32.exe shell32.dll,Control_RunDLL desk.cpl,,3',
                        ['0:wait=#32770|Display Properties', '0:idle=1000',
                         '0:key=09', '0:key=09', '0:idle=500', '0:key=0d',
-                        '0:wait=#32770|neoME Display Adapter Properties', *walk('page', PAGES)], 120)
+                        '0:wait=#32770|NeoNT35 Display Adapter Properties', *walk('page', PAGES)], 120)
         # The pointer leaves the corner of the screen, where the sheet opens.
         msdos = session(args.kms, drive, 'C:\\PROPS.EXE', None, ['0:wait=#32770', '0:move=1000,700', *walk('msdos', 3)],
                         120)

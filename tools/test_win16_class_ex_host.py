@@ -4,7 +4,7 @@
 
 The WNDCLASSEX of 16-bit USER starts with two dwords, cbSize and style; the
 procedure follows at byte 8 and the small icon behind the class name, at
-byte 32. neoME read the record as a WNDCLASS that began behind cbSize, so
+byte 32. NeoNT35 read the record as a WNDCLASS that began behind cbSize, so
 the procedure was the high word of the style and the offset of the real
 procedure, and the class name was read from the wrong place: the class was
 not registered, and a program that registers its main class this way (the

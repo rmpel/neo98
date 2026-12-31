@@ -25,12 +25,12 @@ def main():
     pristine = win98_c.use_pristine()
     script = Script().expand_all()
     select(script, 6)
-    script.add('click=69,376@#32770|System Properties',1).add('wait=|neoME Display Adapter Properties',1)
+    script.add('click=69,376@#32770|System Properties',1).add('wait=|NeoNT35 Display Adapter Properties',1)
     script.add('move=500,550',.5).add('shot={out}/before.ppm',.5)
     script.add('button=Remove from this hardware profile',1).add('shot={out}/checked.ppm',.5)
     script.add('button=OK',2).add('tops=2',.5).add('trees=1',.5)
     select(script,6)
-    script.add('click=69,376@#32770|System Properties',1).add('wait=|neoME Display Adapter Properties',1)
+    script.add('click=69,376@#32770|System Properties',1).add('wait=|NeoNT35 Display Adapter Properties',1)
     script.add('move=500,550',.5).add('shot={out}/reopened.ppm',.5).add('tops=2',.5)
     script.add('button=Cancel',1).add('button=Close',2).add('tops=2',.5).add('button=No',1)
     code,text,run = host(binary,out,'original','C:\\WINDOWS\\RUNDLL32.EXE',COMMAND,script.steps,
@@ -49,7 +49,7 @@ def main():
         x,y=int(boxes[-1][0]),int(boxes[-1][1])
         box=(x,y,x+13,y+13)
     else:
-        sheet=window_frame(text,'neoME Display Adapter Properties','#32770') or (80,71)
+        sheet=window_frame(text,'NeoNT35 Display Adapter Properties','#32770') or (80,71)
         box=(sheet[0]+40,sheet[1]+348,sheet[0]+53,sheet[1]+361)
     shots={n:picture(run,n,box) for n in ['before','checked','reopened']
            if (run/(n+'.ppm')).exists()}
@@ -57,7 +57,7 @@ def main():
           and shots['before']!=shots['checked'] and shots['before']==shots['reopened'])
     found=trees(text)
     check('the root adapter stays in the tree, as in original Win98',found and any(
-          row[3]=='neoME Display Adapter' for row in found[-1]['items']))
+          row[3]=='NeoNT35 Display Adapter' for row in found[-1]['items']))
     states=[d for d in dumps(text) if isinstance(d,dict) and d['windows']]
     first=states[0]['windows'][0] if states else {}
     check('the parent sheet says Close and disables Cancel', first.get('title')=='System Properties'

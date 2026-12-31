@@ -73,5 +73,5 @@ body:
     attributes:
       label: Crash report and pictures
       description: |
-        If Neo98 wrote a crash report, zip its folder and drop it here. They are in `~/Library/Logs/neoME/crash-reports` on the Mac and in `~/.local/state/neo98/crash-reports` on Linux.
+        If Neo98 wrote a crash report, zip its folder and drop it here. They are in `~/Library/Logs/NeoNT35/crash-reports` on the Mac and in `~/.local/state/neo98/crash-reports` on Linux.
         If the program hangs or looks wrong without a crash, choose Machine > Write crash report in Neo98's menu (Cmd+Shift+B on the Mac) to write a report of that moment. A screenshot helps too.

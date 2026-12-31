@@ -19,8 +19,8 @@ procedure with GetWindowLong(DWL_DLGPROC) and calls it for WM_CTLCOLOR. The
 test waits for the first page of the wizard and cancels it (Cancel, then Yes
 in the question that follows); the program then ends.
 
-Before neoME answered DWL_DLGPROC with the far pointer of the program's
-procedure, both programs jumped to the mark neoME keeps for it on the
+Before NeoNT35 answered DWL_DLGPROC with the far pointer of the program's
+procedure, both programs jumped to the mark NeoNT35 keeps for it on the
 32-bit side (7101:0008 and 7101:000F) and ended with a fault; ATTSETUP then
 said "Could not load the DLL library ." until GetProcAddress knew the names
 and took instances, and GetVDMPointer32W read its arguments right

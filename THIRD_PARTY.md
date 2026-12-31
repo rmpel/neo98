@@ -6,7 +6,7 @@ projects.
 The exact versions, download addresses and checksums are pinned in
 `fex/dependencies.json`, `unicorn/dependencies.json` and
 `sdk/dependencies.json`. The license texts are in [LICENSES](LICENSES), and
-the app carries a copy of them in `neoME.app/Contents/Resources`.
+the app carries a copy of them in `NeoNT35.app/Contents/Resources`.
 
 ## Inside the app
 
@@ -58,7 +58,7 @@ of Tesseract) are copied from the build machine with their licenses.
 
 ## AppImage
 
-`neoME-x86_64.AppImage` begins with the unchanged runtime of the
+`NeoNT35-x86_64.AppImage` begins with the unchanged runtime of the
 [AppImage project](https://github.com/AppImage/type2-runtime) (MIT), the
 small program that mounts the package and starts it. It is linked statically
 with [squashfuse](https://github.com/vasi/squashfuse) (BSD-2-Clause),
@@ -68,7 +68,7 @@ with [squashfuse](https://github.com/vasi/squashfuse) (BSD-2-Clause),
 (MIT) and [musl](https://musl.libc.org) (MIT).
 `tools/linux_app.py` pins its release, checksum and source revision; the
 source code and the build recipe are in that repository at that revision.
-`neoME-linux-x64.tar.gz` is the same package without the runtime.
+`NeoNT35-linux-x64.tar.gz` is the same package without the runtime.
 
 ## Source code for the GPL parts
 

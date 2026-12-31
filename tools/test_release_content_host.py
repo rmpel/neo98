@@ -16,7 +16,7 @@ from test_mnemonic_host import alt
 def main():
     out = ROOT / 'build/release-content-host'
     out.mkdir(exist_ok=True)
-    binary = ROOT / 'build/neoME.app/Contents/MacOS/neoME'
+    binary = ROOT / 'build/NeoNT35.app/Contents/MacOS/NeoNT35'
     from test_support import require_file
     require_file(binary)
     wizard_settings = out / 'wizard-settings'

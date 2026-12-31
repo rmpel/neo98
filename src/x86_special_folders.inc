@@ -21,7 +21,7 @@ struct Application::SpecialFolderEnvironment:ShellRegistryEnvironment {
  }
  void Set(U key,const char*name,const char*path){U node=0;if(!app.registry.Key(key,node))app.registry.store.Set(node,name,1,path,U(strlen(path))+1);}
  void PersonalChanged(){} // Original private Personal text cache has no separate native counterpart.
- void Windows(char*out){strcpy(out,"C:\\WINDOWS");} // Same configured directory as native GetWindowsDirectoryA.
+ void Windows(char*out){strcpy(out,WindowsVersion::Directory());} // Same configured directory as native GetWindowsDirectoryA.
  bool LongNames(const char*){return true;} // Native RAM volume accepts long component names.
  // The name in the language of this Windows, from SHELL32.DLL itself.
  void DefaultName(U i,bool lfn,char*out){

@@ -37,7 +37,7 @@ def main():
         icon = data / 'icons/hicolor/scalable/apps/neo98.svg'
         icon.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(bundle / 'neo98.svg', icon)
-    text = '[Desktop Entry]\nType=Application\nName=neoME\nComment=Windows-Me-Programme auf Linux\n'
+    text = '[Desktop Entry]\nType=Application\nName=NeoNT35\nComment=Windows-Me-Programme auf Linux\n'
     text += 'Exec=/usr/bin/env -- ' + quote(program) + ' --open %f\nIcon=' + str(icon).replace('\\', '\\\\') + '\n'
     text += 'Terminal=false\nCategories=Game;Emulator;\n'
     text += 'MimeType=' + ';'.join(MIME_TYPES) + ';\n'

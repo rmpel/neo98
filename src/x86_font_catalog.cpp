@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Initialize installed fonts and stock font objects.
+#include "windows_version.h"
 #include "x86_app.h"
 #include "gdi_font_catalog.h"
 #include "gdi_truetype.h"
@@ -326,7 +327,8 @@ void Application::LoadInstalledFonts()
     // USER loads MARLETT.TTF for the caption buttons before KRNL386 reads
     // its list: Windows 98 enumerates Marlett as the first TrueType face.
     const struct { U root; const char *path; } keys[2] = {
-        {registry.roots[5], "Display\\Fonts"},
+        {WindowsVersion::Nt ? registry.roots[2] : registry.roots[5],
+         WindowsVersion::Nt ? "Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts" : "Display\\Fonts"},
         {registry.roots[2], "Software\\Microsoft\\Windows\\CurrentVersion\\Fonts"}};
     for (const auto &entry : keys)
     {
@@ -342,6 +344,9 @@ void Application::LoadInstalledFonts()
             {
                 char name[260] = {};
                 memcpy(name, value->data, value->size);
+                // NT names the .FOT Setup made of a TrueType file; the font itself is beside it.
+                if (const size_t length = strlen(name); length > 4 && Same(name + length - 4, ".FOT", 4))
+                    memcpy(name + length - 4, ".TTF", 4);
                 Install(name);
             }
     }

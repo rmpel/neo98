@@ -6,7 +6,7 @@
 A program that wants the picture of a window in a DC of its own sends
 WM_PRINT. DefWindowProc draws the frame, moves the origin to the client area,
 sends WM_ERASEBKGND and WM_PRINTCLIENT and goes on with the children (USER.EXE
-of Windows 98 SE, segment 3, 4504h). neoME answered 0 and drew nothing: the
+of Windows 98 SE, segment 3, 4504h). NeoNT35 answered 0 and drew nothing: the
 playlist of Windows Media Player 9 showed the task bar of the window behind it.
 
 tools/print_window_fixture.c prints a frame with a control of each class and

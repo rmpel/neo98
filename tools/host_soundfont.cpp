@@ -308,7 +308,7 @@ bool Choose(const std::string &path, std::string &error)
     if (path != IncludedName) return Put(font, path, error);
     const std::string included = Included();
     if (!included.empty()) return Put(font, included, error);
-    error = "This build of neoME comes without a SoundFont.";
+    error = "This build of NeoNT35 comes without a SoundFont.";
     return false;
 }
 bool ChooseExtra(const std::string &path, std::string &error) { return Put(extra_font, path, error); }

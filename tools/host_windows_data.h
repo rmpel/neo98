@@ -277,10 +277,29 @@ inline bool icon(const Bytes &data, unsigned *out, unsigned width) {
 } // namespace HostWindowsData
 #include "host_windows_locale.h"
 namespace HostWindowsData {
+// The templates and the title of property sheets, in COMCTL32.DLL.
+inline bool propertySheets(const Bytes &data, unsigned language) {
+    Reader comctl{data};
+    if (!copy(OriginalPropertySheetAssets::Template1006, comctl.peResource(5, 1006, language)) ||
+        !copy(OriginalPropertySheetAssets::Template1020, comctl.peResource(5, 1020, language))) return false;
+    Bytes caption = comctl.peResource(6, 261, language); Reader cap{caption}; unsigned at = 0;
+    for (unsigned i = 0; i < 2; ++i) at += 2 + cap.get(at, 2) * 2;
+    unsigned length = cap.get(at, 2); Bytes value = cap.slice(at + 2, length * 2); word(value, 0);
+    return copy(OriginalPropertySheetAssets::CaptionFormat, value) && cap.ok && comctl.ok;
+}
+}
+#include "host_windows_data_nt.h"
+namespace HostWindowsData {
 // Read must resolve a guest path through the mounted volume, including overlays.
 // Fail closed: no guest or renderer may run after an unsuccessful import.
 template<class Read> bool Load(Read read, std::string &error) {
     importIdentity = 14695981039346656037ull;
+    Bytes probe;
+    // A drive with Windows NT and no Windows 98 or Me beside it.
+    if (!read("C:\\WINDOWS\\SYSTEM.DAT", probe) && read("C:\\WINNT35\\SYSTEM32\\WINSRV.DLL", probe)) {
+        WindowsVersion::Nt = true;
+        return LoadNt(read, error);
+    }
     auto file = [&](const char *name, Bytes &data) {
         const std::string path = std::string("C:\\WINDOWS\\SYSTEM\\") + name;
         if (!read(path.c_str(), data)) { error = "Missing Windows file " + path + ". Run the setup assistant."; return false; }
@@ -506,13 +525,7 @@ template<class Read> bool Load(Read read, std::string &error) {
     }
     if (OriginalMultimediaMessages.empty()) return invalid("MMSYSTEM.DLL strings");
     if (!file("COMCTL32.DLL", data)) return false;
-    Reader comctl{data};
-    if (!copy(OriginalPropertySheetAssets::Template1006, comctl.peResource(5, 1006, language)) ||
-        !copy(OriginalPropertySheetAssets::Template1020, comctl.peResource(5, 1020, language))) return invalid("COMCTL32.DLL dialogs");
-    Bytes caption = comctl.peResource(6, 261, language); Reader cap{caption}; unsigned at = 0;
-    for (unsigned i = 0; i < 2; ++i) at += 2 + cap.get(at, 2) * 2;
-    unsigned length = cap.get(at, 2); Bytes value = cap.slice(at + 2, length * 2); word(value, 0);
-    if (!copy(OriginalPropertySheetAssets::CaptionFormat, value) || !cap.ok || !comctl.ok) return invalid("COMCTL32.DLL caption");
+    if (!propertySheets(data, language)) return invalid("COMCTL32.DLL dialogs");
     Bytes locale, crt;
     if (!file("LOCALE.NLS", locale) || !file("MSVCRT.DLL", crt)) return false;
     // The tables of the other code pages of the installation, for the

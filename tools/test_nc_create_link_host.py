@@ -6,12 +6,12 @@
 USER.EXE of Windows 98 SE sends WM_NCCREATE (segment 11, 154Fh) and links the
 window (15B3h) only when the answer lets it live. A splitter window of MFC
 counts on it: in WM_NCCREATE it takes WS_EX_CLIENTEDGE off its frame, the
-frame gets a WM_SIZE and sizes the children it finds. neoME linked the window
+frame gets a WM_SIZE and sizes the children it finds. NeoNT35 linked the window
 first, so the frame sized the splitter before it had any columns, and Nero
 BackItUp ended with a page fault at every start.
 
 The HCBT_CREATEWND hook runs before WM_NCCREATE, so nobody finds the window
-then either. neoME had it in the list during the hook, and another program
+then either. NeoNT35 had it in the list during the hook, and another program
 that looked for the window at that moment read the place and size it had
 before the hook changed them.
 

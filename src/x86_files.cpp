@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // New Win32/HFILE ABI adapter for NEO98's native RAM volume.
+#include "windows_version.h"
 #include "x86_app.h"
 #include "dos_vm.h"
 #include "win98_szdd.h"
@@ -462,7 +463,7 @@ unsigned Application::FileApi(ApiName name, const unsigned *a)
     }
     API(GetWindowsDirectoryA) API(GetSystemDirectoryA)
     {
-        const char *text = API_IS(name,"GetWindowsDirectoryA") ? "C:\\WINDOWS" : "C:\\WINDOWS\\SYSTEM";
+        const char *text = API_IS(name,"GetWindowsDirectoryA") ? WindowsVersion::Directory() : WindowsVersion::SystemDirectory();
         unsigned n = strlen(text);
         if (a[1] <= n) return n + 1;
         PutString(a[0], text, a[1]);

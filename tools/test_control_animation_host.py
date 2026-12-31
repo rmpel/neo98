@@ -12,17 +12,17 @@ went. WINDOWS98 is Windows 98 SE under QEMU (docs/CONTROL-PANEL.md,
 Display, Effects).
 
 Compared: the switches, and every case with them off, which opens and
-scrolls in one step in Windows and in neoME, the list of a combo box near
-the bottom of the screen above the box included (neoME opened it below
+scrolls in one step in Windows and in NeoNT35, the list of a combo box near
+the bottom of the screen above the box included (NeoNT35 opened it below
 before). With the switches on, the list slides in for about 175 ms from
 the box, down or up, and CB_SHOWDROPDOWN returns once it is down; a page
-and a line of the list box scroll in steps for about 200 ms (neoME opened
+and a line of the list box scroll in steps for about 200 ms (NeoNT35 opened
 and scrolled at once). Windows 98's sampler, a second thread of the same
 program, waits while USER animates and sees the list once, whole, about
-170 ms late; neoME's sees the steps. With the journal hooks: a record hook
+170 ms late; NeoNT35's sees the steps. With the journal hooks: a record hook
 changes nothing, a playback hook makes the list open at once while it is
 set, right after it went and a second later; two and a half seconds later
-it slides again (neoME refused the journal hooks before).
+it slides again (NeoNT35 refused the journal hooks before).
 
     build/analysis-venv/bin/python tools/test_control_animation_host.py [--no-build]
 """

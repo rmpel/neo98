@@ -18,7 +18,7 @@ same program in a virtual machine (docs/DOS-WINDOW-MENU.md); {title} is
 - the window's size and the size of its text cells: the virtual machine's
   screen is 640x480 and Windows chose smaller fonts for "Auto" there;
 - the child windows other than the size box: WINOLDAP's toolbar and its
-  text area are windows of their own ("ToolbarWindow", "ttyGrab"), neoME
+  text area are windows of their own ("ToolbarWindow", "ttyGrab"), NeoNT35
   draws both in the window itself.
 
 The block dragged by the mouse is compared with Windows 95; Windows 98's

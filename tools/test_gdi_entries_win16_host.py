@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Entries of the 16-bit GDI that Windows 95 added beside the 32-bit ones or
-that USER.EXE and NetMeeting call: what Windows 98 SE answers and neoME does.
+that USER.EXE and NetMeeting call: what Windows 98 SE answers and NeoNT35 does.
 
 tools/gdi_entries_win16_fixture.asm writes one line per measurement;
 EXPECTED is the same program in Windows 98 SE under QEMU (30 November 2026,
@@ -11,11 +11,11 @@ provider yet"). Two lines are written as booleans where the program printed
 a handle (ExtCreateRegion of a bad count, SaveVisRgn), and the LOGBRUSHes of
 EnumObjects as their eight bytes (the program printed two more of its
 stack). In Windows the program ended with a fault after its last line
-("emf end", on the way back from that part, twice); neoME writes DONE16.
+("emf end", on the way back from that part, twice); NeoNT35 writes DONE16.
 
 The visible region, the state and the hook of a context (GDI.73, 98, 102,
 105, 129 to 131, 179, 180, 190 to 192) are compared too. GAPS lists where
-neoME is not Windows 98 SE, with the reason.
+NeoNT35 is not Windows 98 SE, with the reason.
 
     build/analysis-venv/bin/python tools/test_gdi_entries_win16_host.py [--no-build]
 """

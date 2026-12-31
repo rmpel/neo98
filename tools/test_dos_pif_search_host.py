@@ -17,7 +17,7 @@ folder is the Windows folder, the line of APPS.INF comes last.
 The start by the name alone ("COMMAND.COM", found on PATH by WinExec) looks
 in the current folder, WINDOWS\\PIF, WINDOWS\\SYSTEM and then the Windows
 folder, never on PATH or beside the program. Not compared: the folder of
-PATH (Windows' PATH has C:\\WINDOWS\\COMMAND, neoME's C:\\WINDOWS\\SYSTEM).
+PATH (Windows' PATH has C:\\WINDOWS\\COMMAND, NeoNT35's C:\\WINDOWS\\SYSTEM).
 
     build/analysis-venv/bin/python tools/test_dos_pif_search_host.py [--no-build]
 """

@@ -181,8 +181,8 @@ def names_script():
 STALE = re.compile('qemu|cirrus|seabios|red hat|pcnet|bochs|virtio|unknown monitor', re.I)
 KINDS = {'Q': 'Interrupt Request', 'D': 'Direct Memory Access', 'P': 'Input/Output Range', 'M': 'Memory Range'}
 # The devnode of a row of the tree, for the rows whose resources are compared.
-DEVNODES = {'neoME Sound Card': 'ROOT\\*NEO9810\\0000', 'neoME Ethernet Adapter': 'ROOT\\NET\\0001',
-            'neoME Display Adapter': 'ROOT\\*NEO9800\\0000', 'Communications Port (COM1)': 'ROOT\\*PNP0500\\0000',
+DEVNODES = {'NeoNT35 Sound Card': 'ROOT\\*NEO9810\\0000', 'NeoNT35 Ethernet Adapter': 'ROOT\\NET\\0001',
+            'NeoNT35 Display Adapter': 'ROOT\\*NEO9800\\0000', 'Communications Port (COM1)': 'ROOT\\*PNP0500\\0000',
             'Printer Port (LPT1)': 'ROOT\\*PNP0400\\0000', 'System timer': 'ROOT\\*PNP0100\\0000',
             'System board': 'ROOT\\*PNP0C01\\0000', 'Direct memory access controller': 'ROOT\\*PNP0200\\0000',
             'Programmable interrupt controller': 'ROOT\\*PNP0000\\0000', 'Standard PS/2 Port Mouse': 'ROOT\\*PNP0F0E\\0000',
@@ -767,7 +767,7 @@ def main():
         # Part 3: the pages that ended the host.
         script = Script()
         script.add('click=58,120@#32770|System Properties', 1.0).add('click=136,138@#32770|System Properties', 0.6).add('click=69,376@#32770|System Properties', 0.5)
-        script.add('wait=|neoME CD-ROM Properties', 1.0).add('click=115,107@#32770|System Properties', 2.0)
+        script.add('wait=|NeoNT35 CD-ROM Properties', 1.0).add('click=115,107@#32770|System Properties', 2.0)
         script.add('shot={out}/cd-settings.ppm').add('close=*', 1.5)
         script.add('dblclick=136,138@#32770|System Properties', 1.5).add('close=*', 1.5)      # the properties again, by a double click
         script.add('click=198,41@#32770|System Properties', 1.5).add('click=84,281@#32770|System Properties', 0.5).add('wait=|Copy Profile', 1.0).add('key=1b', 1.5)
@@ -780,7 +780,7 @@ def main():
                                pristine, win98_c.journal(pristine))
         reached = re.findall(r'NEO98 HOST input wait=\|(.+?) reached', text)
         report['dialogs'] = reached
-        for title in ('neoME CD-ROM Properties', 'Copy Profile', 'Virtual Memory', 'File System Properties'):
+        for title in ('NeoNT35 CD-ROM Properties', 'Copy Profile', 'Virtual Memory', 'File System Properties'):
             check(f'the dialog "{title}" opened', title in reached)
         check('no call the host does not carry (pages)', not failures(text))
         check('System Properties is still there at the end', 'title=System Properties' in text and trees(text))

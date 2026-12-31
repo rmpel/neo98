@@ -14,7 +14,7 @@
 // moving the microphone fader changes the level the recording
 // streams read.
 // mmsys RUNDLL32.EXE shell32.dll,Control_RunDLL mmsys.cpl: the Audio page
-// of Multimedia Properties names "neoME Wave In" as the preferred
+// of Multimedia Properties names "NeoNT35 Wave In" as the preferred
 // recording device.
 //
 #define main original_probe_main
@@ -284,7 +284,7 @@ static int mmsys()
     if (recording_box) User::GetWindowText(recording_box, recording_name, sizeof recording_name);
     printf("MMSYS playback=%s recording=%s\n", playback_name, recording_name);
     require(recording_box != 0, "the Audio page has the recording device box");
-    require(!strcmp(recording_name, "neoME Wave In"), "the preferred recording device is neoME Wave In");
+    require(!strcmp(recording_name, "NeoNT35 Wave In"), "the preferred recording device is NeoNT35 Wave In");
     require(User::PostMessage(sheet, 0x111, 2, User::GetDlgItem(sheet, 2)), "Cancel");
     until([] { return recorder->Status() == App::Exited; }, "the control panel ends", 30000);
     puts("MMSYS PASS");

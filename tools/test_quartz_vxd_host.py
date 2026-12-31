@@ -9,7 +9,7 @@ of one mapping side by side, which Windows 98 refuses; the graph of an MPEG
 file did not run ("Unable to download an appropriate decompressor", then
 80070487h). tools/quartz_vxd_fixture.c asks for rings of one and of four
 pages, and of 53808, the ring QUARTZ.DLL's MPEG-1 splitter asks for when
-ffmpeg wrote the file (neoME refused rings above 64 MB, and the film stopped
+ffmpeg wrote the file (NeoNT35 refused rings above 64 MB, and the film stopped
 with VFW_E_BADALIGN), writes into each half and reads the other, frees them,
 and tries an unknown code and a short output. The answers are those Windows
 98 SE gave under QEMU (128 MB of memory).

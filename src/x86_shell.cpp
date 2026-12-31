@@ -176,7 +176,7 @@ void Application::StartPasswordList()
     Store(memory, zero, sizeof zero);
     Store(memory + 8, user, sizeof user);
     // MPRSERV asks for the list with the name in capitals, and the name is part
-    // of its key: made for "neoME", the list refuses its own empty password.
+    // of its key: made for "NeoNT35", the list refuses its own empty password.
     const unsigned upper[] = {memory + 8};
     Api("CharUpperA", upper);
     const unsigned file = memory + 8 + sizeof user;

@@ -35,10 +35,10 @@ template <class Environment> unsigned VersionEx(Environment &e, unsigned output,
     const unsigned size = e.Read(output);
     if (size != 148 && size != 156)
         return 0;
-    e.Write(output + 4, 4);
+    e.Write(output + 4, WindowsVersion::Word() & 255);
     e.Write(output + 8, flags & 0x80000 ? 10 : WindowsVersion::Word() >> 8);
     e.Write(output + 12, WindowsVersion::Build());
-    e.Write(output + 16, 1);
+    e.Write(output + 16, WindowsVersion::Nt ? 2 : 1);
     unsigned service_pack = 0;
     const unsigned key = e.Open();
     bool suffix = false;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The TrueType driver of Win98 as original x86 code. See truetype_machine.h.
+#include "windows_version.h"
 #include "truetype_machine.h"
 #include "x86_cpu.h"
 #include "jit_memory.h"
@@ -415,7 +416,7 @@ U Serve(const char *name, U esp)
     }
     if (is("GetWindowsDirectoryA") || is("GetSystemDirectoryA"))
     {
-        const char *path = is("GetWindowsDirectoryA") ? "C:\\WINDOWS" : "C:\\WINDOWS\\SYSTEM";
+        const char *path = is("GetWindowsDirectoryA") ? WindowsVersion::Directory() : WindowsVersion::SystemDirectory();
         const U n = U(strlen(path));
         if (Argument(esp, 1) <= n)
             return n + 1;

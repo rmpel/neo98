@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build build/neoME.app and build/neoME.dmg (docs/BUILDING.md).
+"""Build build/NeoNT35.app and build/NeoNT35.dmg (docs/BUILDING.md).
 
     python3 neo98.py app # the bundle
     python3 neo98.py dmg # the bundle in a disk image with a link to /Applications
@@ -8,8 +8,8 @@
 The bundle carries everything the host reads at run time, so it starts on a
 Mac without this checkout, without Homebrew and without Python:
 
-    Contents/MacOS/neoME build/native-app/neo98-host, symbols stripped
-    Contents/Resources/neoME.layout the fields of a saved state of this very program (tools/state_layout.py)
+    Contents/MacOS/NeoNT35 build/native-app/neo98-host, symbols stripped
+    Contents/Resources/NeoNT35.layout the fields of a saved state of this very program (tools/state_layout.py)
     Contents/MacOS/neo98-dock-helper the Dock icon of a guest program (tools/host_dock.h)
     Contents/Frameworks/ every library `otool -L` names outside the
                                        system (SDL2, the SDL3 it opens, Unicorn)
@@ -19,12 +19,12 @@ Mac without this checkout, without Homebrew and without Python:
     (no file of Win98: registry and system font come from the machine folder
      at start, tools/host_registry.h)
     Contents/Resources/setup/tools/ the Python files of the setup assistant
-                                       (tools/setup_winme.py and what it imports;
+                                       (tools/setup_winnt.py and what it imports;
                                        standard library only, run by the toolkit's Python)
     Contents/Resources/toolkit/ QEMU, mtools, cabextract, tesseract and Python for setup
                                        (tools/setup_toolkit.py)
     Contents/Resources/soundfonts/ the free SoundFont of Machine > MIDI instruments (tools/included_soundfont.py)
-    Contents/Resources/neoME.icns the icon, drawn by this file
+    Contents/Resources/NeoNT35.icns the icon, drawn by this file
     Contents/Resources/release.json only in the packages of the release workflow: this app updates itself
                                        (write_release, docs/UPDATES.md)
     Contents/Info.plist names the app as opener of.exe,.com,.bat,.pif,.lnk,.scr and viewer of.iso,.nrg and.cue,
@@ -51,12 +51,12 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
 
 BUILD = ROOT / 'build'
-APP = BUILD / 'neoME.app'
-DMG = BUILD / 'neoME.dmg'
-IDENTIFIER = 'local.neome'
-# The Python files of the assistant, relative to tools/. setup_winme.py with
+APP = BUILD / 'NeoNT35.app'
+DMG = BUILD / 'NeoNT35.dmg'
+IDENTIFIER = 'local.neont35'
+# The Python files of the assistant, relative to tools/. setup_winnt.py with
 # --user and win98_import.py import nothing else.
-SETUP_FILES = ('setup_winme.py', 'win98_import.py', 'win98_c.py', 'win98_folder.py', 'win98_short_names.py',
+SETUP_FILES = ('setup_winnt.py', 'nt_groups.py', 'win98_import.py', 'win98_c.py', 'win98_folder.py', 'win98_short_names.py',
                'win98_time_zone.py', 'win98_glide_driver.py', 'win98_first_boot.py', 'win98_cabs.py', 'win98_iso.py', 'win98_source.py', 'win98_boot.py',
                'import_registry.py', 'provenance.py', 'win98_isos.json', 'update_app.py')
 SYSTEM_PREFIXES = ('/usr/lib/', '/System/')
@@ -143,15 +143,13 @@ class Canvas:
                                + chunk(b'IDAT', zlib.compress(raw, 6)) + chunk(b'IEND', b''))
 
 
-# Block letters on a 5x7 grid; the narrow "e" is for the smallest sizes.
-LETTERS = {'M': ('#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'),
-           'e': ('.....', '.....', '#####', '#...#', '#####', '#....', '#####')}
-NARROW_E = ('....', '....', '####', '#..#', '####', '#...', '####')
-# The dark blue of Windows Me's title bars. The green of the "Me" in Microsoft's
-# logo is #66CC33, (0x66, 0xCC, 0x33, 255): closer to the original, but too pale
-# to read at small sizes. src/neo98_oem_logo.h draws the same icon for System
-# Properties and tools/linux_app.py has it as SVG: change all three.
-LETTER_COLOUR = (0x0A, 0x24, 0x6A, 255)
+# Block letters on a 5x7 grid.
+LETTERS = {'N': ('#...#', '##..#', '##..#', '#.#.#', '#..##', '#..##', '#...#'),
+           'T': ('#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..')}
+# The plain dark blue of the title bars of Windows NT 3.51. src/neo98_oem_logo.h
+# draws the same icon for System Properties and tools/linux_app.py has it as
+# SVG: change all three.
+LETTER_COLOUR = (0, 0, 128, 255)
 YELLOW, GREEN, BLUE, RED = (245, 190, 40), (70, 165, 55), (35, 100, 205), (215, 60, 45)
 
 
@@ -171,8 +169,8 @@ def glow_colour(x, y, white):
     return [int(v) for v in mix((255, 255, 255), corners, strength)]
 
 
-def draw_letters(c, left, top, cell, e):
-    for x, letter in ((0, LETTERS['M']), (6, e)):
+def draw_letters(c, left, top, cell):
+    for x, letter in ((0, LETTERS['N']), (6, LETTERS['T'])):
         for row, line in enumerate(letter):
             for column, mark in enumerate(line):
                 if mark == '#':
@@ -182,16 +180,16 @@ def draw_letters(c, left, top, cell, e):
 
 def draw_window(c, u):
     """The window; returns its client area."""
-    grey, white, dark, black = (212, 208, 200, 255), (255, 255, 255, 255), (128, 128, 128, 255), (0, 0, 0, 255)
+    grey, white, dark, black = (192, 192, 192, 255), (255, 255, 255, 255), (128, 128, 128, 255), (0, 0, 0, 255)
     x0, y0, x1, y1, b = 212 * u, 262 * u, 812 * u, 762 * u, 10 * u
     # The 3D frame: light top and left, dark bottom and right.
     c.rect(x0, y0, x1, y1, black)
     c.rect(x0, y0, x1 - b, y1 - b, white)
     c.rect(x0 + b, y0 + b, x1 - b, y1 - b, dark)
     c.rect(x0 + b, y0 + b, x1 - 2 * b, y1 - 2 * b, grey)
-    # Title bar with the gradient of Windows Me and three buttons.
+    # Title bar, one plain colour, and three buttons.
     tx0, ty0, tx1, ty1 = x0 + 3 * b, y0 + 3 * b, x1 - 4 * b, y0 + 3 * b + 72 * u
-    c.gradient_x(tx0, ty0, tx1, ty1, (10, 36, 106), (166, 202, 240))
+    c.rect(tx0, ty0, tx1, ty1, LETTER_COLOUR)
     side = 52 * u
     for index in range(3):
         bx1 = tx1 - 10 * u - index * (side + 8 * u)
@@ -217,11 +215,11 @@ def draw_icon(path, size=2048):
     if small:
         c = c.reduced(size)
         cell = size // 16
-        draw_letters(c, 3 * cell, (size - 7 * cell + 1) // 2, cell, NARROW_E)
+        draw_letters(c, 3 * cell, (size - 7 * cell + 1) // 2, cell)
     else:
         x0, y0, x1, y1 = draw_window(c, u)
         cell = 40 * u
-        draw_letters(c, (x0 + x1 - 11 * cell) / 2, (y0 + y1 - 7 * cell) / 2, cell, LETTERS['e'])
+        draw_letters(c, (x0 + x1 - 11 * cell) / 2, (y0 + y1 - 7 * cell) / 2, cell)
     c.png(path)
 
 
@@ -229,7 +227,7 @@ def build_icon(target, work=None):
     # Two builds at once (two tests) each need their own work folder.
     work = Path(work) if work else BUILD / 'app-icon'
     shutil.rmtree(work, ignore_errors=True)
-    iconset = work / 'neoME.iconset'
+    iconset = work / 'NeoNT35.iconset'
     iconset.mkdir(parents=True)
     master = work / 'icon-2048.png'
     draw_icon(master)
@@ -357,7 +355,7 @@ def fix_install_names(program, frameworks, renames):
 
 def document_type(name, extensions, role, types, rank='Alternate'):
     return {'CFBundleTypeName': name, 'CFBundleTypeExtensions': list(extensions), 'CFBundleTypeRole': role,
-            'LSItemContentTypes': list(types), 'LSHandlerRank': rank, 'CFBundleTypeIconFile': 'neoME'}
+            'LSItemContentTypes': list(types), 'LSHandlerRank': rank, 'CFBundleTypeIconFile': 'NeoNT35'}
 
 
 def imported_type(identifier, description, extensions, conforms=('public.data',)):
@@ -377,7 +375,7 @@ GAME_SERVICE_TYPES = ('com.microsoft.windows-executable', 'at.andreas-horvath.ne
 GAME_SERVICE = {
     'NSMenuItem': {'default': 'Open as game machine'},
     'NSMessage': 'openAsGameMachine',
-    'NSPortName': 'neoME',
+    'NSPortName': 'NeoNT35',
     'NSSendFileTypes': list(GAME_SERVICE_TYPES),
     'NSRequiredContext': {'NSApplicationIdentifier': 'com.apple.finder'},
     # The app may have to start first; the provider only queues the files.
@@ -466,17 +464,17 @@ def release_version():
 
 def info_plist(version, revision, minimum):
     return {
-        'CFBundleName': 'neoME', 'CFBundleDisplayName': 'neoME', 'CFBundleIdentifier': IDENTIFIER,
-        'CFBundleExecutable': 'neoME', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
-        'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'neoME',
+        'CFBundleName': 'NeoNT35', 'CFBundleDisplayName': 'NeoNT35', 'CFBundleIdentifier': IDENTIFIER,
+        'CFBundleExecutable': 'NeoNT35', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
+        'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'NeoNT35',
         'CFBundleDevelopmentRegion': 'en', 'LSMinimumSystemVersion': minimum,
         'LSApplicationCategoryType': 'public.app-category.utilities', 'NSHighResolutionCapable': True,
-        'NSCameraUsageDescription': 'neoME shares the camera with Windows Me when requested.',
-        'NSMicrophoneUsageDescription': 'neoME shares the microphone with Windows Me when a program records audio.',
-        'NSLocationWhenInUseUsageDescription': 'neoME needs location permission to display Wi-Fi network names.',
-        'NSLocationUsageDescription': 'neoME needs location permission to display Wi-Fi network names.',
+        'NSCameraUsageDescription': 'NeoNT35 shares the camera with Windows NT when requested.',
+        'NSMicrophoneUsageDescription': 'NeoNT35 shares the microphone with Windows NT when a program records audio.',
+        'NSLocationWhenInUseUsageDescription': 'NeoNT35 needs location permission to display Wi-Fi network names.',
+        'NSLocationUsageDescription': 'NeoNT35 needs location permission to display Wi-Fi network names.',
         'NSPrincipalClass': 'NSApplication', 'NSSupportsAutomaticGraphicsSwitching': True,
-        'NSHumanReadableCopyright': 'neoME, GPL-2.0-or-later. Windows Me is not included.',
+        'NSHumanReadableCopyright': 'NeoNT35, GPL-2.0-or-later. Windows NT is not included.',
         'NSServices': [GAME_SERVICE],
         'CFBundleDocumentTypes': [
             document_type('Windows program', ('exe', 'com', 'scr'), 'Shell',
@@ -565,7 +563,7 @@ def build_app(build=True, target=APP):
     macos, frameworks, resources = contents / 'MacOS', contents / 'Frameworks', contents / 'Resources'
     for directory in (macos, frameworks, resources / 'setup/tools'):
         directory.mkdir(parents=True)
-    program = macos / 'neoME'
+    program = macos / 'NeoNT35'
     shutil.copyfile(binary, program)
     program.chmod(0o755)
     # The DOS machine is opened with dlopen, so otool does not name it.
@@ -579,9 +577,9 @@ def build_app(build=True, target=APP):
     # Windows games and says so (tools/native_app.py, state_layout).
     layout = Path(str(binary) + '.layout')
     if layout.is_file():
-        shutil.copyfile(layout, resources / 'neoME.layout')
+        shutil.copyfile(layout, resources / 'NeoNT35.layout')
     else:
-        (resources / 'neoME.layout').unlink(missing_ok=True)
+        (resources / 'NeoNT35.layout').unlink(missing_ok=True)
         print(f'warning: {layout} is missing; this app saves no states of Windows programs', file=sys.stderr)
     # The Dock icon of a guest program (tools/host_dock.h): the host copies it
     # into a bundle per program at run time.
@@ -594,18 +592,15 @@ def build_app(build=True, target=APP):
     subprocess.run(['codesign', '--force', '--sign', identity, *signing_options, str(helper)], check=True, capture_output=True)
     for name in SETUP_FILES:
         shutil.copyfile(ROOT / 'tools' / name, resources / 'setup/tools' / name)
-    # The setup toolkit (tools/setup_toolkit.py): what installing Windows from
-    # the user's ISO needs, so the app needs no Homebrew and no Xcode tools.
-    toolkit = ROOT / 'build/setup-toolkit'
-    if (toolkit / 'manifest.json').is_file():
-        shutil.copytree(toolkit, resources / 'toolkit', symlinks=True)
-    else:
-        print('warning: no setup toolkit (tools/setup_toolkit.py); ISO setup needs Homebrew tools', file=sys.stderr)
+    # What setup adds to Windows NT (guest/neont35).
+    (resources / 'setup/guest-programs').mkdir()
+    for name in ('NEONT35.DLL', 'GROUPS.EXE'):
+        shutil.copyfile(ROOT / 'build/neont35-dll' / name, resources / 'setup/guest-programs' / name)
     shutil.copyfile(ROOT / 'COPYING', resources / 'COPYING')
     shutil.copyfile(ROOT / 'THIRD_PARTY.md', resources / 'THIRD_PARTY.md')
     shutil.copytree(ROOT / 'LICENSES', resources / 'LICENSES')
     install_soundfont(resources, bool(published_version()))
-    build_icon(resources / 'neoME.icns', target.with_name(target.name + '.icon'))
+    build_icon(resources / 'NeoNT35.icns', target.with_name(target.name + '.icon'))
     write_release(resources, 'macos-arm64')
     commit = revision()
     for name in ('NEO98HW.EXE', 'NEO98CAP.DRV', 'NEO98FF.DLL', 'CAMERA.EXE', 'CAMERA.LNK'):
@@ -635,7 +630,7 @@ def build_app(build=True, target=APP):
     seal(staging)
     shutil.rmtree(target, ignore_errors=True)
     staging.rename(target)
-    leftover = [name for name in dependencies(target / 'Contents/MacOS/neoME')
+    leftover = [name for name in dependencies(target / 'Contents/MacOS/NeoNT35')
                 if not name.startswith(SYSTEM_PREFIXES) and not name.startswith('@rpath/')]
     for library in (target / 'Contents/Frameworks').iterdir():
         leftover += [f'{library.name}: {name}' for name in dependencies(library)
@@ -656,10 +651,10 @@ def build_dmg(build=True, app=None, target=DMG):
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
     try:
-        subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(app), str(stage / 'neoME.app')], check=True)
+        subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(app), str(stage / 'NeoNT35.app')], check=True)
         # The window with background, arrow and icon places (tools/dmg_layout.py).
         subprocess.run([str(neo98.analysis_python()), str(ROOT / 'tools/dmg_layout.py'),
-                        str(stage / 'neoME.app'), str(target)], check=True)
+                        str(stage / 'NeoNT35.app'), str(target)], check=True)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
         shutil.rmtree(target.with_name(target.name + '.layout'), ignore_errors=True)
@@ -671,10 +666,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=('app', 'dmg', 'icon'))
     parser.add_argument('--no-build', action='store_true', help='use the existing build/native-app/neo98-host')
-    parser.add_argument('--output', type=Path, help='another place for the bundle than build/neoME.app')
+    parser.add_argument('--output', type=Path, help='another place for the bundle than build/NeoNT35.app')
     args = parser.parse_args(argv)
     if args.command == 'icon':
-        print(build_icon(BUILD / 'neoME.icns'))
+        print(build_icon(BUILD / 'NeoNT35.icns'))
     elif args.command == 'app':
         build_app(not args.no_build, args.output or APP)
     else:

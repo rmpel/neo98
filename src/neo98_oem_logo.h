@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // OEMLOGO.BMP: the picture the original System Properties control panel shows
 // on its General page under "Manufactured and supported by:", clipped to 180
-// by 114 pixels (SYSDM does not scale it). It is the icon of neoME.app (tools/mac_app.py, draw_icon):
-// a window with "Me" on a rounded square with a glow of four colours,
+// by 114 pixels (SYSDM does not scale it). It is the icon of NeoNT35.app (tools/mac_app.py, draw_icon):
+// a window with "NT" on a rounded square with a glow of four colours,
 // here on the grey of a dialog instead of transparency. Drawn with rectangles
 // at four times the size and averaged down, so the thin edges stay visible.
 #pragma once
@@ -80,31 +80,27 @@ inline void Draw(unsigned char *out)
     c.Rect(x0, y0, x1, y1, 0, 0, 0);
     c.Rect(x0, y0, x1 - b, y1 - b, 255, 255, 255);
     c.Rect(x0 + b, y0 + b, x1 - b, y1 - b, 128, 128, 128);
-    c.Rect(x0 + b, y0 + b, x1 - 2 * b, y1 - 2 * b, 212, 208, 200);
-    // The title bar with the gradient of Windows Me and three buttons.
+    c.Rect(x0 + b, y0 + b, x1 - 2 * b, y1 - 2 * b, 192, 192, 192);
+    // The title bar, one plain colour, and three buttons.
     const double tx0 = x0 + 3 * b, ty0 = y0 + 3 * b, tx1 = x1 - 4 * b, ty1 = y0 + 3 * b + 72 * u;
-    for (int x = int(tx0); x < int(tx1); ++x)
-    {
-        const double t = (x - tx0) / (tx1 - tx0 - 1);
-        c.Rect(x, ty0, x + 1, ty1, (unsigned char)(10 + 156 * t), (unsigned char)(36 + 166 * t), (unsigned char)(106 + 134 * t));
-    }
+    c.Rect(tx0, ty0, tx1, ty1, 0, 0, 128);
     const double side = 52 * u;
     for (int index = 0; index < 3; ++index)
     {
         const double bx1 = tx1 - 10 * u - index * (side + 8 * u), bx0 = bx1 - side, by0 = ty0 + 10 * u;
         c.Rect(bx0, by0, bx1, by0 + side, 0, 0, 0);
         c.Rect(bx0, by0, bx1 - 5 * u, by0 + side - 5 * u, 255, 255, 255);
-        c.Rect(bx0 + 5 * u, by0 + 5 * u, bx1 - 5 * u, by0 + side - 5 * u, 212, 208, 200);
+        c.Rect(bx0 + 5 * u, by0 + 5 * u, bx1 - 5 * u, by0 + side - 5 * u, 192, 192, 192);
     }
     // The client area, sunken and white.
     const double cx0 = tx0, cy0 = ty1 + 2 * b, cx1 = tx1, cy1 = y1 - 4 * b;
     c.Rect(cx0, cy0, cx1, cy1, 128, 128, 128);
     c.Rect(cx0 + b / 2, cy0 + b / 2, cx1, cy1, 255, 255, 255);
-    // "Me" in block letters. The green of Microsoft's logo is 66CC33h.
-    static const unsigned char letter[3] = {0x0a, 0x24, 0x6a};
+    // "NT" in block letters.
+    static const unsigned char letter[3] = {0, 0, 128};
     static const char *const letters[2][7] = {
-        {"#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"},
-        {".....", ".....", "#####", "#...#", "#####", "#....", "#####"}};
+        {"#...#", "##..#", "##..#", "#.#.#", "#..##", "#..##", "#...#"},
+        {"#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."}};
     const double cell = 40 * u, left = (cx0 + cx1 - 11 * cell) / 2, top = (cy0 + cy1 - 7 * cell) / 2;
     for (int position = 0; position < 2; ++position)
         for (int row = 0; row < 7; ++row)

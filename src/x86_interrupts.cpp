@@ -5,6 +5,7 @@
 // exception, which is how RUNDLL32 died on the `int 2Eh` inside the original
 // NTDLL.
 #include "win98_nt_services.h"
+#include "windows_version.h"
 #include "win98_power_policy.h"
 #include "x86_app.h"
 #include "host_devices.h"
@@ -17,6 +18,15 @@ namespace X86
 unsigned Application::NtServiceCall(unsigned service, unsigned arguments)
 {
     const auto *entry = Win98NtServices::Find(service);
+    // NTDLL of Windows NT asks its kernel for everything NEONT35.DLL does not
+    // answer before; a caller there expects a status.
+    if (!entry && WindowsVersion::Nt)
+    {
+        char text[96];
+        snprintf(text, sizeof text, "NT service %xh is not there, STATUS_NOT_IMPLEMENTED", service);
+        if (log) log(text);
+        return Win98NtServices::NotImplemented;
+    }
     if (!entry)
     {
         char text[128];

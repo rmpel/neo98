@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "registry.h"
 #include "registry_hives.h"
+#include "nt_registry_hive.h"
 #ifndef NEO98_NO_REGISTRY_IMAGE
 #ifdef NEO98_REGISTRY_IMAGE_HEADER
 #include NEO98_REGISTRY_IMAGE_HEADER
@@ -221,7 +222,8 @@ U Store::ImportHives(const Hives &hives)
     input.netamd_size = hives.netamd_size;
     input.netcli = hives.netcli;
     input.netcli_size = hives.netcli_size;
-    U result = import->Run(input);
+    // Windows NT has no hives of this kind; its own follow below.
+    U result = input.system ? import->Run(input) : 0;
     U *index = result ? nullptr : new (std::nothrow) U[import->keys.count + 1];
     if (!result && !index)
         result = 8;
@@ -290,6 +292,18 @@ U Store::ImportHives(const Hives &hives)
     }
     if (!result && hive_memory->failed)
         result = 8;
+    // The hives of Windows NT, where its own start puts them. CurrentControlSet
+    // is a link to the numbered set there; here that set gets the name.
+    static const struct { U root; const char *path; } places[] = {{2, "SYSTEM"}, {2, "SOFTWARE"}, {3, ".Default"}, {1, ""}};
+    for (U i = 0; i < 4 && !result; ++i)
+    {
+        const U hive = i < 3 ? i : 2;
+        if (!hives.nt[hive]) continue;
+        U node = roots[places[i].root];
+        bool created = false;
+        if (*places[i].path) result = Open(node, places[i].path, true, node, created);
+        if (!result) result = NtHive::Load(*this, node, hives.nt[hive], hives.nt_size[hive], key_count, value_count);
+    }
     start.source = 2;
     start.keys = key_count;
     start.values = value_count;

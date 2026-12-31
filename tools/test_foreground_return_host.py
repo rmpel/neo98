@@ -12,7 +12,7 @@ SetForegroundWindow for another window of its own. Measured in Windows 98 SE
 and 95 OSR2 under QEMU: SetFocus activates A's window in A's own queue
 without the foreground (WM_ACTIVATEAPP(TRUE), B stays in front), and
 SetForegroundWindow succeeds, since A's queue took the last input: A is in
-front again. neoME does the same; it is the order in which Explorer's Run box
+front again. NeoNT35 does the same; it is the order in which Explorer's Run box
 can hand a program it started back to the desktop
 (docs/ACTIVATION-QUEUES.md).
 
@@ -26,7 +26,7 @@ takes the foreground only after those steps of A); and C shows within the
 two seconds A then computes without waiting. The test runs the fixture a
 second time with the round of a process ended where one of its threads
 starts to wait for another thread of its own (NEO98_TEST_SEND_YIELDS=1), an
-order a busy machine brings about: neoME then ran C while A waited for its
+order a busy machine brings about: NeoNT35 then ran C while A waited for its
 second thread, C came in front first, A's SetFocus took the activation back
 into A's queue, and A's window got A in front again (race=0,0,1,1,1,1), as
 Notepad from the Run box once ended behind the desktop. A program started

@@ -4,7 +4,7 @@
 """SetWindowPlacement with the flags and the places programs keep.
 
 A program that was left maximized keeps WPF_RESTORETOMAXIMIZED with its place
-and hands both back at the next start. neoME took no flags at all: the call
+and hands both back at the next start. NeoNT35 took no flags at all: the call
 failed, and the window of Outlook Express, which has no other first show,
 never came up. GetWindowPlacement answered no flags either. The expected lines
 follow Get- and SetWindowPlacement of USER.EXE of Windows 98 SE, which also

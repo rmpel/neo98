@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """KernelEx stays off instead of stopping MPREXE.EXE at the start of Windows.
 
-KernelEx changes the code of Microsoft's KERNEL32.DLL, which neoME does not
+KernelEx changes the code of Microsoft's KERNEL32.DLL, which NeoNT35 does not
 have (docs/KNOWN-GAPS.md). tools/kernelex_fixture.c loads a DLL with its name
 and one of its exports, whose entry point faults as KernelEx's does; the
 loader refuses it without calling the entry point.

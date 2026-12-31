@@ -41,7 +41,7 @@ def main():
             ['[System Information]', '[Hardware Resources]', '[Audio Codecs]', '[Video Codecs]',
              '[Registry]', '[Software Updates]', 'Year 2000 Update']),
         'the export includes native hardware and codec versions': all(s in report for s in
-            ['neoME Sound Card', 'neoME Ethernet Adapter', '[IRQs]', '[Memory]', '4.3.0.1998', 'Cinepak']),
+            ['NeoNT35 Sound Card', 'NeoNT35 Ethernet Adapter', '[IRQs]', '[Memory]', '4.3.0.1998', 'Cinepak']),
         'the original control reaches GetNextDriver': 'WIN16 USER.257' in text,
         # Request 16 of UserSeeUserDo is USER's table of hook chains, which
         # the "System Hooks" page reads.

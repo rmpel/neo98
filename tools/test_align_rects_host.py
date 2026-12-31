@@ -8,7 +8,7 @@ EXPECTED is the same program in Windows 98 SE under QEMU (29 November 2026):
 the rectangles snap to multiples of eight unless flag 1, overlaps are
 pushed apart and gaps closed unless flag 2 (flag 4 keeps the gaps), the
 first ends at 0,0 whatever the primary index, and no rectangle answers 0
-(docs/CONTROL-PANEL.md). neoME stopped the program for two or more.
+(docs/CONTROL-PANEL.md). NeoNT35 stopped the program for two or more.
 
     build/analysis-venv/bin/python tools/test_align_rects_host.py [--no-build]
 """
@@ -177,7 +177,7 @@ def main():
             print(f'FAIL {line}')
             print(f'     Neo98: {mine}')
     if len(got) != len(want):
-        print(f'FAIL neoME wrote {len(got)} lines, Windows {len(want)}')
+        print(f'FAIL NeoNT35 wrote {len(got)} lines, Windows {len(want)}')
         failed += 1
     if failed:
         print(f'align rects host: {failed} checks fail; log: {out / "log.txt"}')

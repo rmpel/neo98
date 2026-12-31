@@ -167,7 +167,7 @@ inline bool SaveChoices(const Choices &choices)
 {
     if (!HostSettings::MakeDirectories(HostSettings::Directory()))
         return false;
-    std::string text = "# neoME updates\nautomatic = " + std::string(choices.automatic ? "1" : "0") + "\n";
+    std::string text = "# NeoNT35 updates\nautomatic = " + std::string(choices.automatic ? "1" : "0") + "\n";
     if (!choices.accept.empty()) text += "accept = " + choices.accept + "\n";
     if (!choices.skip.empty()) text += "skip = " + choices.skip + "\n";
     if (choices.asked) text += "asked = " + std::to_string(choices.asked) + "\n";
@@ -380,9 +380,9 @@ inline void AtStart(int argc, char **argv, const Engines &engines, const std::st
         Approved(status, LoadChoices(), Affected(status, engines, machine)))
     {
         if (!Alone(true))
-            printf("NEO98 HOST update %s waits: another neoME runs\n", status.version.c_str());
+            printf("NEO98 HOST update %s waits: another NeoNT35 runs\n", status.version.c_str());
         else if (const int code = Wait(Spawn("install")); code == 3)
-            printf("NEO98 HOST update %s waits: another neoME looks for updates\n", status.version.c_str());
+            printf("NEO98 HOST update %s waits: another NeoNT35 looks for updates\n", status.version.c_str());
         else if (!code)
         {
             setenv("NEO98_UPDATED_FROM", Version().c_str(), 1);
@@ -415,7 +415,7 @@ inline int Command(int argc, char **argv, const Engines &engines)
         return -1;
     if (!strcmp(argv[1], "--version"))
     {
-        printf("neoME %s\n", Version().empty() ? "development build" : Version().c_str());
+        printf("NeoNT35 %s\n", Version().empty() ? "development build" : Version().c_str());
         return 0;
     }
     if (strcmp(argv[1], "--state-engines"))
@@ -479,8 +479,8 @@ class Watch
             return;
         if (!Alone())
         {
-            HostMenu::Notice("Another neoME is running",
-                             "Close the other game machines first. The update is installed when neoME next starts.");
+            HostMenu::Notice("Another NeoNT35 is running",
+                             "Close the other game machines first. The update is installed when NeoNT35 next starts.");
             return;
         }
         setenv("NEO98_UPDATE_NOW", "1", 1);
@@ -490,7 +490,7 @@ class Watch
     void OfferInstall()
     {
         const std::string version = status.version, losses = Losses();
-        Ask("neoME " + version + " is ready",
+        Ask("NeoNT35 " + version + " is ready",
             "Windows closes and starts again in the new version. Save your work first." + (losses.empty() ? "" : "\n\n" + losses),
             {"Restart and install", "Install at the next start", "Cancel"}, [this, version](int button) {
                 if (button == 0 || button == 1)
@@ -503,7 +503,7 @@ class Watch
         std::vector<std::string> buttons = {"Open the download page", asked ? "Cancel" : "Later"};
         if (!asked)
             buttons.push_back("Skip this version");
-        Ask("neoME " + version + " is available", status.reason, buttons, [this, page, version, asked](int button) {
+        Ask("NeoNT35 " + version + " is available", status.reason, buttons, [this, page, version, asked](int button) {
             if (button == 0)
                 HostMenu::OpenPage(page.c_str());
             if (!asked)
@@ -521,7 +521,7 @@ class Watch
         else if (status.ready && !Approved(status, choices, affected))
         {
             const std::string version = status.version;
-            Ask("neoME " + version + " is ready", affected ? Losses() : "It was not installed yet.",
+            Ask("NeoNT35 " + version + " is ready", affected ? Losses() : "It was not installed yet.",
                 {"Restart and install", "Later", "Skip this version"}, [this, version](int button) {
                     if (button == 0)
                         Install(version, true);
@@ -540,7 +540,7 @@ class Watch
             options.insert(options.end(), {"--skip", choices.skip});
         child = Spawn("check", options);
         if (!child && asked)
-            HostMenu::Notice("Updates", "The update helper of neoME did not start.");
+            HostMenu::Notice("Updates", "The update helper of NeoNT35 did not start.");
     }
     void Looked(int code)
     {
@@ -553,7 +553,7 @@ class Watch
             return Look(true);
         manual = false;
         if (code == 3)
-            HostMenu::Notice("Updates", "Another neoME is downloading an update right now.");
+            HostMenu::Notice("Updates", "Another NeoNT35 is downloading an update right now.");
         else if (status.ready)
             OfferInstall();
         else if (status.available)
@@ -561,7 +561,7 @@ class Watch
         else if (!status.error.empty())
             HostMenu::Notice("No update was installed", status.error.c_str());
         else
-            HostMenu::Notice("neoME is up to date", ("Version " + Version() + " is the newest one.").c_str());
+            HostMenu::Notice("NeoNT35 is up to date", ("Version " + Version() + " is the newest one.").c_str());
     }
 
   public:
@@ -617,8 +617,8 @@ class Watch
         menu.update_busy = manual;
         menu.update = !active             ? std::string()
                       : manual            ? std::string("Checking for updates …")
-                      : status.ready      ? "Install neoME " + status.version + " …"
-                      : status.available  ? "Download neoME " + status.version + " …"
+                      : status.ready      ? "Install NeoNT35 " + status.version + " …"
+                      : status.available  ? "Download NeoNT35 " + status.version + " …"
                                           : std::string("Check for updates …");
     }
     // The menu item: what its title says.

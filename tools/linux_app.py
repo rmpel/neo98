@@ -66,7 +66,6 @@ ICON = '''<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewB
 <radialGradient id="b" gradientUnits="userSpaceOnUse" cx="12" cy="244" r="150"><stop offset="0" stop-color="#2364cd"/><stop offset="0.25" stop-color="#2364cd" stop-opacity="0.85"/><stop offset="1" stop-color="#2364cd" stop-opacity="0"/></radialGradient>
 <radialGradient id="r" gradientUnits="userSpaceOnUse" cx="244" cy="244" r="150"><stop offset="0" stop-color="#d73c2d"/><stop offset="0.25" stop-color="#d73c2d" stop-opacity="0.85"/><stop offset="1" stop-color="#d73c2d" stop-opacity="0"/></radialGradient>
 <radialGradient id="w" gradientUnits="userSpaceOnUse" cx="128" cy="128" r="105"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<linearGradient id="t"><stop offset="0" stop-color="#0a246a"/><stop offset="1" stop-color="#a6caf0"/></linearGradient>
 </defs>
 <rect x="12" y="12" width="232" height="232" rx="52" fill="#fff"/>
 <rect x="12" y="12" width="232" height="232" rx="52" fill="url(#y)"/>
@@ -77,20 +76,20 @@ ICON = '''<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewB
 <rect x="43.5" y="57.6" width="168.9" height="140.8" fill="#000"/>
 <rect x="43.5" y="57.6" width="166.1" height="138.0" fill="#fff"/>
 <rect x="46.3" y="60.4" width="163.3" height="135.1" fill="#808080"/>
-<rect x="46.3" y="60.4" width="160.5" height="132.3" fill="#d4d0c8"/>
-<rect x="52.0" y="66.1" width="149.2" height="20.3" fill="url(#t)"/>
+<rect x="46.3" y="60.4" width="160.5" height="132.3" fill="#c0c0c0"/>
+<rect x="52.0" y="66.1" width="149.2" height="20.3" fill="#000080"/>
 <rect x="183.7" y="68.9" width="14.6" height="14.6" fill="#000"/>
 <rect x="183.7" y="68.9" width="13.2" height="13.2" fill="#fff"/>
-<rect x="185.2" y="70.3" width="11.8" height="11.8" fill="#d4d0c8"/>
+<rect x="185.2" y="70.3" width="11.8" height="11.8" fill="#c0c0c0"/>
 <rect x="166.9" y="68.9" width="14.6" height="14.6" fill="#000"/>
 <rect x="166.9" y="68.9" width="13.2" height="13.2" fill="#fff"/>
-<rect x="168.3" y="70.3" width="11.8" height="11.8" fill="#d4d0c8"/>
+<rect x="168.3" y="70.3" width="11.8" height="11.8" fill="#c0c0c0"/>
 <rect x="150.0" y="68.9" width="14.6" height="14.6" fill="#000"/>
 <rect x="150.0" y="68.9" width="13.2" height="13.2" fill="#fff"/>
-<rect x="151.4" y="70.3" width="11.8" height="11.8" fill="#d4d0c8"/>
+<rect x="151.4" y="70.3" width="11.8" height="11.8" fill="#c0c0c0"/>
 <rect x="52.0" y="92.0" width="149.2" height="95.2" fill="#808080"/>
 <rect x="53.4" y="93.4" width="147.8" height="93.8" fill="#fff"/>
-<path d="M64.7 100.1h11.3v11.3h-11.3zM109.7 100.1h11.3v11.3h-11.3zM64.7 111.4h11.3v11.3h-11.3zM75.9 111.4h11.3v11.3h-11.3zM98.4 111.4h11.3v11.3h-11.3zM109.7 111.4h11.3v11.3h-11.3zM64.7 122.7h11.3v11.3h-11.3zM87.2 122.7h11.3v11.3h-11.3zM109.7 122.7h11.3v11.3h-11.3zM64.7 133.9h11.3v11.3h-11.3zM87.2 133.9h11.3v11.3h-11.3zM109.7 133.9h11.3v11.3h-11.3zM64.7 145.2h11.3v11.3h-11.3zM109.7 145.2h11.3v11.3h-11.3zM64.7 156.4h11.3v11.3h-11.3zM109.7 156.4h11.3v11.3h-11.3zM64.7 167.7h11.3v11.3h-11.3zM109.7 167.7h11.3v11.3h-11.3zM132.2 122.7h11.3v11.3h-11.3zM143.5 122.7h11.3v11.3h-11.3zM154.7 122.7h11.3v11.3h-11.3zM166.0 122.7h11.3v11.3h-11.3zM177.3 122.7h11.3v11.3h-11.3zM132.2 133.9h11.3v11.3h-11.3zM177.3 133.9h11.3v11.3h-11.3zM132.2 145.2h11.3v11.3h-11.3zM143.5 145.2h11.3v11.3h-11.3zM154.7 145.2h11.3v11.3h-11.3zM166.0 145.2h11.3v11.3h-11.3zM177.3 145.2h11.3v11.3h-11.3zM132.2 156.4h11.3v11.3h-11.3zM132.2 167.7h11.3v11.3h-11.3zM143.5 167.7h11.3v11.3h-11.3zM154.7 167.7h11.3v11.3h-11.3zM166.0 167.7h11.3v11.3h-11.3zM177.3 167.7h11.3v11.3h-11.3z" fill="#0a246a"/>
+<path d="M64.7 100.1h11.3v11.3h-11.3zM109.7 100.1h11.3v11.3h-11.3zM64.7 111.3h11.3v11.3h-11.3zM76.0 111.3h11.3v11.3h-11.3zM109.7 111.3h11.3v11.3h-11.3zM64.7 122.6h11.3v11.3h-11.3zM76.0 122.6h11.3v11.3h-11.3zM109.7 122.6h11.3v11.3h-11.3zM64.7 133.8h11.3v11.3h-11.3zM87.2 133.8h11.3v11.3h-11.3zM109.7 133.8h11.3v11.3h-11.3zM64.7 145.1h11.3v11.3h-11.3zM98.5 145.1h11.3v11.3h-11.3zM109.7 145.1h11.3v11.3h-11.3zM64.7 156.3h11.3v11.3h-11.3zM98.5 156.3h11.3v11.3h-11.3zM109.7 156.3h11.3v11.3h-11.3zM64.7 167.6h11.3v11.3h-11.3zM109.7 167.6h11.3v11.3h-11.3zM132.2 100.1h11.3v11.3h-11.3zM143.4 100.1h11.3v11.3h-11.3zM154.7 100.1h11.3v11.3h-11.3zM165.9 100.1h11.3v11.3h-11.3zM177.2 100.1h11.3v11.3h-11.3zM154.7 111.3h11.3v11.3h-11.3zM154.7 122.6h11.3v11.3h-11.3zM154.7 133.8h11.3v11.3h-11.3zM154.7 145.1h11.3v11.3h-11.3zM154.7 156.3h11.3v11.3h-11.3zM154.7 167.6h11.3v11.3h-11.3z" fill="#000080"/>
 </svg>
 '''
 
@@ -149,7 +148,7 @@ APPIMAGE_RUNTIME = {
 }
 
 
-def appimage(appdir, out=ROOT / 'build/neoME-x86_64.AppImage'):
+def appimage(appdir, out=ROOT / 'build/NeoNT35-x86_64.AppImage'):
     """The AppDir as one file to download and start: the runtime, then the
     folder as a squashfs image. The same input gives the same bytes."""
     import hashlib, urllib.request
@@ -165,7 +164,7 @@ def appimage(appdir, out=ROOT / 'build/neoME-x86_64.AppImage'):
     runtime = cache.read_bytes()
     if hashlib.sha256(runtime).hexdigest() != APPIMAGE_RUNTIME['sha256']:
         raise RuntimeError('Cached AppImage runtime checksum mismatch')
-    image = ROOT / f'build/.neoME-{os.getpid()}.squashfs'
+    image = ROOT / f'build/.NeoNT35-{os.getpid()}.squashfs'
     try:
         subprocess.run(['mksquashfs', str(appdir), str(image), '-root-owned', '-noappend', '-no-xattrs',
                         '-comp', 'zstd', '-Xcompression-level', '19', '-b', '1M',
@@ -202,7 +201,7 @@ def package(no_build=False, *, release=False, image=False):
         dependencies = Path(str(binary) + '.dependencies.json')
         problems = check_dependencies(json.loads(dependencies.read_text()))
         if problems: raise RuntimeError('\n'.join(problems))
-    out = ROOT / 'build/neoME.AppDir'
+    out = ROOT / 'build/NeoNT35.AppDir'
     staging = ROOT / f'build/.NEO98.AppDir-{os.getpid()}'
     if staging.exists(): shutil.rmtree(staging)
     binaries = staging / 'usr/bin'; libraries = staging / 'usr/lib/neo98'
@@ -252,23 +251,23 @@ def package(no_build=False, *, release=False, image=False):
     (staging / 'neo98.svg').write_text(ICON)
     # The icon a file manager shows for the AppImage.
     (staging / '.DirIcon').symlink_to('neo98.svg')
-    (staging / 'neo98.desktop').write_text('[Desktop Entry]\nType=Application\nName=neoME\n'
+    (staging / 'neo98.desktop').write_text('[Desktop Entry]\nType=Application\nName=NeoNT35\n'
         'Comment=Windows 98 applications on Linux\nExec=AppRun\nIcon=neo98\nTerminal=false\nCategories=Game;Emulator;\n')
-    (staging / 'README.txt').write_text('neoME for Linux x86_64\n\n'
+    (staging / 'README.txt').write_text('NeoNT35 for Linux x86_64\n\n'
         'Run ./AppRun and select your Windows 98 folder, ZIP archive or ISO.\n'
-        'Started as neoME-x86_64.AppImage, give the options below to that file instead of ./AppRun.\n'
+        'Started as NeoNT35-x86_64.AppImage, give the options below to that file instead of ./AppRun.\n'
         'Use ./AppRun --setup-linux to reopen setup, or ./AppRun --cli for the terminal host.\n'
         'Without a desktop, run ./AppRun --kms from a text console (Ctrl+Alt+F3): Windows then\n'
         'fills the screen through DRM/KMS, with keyboard and mouse through libinput;\n'
         'Ctrl+Alt+Backspace ends it. It needs Mesa (libgbm, libEGL) and libinput, and your\n'
         'user in the groups video and input.\n'
-        'Use ./AppRun --install-launcher to install a launcher and register neoME for Open With.\n'
-        'For double-click launching, select neoME as the default application in your file manager.\n'
-        'neoME-x86_64.AppImage looks for new versions on GitHub and installs them when it next starts;\n'
+        'Use ./AppRun --install-launcher to install a launcher and register NeoNT35 for Open With.\n'
+        'For double-click launching, select NeoNT35 as the default application in your file manager.\n'
+        'NeoNT35-x86_64.AppImage looks for new versions on GitHub and installs them when it next starts;\n'
         'Help > Install updates automatically turns that off. This folder only tells you about them.\n'
         'This package contains no Windows files.\n'
         'This package is distributed under the GNU GPL version 3 (LICENSES/GPL-3.0.txt),\n'
-        'because it includes shaderc (Apache 2.0). neoME itself is licensed under the\n'
+        'because it includes shaderc (Apache 2.0). NeoNT35 itself is licensed under the\n'
         'GPL version 2 or later (COPYING). The separate programs of the setup toolkit and the\n'
         'SoundFont keep their own licenses. THIRD_PARTY.md lists all components.\n\n'
         'The graphical host needs a desktop with GTK 3 and X11 or XWayland, and a Vulkan driver for 3D.\n'
@@ -289,7 +288,7 @@ def package(no_build=False, *, release=False, image=False):
         if problems: raise RuntimeError('Release bundle check failed: ' + ', '.join(problems))
     if out.exists(): shutil.rmtree(out)
     staging.rename(out)
-    archive = ROOT / 'build/neoME-linux-x64.tar.gz'
+    archive = ROOT / 'build/NeoNT35-linux-x64.tar.gz'
     with tarfile.open(archive, 'w:gz') as stream: stream.add(out, arcname='NEO98.AppDir')
     print(f'Linux app: {out}\nPackage: {archive}')
     if release or image: appimage(out)
@@ -302,7 +301,7 @@ def main():
     parser.add_argument('--release', action='store_true',
                         help='exclude Media Center regardless of NEO98_WITH_HOST_MEDIA and check the package')
     parser.add_argument('--appimage', action='store_true',
-                        help='also write build/neoME-x86_64.AppImage (a release always does)')
+                        help='also write build/NeoNT35-x86_64.AppImage (a release always does)')
     args = parser.parse_args()
     package(args.no_build, release=args.release, image=args.appimage)
     return 0

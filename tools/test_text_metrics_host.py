@@ -13,7 +13,7 @@ older font files make narrower: WINDOWS95_MAXIMUM); the ems from 6 to 50 hold ev
 and the desktop's 96 and 120 ask for (a point size is an em in pixels at
 the resolution, and the TrueType driver hints by the em).
 
-neoME's realization was the same as Windows' in every line. But it kept
+NeoNT35's realization was the same as Windows' in every line. But it kept
 every font it had made and refused the 257th: from there on CreateFont gave
 a raster font (Courier New of 44 and more pixels here). A realized font no
 GDI object holds is given up now when the table is full

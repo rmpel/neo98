@@ -9,7 +9,7 @@ while Flying Windows runs, started by DefWindowProc for SC_SCREENSAVE,
 directly with /s and by USER after a minute without input. Measured with the
 same program in Windows 98 SE under QEMU (WINDOWS98): every answer is TRUE
 and 0; the flag of 61h comes back as its previous state, but 72h does not
-read it. neoME answered 1 from the time 61h had set the flag.
+read it. NeoNT35 answered 1 from the time 61h had set the flag.
 
     build/analysis-venv/bin/python tools/test_saver_running_host.py [--no-build]
 """

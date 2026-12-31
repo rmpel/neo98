@@ -6,7 +6,7 @@ The screen saver loads its pictures as palettized DirectDraw surfaces of
 640 x 480 and stretches them into textures of 512 x 512. DirectDraw hands
 that blit to DDRAW16, which gives it to the DIB engine (DDRAW16's entry 41,
 src/win98_ddraw16_blit.h). Each argument block of that routine holds the
-height before the width and the y before the x; neoME read them the other
+height before the width and the y before the x; NeoNT35 read them the other
 way round, read 640 rows of a 480-row surface, and the blit failed. The
 screen saver then raised its exception C0000002h ("This program has
 performed an illegal operation") before it drew anything.

@@ -19,14 +19,14 @@ FFh, the titles ("PASTEDOS", "Paste - PASTEDOS" while a slow program reads,
 "MS-DOS Prompt" for COMMAND.COM), and that the window of a program without a
 PIF closes when the program ends. Not compared:
 
-- the BIOS ticks the paste took: Windows typed 5926 characters in 3, neoME
+- the BIOS ticks the paste took: Windows typed 5926 characters in 3, NeoNT35
   must take less than two seconds;
 - the window of a program that ended at the last pasted key: Windows and
-  neoME keep it as it is, neither closed nor "Finished -" (its paste never
+  NeoNT35 keep it as it is, neither closed nor "Finished -" (its paste never
   ends; tools/test_dos_clipboard_host.py compares it), and the fixture closes
   it after ten seconds;
 - EDIT: Windows 98's screen shows the pasted lines, but the keys the fixture
-  types do not reach EDIT there; in neoME Alt+F S saves them, which is
+  types do not reach EDIT there; in NeoNT35 Alt+F S saves them, which is
   checked;
 - the scan codes of the second run.
 

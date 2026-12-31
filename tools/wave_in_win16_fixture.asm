@@ -4,7 +4,7 @@
 ; which the runner sets to the 441 Hz sine.
 ;
 ; 1 waveInGetNumDevs is one (none: the program ends with 99)
-; 2 waveInGetDevCaps(0, caps, 2Eh): "neoME Wave In", two channels
+; 2 waveInGetDevCaps(0, caps, 2Eh): "NeoNT35 Wave In", two channels
 ; 3 waveInOpen 11.025 Hz, 8 bit, mono, no callback
 ; 4 waveInPrepareHeader, waveInAddBuffer of one second, waveInStart
 ; 5 the header comes back with WHDR_DONE and dwBytesRecorded = 11025

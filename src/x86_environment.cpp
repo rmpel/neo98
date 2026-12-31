@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "windows_version.h"
 #include "x86_app.h"
 #include "win98_environment_public.h"
 #include "win98_boot_environment.h"
@@ -125,7 +126,15 @@ const char *Application::SessionEnvironment(unsigned &size)
             return n && (n->attributes & 0x10);
         };
         Win98BootEnvironment::Build(has_config ? config : nullptr, config_size, has_autoexec ? autoexec : nullptr,
-                                    autoexec_size, "C:\\WINDOWS", folder, session_environment);
+                                    autoexec_size, WindowsVersion::Directory(), folder, session_environment);
+        if (WindowsVersion::Nt)
+        {
+            // Session Manager\Environment of the registry, with the drive filled in.
+            const struct { const char *name, *value; } set[] = {{"COMSPEC", "C:\\WINNT35\\SYSTEM32\\CMD.EXE"}, {"OS", "Windows_NT"},
+                {"PATH", "C:\\WINNT35\\SYSTEM32;C:\\WINNT35"}, {"SystemRoot", "C:\\WINNT35"}, {"SystemDrive", "C:"},
+                {"TEMP", "C:\\WINNT35\\TEMP"}, {"TMP", "C:\\WINNT35\\TEMP"}, {"PROCESSOR_ARCHITECTURE", "x86"}, {"USERNAME", "Administrator"}};
+            for (const auto &v : set) session_environment.Set(v.name, v.value);
+        }
         free(config);
         free(autoexec);
         session_environment_built = true;

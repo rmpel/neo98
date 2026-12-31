@@ -85,7 +85,7 @@ def main():
             try: import_machine(original, protected)
             except RuntimeError: pass
             else: raise AssertionError('Existing destination overwritten')
-    binary = ROOT / 'build/neoME.AppDir/AppRun'
+    binary = ROOT / 'build/NeoNT35.AppDir/AppRun'
     if not binary.is_file():
         # The first launch is the one of the package (python3 tools/linux_app.py).
         print('import, ZIP containment and overwrite checks PASS')

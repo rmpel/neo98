@@ -64,7 +64,7 @@ PAGE_FILE = re.compile(rb'~EMF[0-9A-F]{4}\.TMP')
 # Lines that may differ, with the reason (docs/PRINTER-DRAWING.md).
 KNOWN = {
     ('escP', 'ExtEscape GETEXTENDEDTEXTMETRICS 256'): 'GDI.EXE answers it itself for a TrueType font from the '
-                                                      "font's outline metrics; neoME does not, and answers 0",
+                                                      "font's outline metrics; NeoNT35 does not, and answers 0",
 }
 
 

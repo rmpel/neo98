@@ -142,7 +142,7 @@ void ReasonSlug(const char *reason, char *out, unsigned capacity)
 bool FormatMarkdown(const Report &r, Sink &sink)
 {
     Printer p(sink);
-    p.Print("# neoME crash report\n\nReason: %s\n", r.reason);
+    p.Print("# NeoNT35 crash report\n\nReason: %s\n", r.reason);
     p.Print("Time: %s\nRevision: %s\nHost: %s\nUptime: %llu ms\n", r.timestamp, r.revision,
             r.host, r.uptime_ms);
     p.Print("Build: %s\nCommand line: %s\n", r.build, r.command);

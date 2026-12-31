@@ -118,7 +118,7 @@ void mainCRTStartup(void){
  ck(device.cb==sizeof device,19543);
  const char*first="\\\\.\\Display1";for(U i=0;i<13;++i)ck(device.name[i]==first[i],19544);
  ck(device.flags==5,19545);
- const char*description="neoME Display Adapter";for(U i=0;i<22;++i)ck(device.string[i]==description[i],19546);
+ const char*description="NeoNT35 Display Adapter";for(U i=0;i<22;++i)ck(device.string[i]==description[i],19546);
  memset(&device,0x5a,sizeof device);device.cb=sizeof device;
  ck(!EnumDisplayDevicesA(0,1,&device,0),19547);
  memset(&device,0x5a,sizeof device);device.cb=sizeof device;

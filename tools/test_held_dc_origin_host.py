@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Andreas Horvath
 """The visible region of a DC has nothing to do with the program's origin.
 
-USER sets it in device units. neoME sent the rectangles through the map mode
+USER sets it in device units. NeoNT35 sent the rectangles through the map mode
 of the DC: when a window above changed while a program painted with the
 viewport moved, the region came out moved as well. Shanghai II draws its
 title at 10,14; with a box standing above it, the title went over the top

@@ -118,6 +118,13 @@ Store::Store()
     // already. TEMP and TMP name C:\WINDOWS\TEMP as IO.SYS sets them without
     // an AUTOEXEC.BAT line (src/x86_environment.cpp). No C:\TEMP and no
     // C:\Documents: Win98 has neither.
+    U present = Invalid;
+    if (Lookup("C:\\WINDOWS", present) && !Lookup("C:\\WINNT35\\SYSTEM32\\WINSRV.DLL", present))
+    {
+        windows_nt = true;
+        MakeDirectory("C:\\WINNT35\\TEMP");
+        return;
+    }
     MakeDirectory("C:\\WINDOWS");
     MakeDirectory("C:\\WINDOWS\\SYSTEM");
     MakeDirectory("C:\\WINDOWS\\TEMP");
@@ -697,10 +704,30 @@ U Store::Child(U parent, const char *name) const
     const U borrowed = Borrow(parent, name);
     return borrowed != Invalid && !nodes[borrowed].tombstone ? borrowed : Invalid;
 }
+// What follows `folder` at the start of `text`, or null when it is another one.
+static const char *Below(const char *text, const char *folder)
+{
+    for (; *folder; ++text, ++folder)
+        if (Fold((unsigned char)*text) != (unsigned char)*folder) return nullptr;
+    return !*text || *text == '\\' ? text : nullptr;
+}
+static const char *BelowWindows(const char *path) { return Below(path, "C:\\WINDOWS"); }
 U Store::Lookup(const char *path, U &node) const
 {
     if (!path || path[1] != ':' || path[2] != '\\')
         return 3;
+    if (const char *rest = windows_nt ? BelowWindows(path) : nullptr)
+    {
+        char other[260];
+        const auto look = [&](const char *folder, const char *tail) {
+            return snprintf(other, sizeof other, "C:\\WINNT35%s%s", folder, tail) < int(sizeof other) ? Lookup(other, node) : 206u;
+        };
+        if (const char *tail = Below(rest, "\\FONTS")) return look("\\SYSTEM", tail);
+        const char *tail = Below(rest, "\\SYSTEM");
+        if (!tail) return look("", rest);
+        const U error = look("\\SYSTEM32", tail);
+        return error && !look("\\SYSTEM", tail) ? 0 : error;
+    }
     // A path on a drive that does not exist is a path that is not found, as
     // the file functions of Windows 95 and 98 answer; only the calls that
     // take a drive (GetDiskFreeSpace, the IOCTLs of DOS) say "invalid drive".

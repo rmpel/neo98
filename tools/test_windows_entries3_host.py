@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The third set of entries: what Windows 98 SE answers and neoME now does.
+"""The third set of entries: what Windows 98 SE answers and NeoNT35 now does.
 
 tools/windows_entries3_fixture.c (GAPS32.EXE) starts
 tools/windows_entries3_win16_fixture.asm (GAPS16.EXE) twice, closes the boxes
@@ -10,11 +10,11 @@ Windows 98 SE under QEMU (29 November 2026, the second of two runs):
 - LOCALE_FONTSIGNATURE (58h) of GetLocaleInfoA for the 99 locales of the
   registry, the 32 bytes of LOCALE.NLS, and TranslateCharsetInfo with
   TCI_SRCLOCALE, 32-bit (GDI32) and 16-bit (USER.831, MAINCP16): the
-  character set, the code page and the locale's fsCsb (neoME had no
+  character set, the code page and the locale's fsCsb (NeoNT35 had no
   signature and answered 0).
 - The up-down control of COMCTL32 beside an edit: UDS_ALIGNRIGHT and
   UDS_ALIGNLEFT give the buddy 15 pixels less and put the up-down, 17 wide,
-  over the 2 next to it; the UDM_ messages; its pixels (neoME's own up-down,
+  over the 2 next to it; the UDM_ messages; its pixels (NeoNT35's own up-down,
   which the 16-bit COMMCTRL makes, refused the alignment styles).
 - TOOLHELP's task, module and heap walks (MSINFO32's "16-bit Modules
   Loaded"), GlobalInfo, SystemHeapInfo and MemManInfo.
@@ -30,7 +30,7 @@ Windows 98 SE under QEMU (29 November 2026, the second of two runs):
   gets a copy in a block of its own, the 32-bit handle is gone.
 
 The lines of the session (tasks, modules, the global heap) are checked for
-what they must hold, not compared. KNOWN lists where neoME is not Windows 98
+what they must hold, not compared. KNOWN lists where NeoNT35 is not Windows 98
 SE, with the reason. Where the up-down overlaps its buddy (left, horz,
 border) Windows paints the up-down over the edit, the sibling below last
 (docs/CONTROLS.md). Windows ran at 8 bits per pixel, where
@@ -542,7 +542,7 @@ def main():
         if not okay:
             print(f'     Neo98: {mine}')
     if len(have) != len(want):
-        print(f'FAIL neoME wrote {len(have)} lines of the kind compared, Windows {len(want)}')
+        print(f'FAIL NeoNT35 wrote {len(have)} lines of the kind compared, Windows {len(want)}')
         failed += 1
     for name, yes in session_checks(got).items():
         print(f"{'ok  ' if yes else 'FAIL'} {name}")

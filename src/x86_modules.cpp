@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+#include "windows_version.h"
 #include "win98_serialui_pages.h"
 #include "dll_routes.h"
 // New NEO98 module graph, file loading and DLL lifecycle. Export search and
@@ -125,7 +126,16 @@ unsigned Application::SearchModuleFile(const char *name, char (&path)[260], char
     directory[end] = 0;
     const char *locations[16] = {};
     unsigned count = 0;
-    if (KnownModule(Leaf(name)))
+    if (WindowsVersion::Nt)
+    {
+        locations[count++] = directory;
+        locations[count++] = files.current;
+        locations[count++] = WindowsVersion::SystemDirectory();
+        locations[count++] = "C:\\WINNT35\\SYSTEM";
+        locations[count++] = WindowsVersion::Directory();
+        locations[count++] = "C:\\WINDOWS\\SYSTEM";
+    }
+    else if (KnownModule(Leaf(name)))
         locations[count++] = "C:\\WINDOWS\\SYSTEM";
     else
     {
@@ -383,7 +393,7 @@ unsigned Application::LoadModule(const char *input, unsigned parent)
     if (!bare && !files.FullPath(name, path))
     {
         char system[260];
-        snprintf(system, sizeof system, "C:\\WINDOWS\\SYSTEM\\%s", Leaf(name));
+        snprintf(system, sizeof system, "%s\\%s", WindowsVersion::SystemDirectory(), Leaf(name));
         provider = Same(path, system) && NativeModule(Leaf(name));
         // A glide2x.dll a program brings along drives a real card through
         // its VxD and cannot run here; the name alone picks the native
@@ -406,7 +416,7 @@ unsigned Application::LoadModule(const char *input, unsigned parent)
         // empty stack.
         if (Same(Leaf(name), "KERNEL32.DLL") && AvailableImageAddress(Win98KernelBase, 0x10000))
             m.handle = Win98KernelBase;
-        snprintf(m.path, sizeof m.path, "C:\\WINDOWS\\SYSTEM\\%s", Leaf(name));
+        snprintf(m.path, sizeof m.path, "%s\\%s", WindowsVersion::SystemDirectory(), Leaf(name));
         m.bound = true;
         CreateModuleHeader(index);
         // Preserve the Win98 core DLL dependency graph even when their code
@@ -746,6 +756,29 @@ unsigned Application::ModuleProcedure(unsigned index, const char *name, unsigned
     if (index >= ModuleCapacity || !modules[index].kind || modules[index].unloading || recursion >= 16)
         return 0;
     auto &m = modules[index];
+    // On Windows NT a function of NEONT35.DLL stands before the one of the same
+    // name in the core's DLLs and in NTDLL; the layer itself gets the core's.
+    if (WindowsVersion::Nt && name && (m.kind == 2 || Same(Leaf(m.path), "NTDLL.DLL")) && binding_module != nt_layer)
+    {
+        if (nt_layer == ~0u)
+        {
+            nt_layer = Missing; // while it loads, nothing goes through it
+            const unsigned saved = binding_module, error = last_error;
+            nt_layer = LoadModule("C:\\WINNT35\\SYSTEM32\\NEONT35.DLL", index);
+            if (nt_layer == Missing)
+            {
+                char text[80];
+                snprintf(text, sizeof text, "NEONT35.DLL did not load, error=%u", last_error);
+                if (log) log(text);
+            }
+            binding_module = saved;
+            last_error = error;
+        }
+        Pe32::Image::Symbol symbol;
+        if (nt_layer < ModuleCapacity && nt_layer != index && modules[nt_layer].kind == 3 && modules[nt_layer].pe &&
+            modules[nt_layer].pe->FindExport(name, 0, symbol) && symbol.address)
+            return symbol.address;
+    }
     if (m.kind == 2)
     {
         unsigned address = 0;

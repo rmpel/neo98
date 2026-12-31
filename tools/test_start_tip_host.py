@@ -11,7 +11,7 @@ taskbar, which Explorer brings to the front with the menu, covers it. With
 the press at once, the tip shows over the open menu. Windows 95 OSR2 hides
 the tip while its menu is open.
 
-neoME left the tip over the menu in the first case too: the taskbar's
+NeoNT35 left the tip over the menu in the first case too: the taskbar's
 raise was lost in the owner pass of the order (docs/WINDOW-ORDER.md).
 The test compares whether the tip is on the screen (its colour at most of
 its points) and which window WindowFromPoint finds at its middle; the

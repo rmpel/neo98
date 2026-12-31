@@ -68,21 +68,8 @@ std::vector<std::string> ToolDirectories()
     }
     return out;
 }
-std::vector<std::string> MissingTools()
-{
-    std::vector<std::string> missing;
-    const auto directories = ToolDirectories();
-    for (const char *tool : Tools)
-    {
-        bool found = false;
-        for (const auto &directory : directories)
-            if (!access((directory + "/" + tool).c_str(), X_OK))
-                found = true;
-        if (!found)
-            missing.push_back(tool);
-    }
-    return missing;
-}
+// tools/setup_winnt.py reads the CD itself and needs no other programs.
+std::vector<std::string> MissingTools() { return {}; }
 // Where setup keeps the installed disk image until the copy is done.
 std::string WorkDirectory() { return HostSettings::Directory() + "/setup"; }
 // An installation that ran to its end and only waits for the copy: QEMU and
@@ -96,9 +83,9 @@ bool InstalledDiskWaiting()
             return true;
     return false;
 }
-// tools/setup_winme.py: in the bundle under Resources/setup, in a checkout
+// tools/setup_winnt.py: in the bundle under Resources/setup, in a checkout
 // three folders above build/native-app/neo98-host.
-std::string SetupScript(const char *name = "setup_winme.py")
+std::string SetupScript(const char *name = "setup_winnt.py")
 {
     const std::string contents = HostSettings::BundleContents();
     if (!contents.empty())
@@ -171,30 +158,33 @@ bool Occupied(const std::string &folder)
     if (DIR *directory = opendir(folder.c_str()))
     {
         while (const dirent *entry = readdir(directory))
-            if (entry->d_name[0] != '.')
+        {
+            // The app itself and its source may live in the folder of the drive.
+            const std::string name = entry->d_name;
+            if (name[0] != '.' && name != "source" && name != "NeoNT35.app")
                 taken = true;
+        }
         closedir(directory);
     }
     return taken;
 }
-// ~/neoME, or ~/Windows Me where that name is taken by something else (on a
-// Mac ~/neoME is also ~/neome, which may be a checkout of this project).
+// ~/NeoNT35, or ~/Windows NT where that name is taken by something else (on a
+// Mac ~/NeoNT35 is also ~/neont35, which may be a checkout of this project).
 std::string FreeDefaultMachine()
 {
     const std::string folder = HostSettings::DefaultMachine();
     if (HostSettings::Ready(folder))
         return folder;
-    return Occupied(folder) ? HostSettings::Home() + "/Windows Me" : folder;
+    return Occupied(folder) ? HostSettings::Home() + "/Windows NT" : folder;
 }
 // Whether the folder is a drive C: with Windows on it, whoever put it there:
 // the files the import asks for (REQUIRED in tools/win98_import.py). A drive
 // setup has finished has its marker as well (HostSettings::Ready).
-bool HoldsWindows(const std::string &folder)
+bool HoldsWindows(const std::string &)
 {
-    for (const char *file : {"WINDOWS\\EXPLORER.EXE", "WINDOWS\\SYSTEM.DAT", "WINDOWS\\USER.DAT", "WINDOWS\\FONTS\\VGAFIX.FON"})
-        if (HostGameMachine::HostFile(folder, file).empty())
-            return false;
-    return true;
+    // Not yet for Windows NT: the import (tools/win98_import.py) knows the
+    // files and the registry of Windows 98 and Me only.
+    return false;
 }
 // The drive C: a chosen folder means: the folder itself, or the only one of
 // its subfolders that is one. Empty when there is none or more than one.
@@ -236,7 +226,7 @@ std::string ImportFolder(const std::string &source, const std::string &wanted)
     };
     if (!wanted.empty() && wanted[0] == '/' && free(wanted))
         return wanted;
-    const std::string usual = HostSettings::Home() + "/Windows Me";
+    const std::string usual = HostSettings::Home() + "/Windows NT";
     for (int number = 0; number < 100; ++number)
     {
         const std::string folder = number == 0   ? HostSettings::DefaultMachine()
@@ -257,10 +247,10 @@ NSMenuItem *MenuItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 // fields need for Cmd+V.
 void AssistantMenu()
 {
-    NSMenu *bar = [[NSMenu alloc] initWithTitle:@"neoME"];
-    NSMenuItem *app = [[NSMenuItem alloc] initWithTitle:@"neoME" action:nil keyEquivalent:@""];
-    app.submenu = [[NSMenu alloc] initWithTitle:@"neoME"];
-    MenuItem(app.submenu, @"Quit neoME", @selector(terminate:), @"q");
+    NSMenu *bar = [[NSMenu alloc] initWithTitle:@"NeoNT35"];
+    NSMenuItem *app = [[NSMenuItem alloc] initWithTitle:@"NeoNT35" action:nil keyEquivalent:@""];
+    app.submenu = [[NSMenu alloc] initWithTitle:@"NeoNT35"];
+    MenuItem(app.submenu, @"Quit NeoNT35", @selector(terminate:), @"q");
     [bar addItem:app];
     NSMenuItem *edit = [[NSMenuItem alloc] initWithTitle:Tr(@"Edit") action:nil keyEquivalent:@""];
     edit.submenu = [[NSMenu alloc] initWithTitle:Tr(@"Edit")];
@@ -333,7 +323,7 @@ void AssistantMenu()
                                                    NSWindowStyleMaskMiniaturizable
                                            backing:NSBackingStoreBuffered
                                              defer:NO];
-    window.title = Tr(@"Set up neoME");
+    window.title = Tr(@"Set up NeoNT35");
     window.delegate = self;
     window.releasedWhenClosed = NO;
     NEO98DropView *view = [[NEO98DropView alloc] initWithFrame:NSMakeRect(0, 0, w, h)];
@@ -353,21 +343,16 @@ void AssistantMenu()
     };
     window.contentView = view;
     formViews = [NSMutableArray array];
-    titleLabel = Label(view, Tr(@"Install Windows Me"), NSMakeRect(24, h - 52, w - 48, 28), 20, true);
+    titleLabel = Label(view, Tr(@"Install Windows NT"), NSMakeRect(24, h - 52, w - 48, 28), 20, true);
     descriptionLabel = Label(view, @"", NSMakeRect(24, h - 100, w - 48, 34));
     const NSUInteger formStart = view.subviews.count;
     CGFloat y = h - 136;
-    Label(view, Tr(@"Windows Me image, choose a file or drop it here:"), NSMakeRect(24, y, w - 48, 18));
+    Label(view, Tr(@"Windows NT image, choose a file or drop it here:"), NSMakeRect(24, y, w - 48, 18));
     isoField = Field(view, Tr(@"ISO, ZIP or 7z file"), NSMakeRect(24, y - 28, w - 48 - 110, 24));
     isoButton = Button(view, Tr(@"Choose…"), self, @selector(chooseIso:), NSMakeRect(w - 24 - 104, y - 32, 104, 32));
     y -= 64;
-    Label(view, Tr(@"Product key:"), NSMakeRect(24, y, w - 48, 18));
-    keyField = Field(view, @"", NSMakeRect(24, y - 28, 350, 24));
-    keyField.font = [NSFont monospacedSystemFontOfSize:14 weight:NSFontWeightRegular];
-    keyField.formatter = [NEO98ProductKeyFormatter new];
-    keyField.delegate = self;
-    keyField.placeholderString = Tr(@"25-character product key");
-    y -= 64;
+    // The CD of Windows NT 3.51 has no product key to check; the field stays unused.
+    keyField = [[NSTextField alloc] initWithFrame:NSZeroRect];
     Label(view, Tr(@"Install location:"), NSMakeRect(24, y, w - 48, 18));
     folderField = Field(view, @"", NSMakeRect(24, y - 28, w - 48 - 110, 24));
     folderField.stringValue = Text(folder);
@@ -375,7 +360,7 @@ void AssistantMenu()
     y -= 62;
     toolsLabel = Label(view, @"", NSMakeRect(24, y - 22, w - 48 - 150, 40), 12);
     recheckButton = Button(view, Tr(@"Check again"), self, @selector(recheck:), NSMakeRect(w - 24 - 140, y - 18, 140, 32));
-    claimBox = [NSButton checkboxWithTitle:Tr(@"Open Windows programs with neoME")
+    claimBox = [NSButton checkboxWithTitle:Tr(@"Open Windows programs with NeoNT35")
                                     target:nil
                                     action:nil];
     claimBox.frame = NSMakeRect(22, 116, w - 48, 20);
@@ -440,11 +425,11 @@ void AssistantMenu()
     [window setFrame:frame display:YES];
     titleLabel.frame = NSMakeRect(24, height - 52, 552, 28);
     descriptionLabel.frame = NSMakeRect(24, height - 100, 552, 34);
-    titleLabel.stringValue = Tr(!form && importing ? @"Import Windows Me" : @"Install Windows Me");
+    titleLabel.stringValue = Tr(!form && importing ? @"Import Windows NT" : @"Install Windows NT");
     descriptionLabel.stringValue = Tr(form
-        ? @"Install from an English Windows Me full-version ISO, ZIP or 7z. For the Windows of "
-          @"an old PC, choose the copy of its drive C: with “Use existing installation…”."
-        : importing ? @"neoME copies the installation. The original stays as it is."
+        ? @"Install from an image of the original Windows NT Workstation 3.51 CD: ISO, ZIP or 7z. "
+          @"No product key is needed."
+        : importing ? @"NeoNT35 copies the installation. The original stays as it is."
                     : @"Windows Setup will restart several times.");
     for (NSView *view in formViews) view.hidden = !form;
     recheckButton.hidden = !form || MissingTools().empty();
@@ -529,7 +514,7 @@ void AssistantMenu()
         opens.push_back(Utf8(url.path));
         Say("open " + Utf8(url.path) + " kept");
         messageLabel.textColor = NSColor.secondaryLabelColor;
-        messageLabel.stringValue = Tr(@"%@ will open when Windows Me is ready.", Utf8(url.lastPathComponent));
+        messageLabel.stringValue = Tr(@"%@ will open when Windows NT is ready.", Utf8(url.lastPathComponent));
     }
 }
 - (void)message:(const std::string &)text
@@ -557,7 +542,7 @@ void AssistantMenu()
 }
 - (void)chooseIso:(id)sender
 {
-    if (NSString *path = [self choose:@"Choose a Windows Me image" files:YES])
+    if (NSString *path = [self choose:@"Choose a Windows NT image" files:YES])
         isoField.stringValue = path;
 }
 - (void)chooseFolder:(id)sender
@@ -581,8 +566,8 @@ void AssistantMenu()
     if (found.empty())
     {
         Say("existing " + folder + " refused");
-        [self message:"No Windows Me installation found in: " + folder +
-                      ". Choose the folder that contains the WINDOWS folder."];
+        [self message:"No Windows NT installation found in: " + folder +
+                      ". Choose the folder that contains the WINNT35 folder."];
         return;
     }
     if (!HostSettings::Ready(found))
@@ -600,9 +585,9 @@ void AssistantMenu()
     if (!headless)
     {
         NSAlert *alert = [NSAlert new];
-        alert.messageText = Tr(@"Import this Windows Me installation?");
+        alert.messageText = Tr(@"Import this Windows NT installation?");
         alert.informativeText =
-            [NSString stringWithFormat:Tr(@"neoME copies %@ to %@ and starts Windows from the copy. The original stays as it is."),
+            [NSString stringWithFormat:Tr(@"NeoNT35 copies %@ to %@ and starts Windows from the copy. The original stays as it is."),
                                        Text(source), Text(folder)];
         [alert addButtonWithTitle:Tr(@"Import")];
         [alert addButtonWithTitle:Tr(@"Cancel")];
@@ -634,7 +619,7 @@ void AssistantMenu()
     if (!folder.empty() && folder[0] == '/' && !HostSettings::Ready(folder) && HoldsWindows(folder))
         return [self existing:folder];
     if (iso.empty() || !HostSettings::Exists(iso))
-        return [self message:"Choose a Windows Me ISO, ZIP or 7z file."];
+        return [self message:"Choose a Windows NT ISO, ZIP or 7z file."];
     if (folder.empty() || folder[0] != '/')
         return [self message:"Choose an install location."];
     if (HostSettings::Ready(folder))
@@ -646,17 +631,12 @@ void AssistantMenu()
         return [self message:std::string("Some required tools are missing. Run in Terminal: ") + BrewLine +
                              ", then click \"Check again\"."];
     }
-    if (!waiting && !KeyLooksRight(keyField.stringValue))
-    {
-        Say("install refused: key");
-        return [self message:"Enter the 25-character product key."];
-    }
     if (!HostSettings::MakeDirectories(folder) || !HostSettings::MakeDirectories(WorkDirectory()))
         return [self message:"Could not create the folder: " + folder];
     machine = folder;
     importing = NO;
-    // Windows Me always installs in a QEMU machine; the setup of Neo98 without one is for Windows 98.
-    inMachine = YES;
+    // Setup only unpacks the CD: a progress bar, no screen of a machine.
+    inMachine = NO;
     statusLabel.stringValue = Tr(@"Starting installation…");
     [self showForm:NO];
     [self percent:-1];
@@ -669,9 +649,9 @@ void AssistantMenu()
     // The key goes down the pipe and nowhere else.
     NSMutableArray<NSString *> *arguments = [@[
         @"-B", Text(SetupScript()), @"--user", @"--iso", Text(iso), @"--target", Text(folder + "/C"), @"--work",
-        Text(WorkDirectory()), @"--key-stdin", @"--preview", previewPath
+        Text(WorkDirectory())
     ] mutableCopy];
-    if (![self launch:arguments key:keyField.stringValue])
+    if (![self launch:arguments key:nil])
         return;
     __weak NEO98Assistant *me = self;
     previewTimer = [NSTimer scheduledTimerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *) {
@@ -1033,12 +1013,12 @@ bool chosen = false, chosen_restart = false;
     }
     else if (!found.empty())
     {
-        alert.messageText = Tr(@"This Windows Me has to be imported first");
+        alert.messageText = Tr(@"This Windows NT has to be imported first");
         alert.informativeText = Tr(@"After restarting, the assistant will offer to copy it into a machine of its own.");
     }
     else
     {
-        alert.messageText = Tr(@"This folder has no Windows Me installation");
+        alert.messageText = Tr(@"This folder has no Windows NT installation");
         alert.informativeText = Tr(@"After restarting, the assistant will help you set up Windows in this folder.");
     }
     [alert addButtonWithTitle:Tr(@"Restart now")];

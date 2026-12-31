@@ -890,6 +890,9 @@ private:
     unsigned AllocateTlsSlot();
     unsigned ProcessHeapBlock(unsigned bytes, unsigned flags = 0x40);
     void FreeProcessHeapBlock(unsigned address);
+    // The module index of NEONT35.DLL on Windows NT; ~0u before its first use,
+    // ModuleCapacity while it loads or when it is not there.
+    unsigned nt_layer = ~0u;
     unsigned binding_module = 0, module_order = 0, loader_owner = 0, loader_depth = 0;
     unsigned next_module_alias = 0x8007;
     bool collecting_modules = false, modules_terminated = false;

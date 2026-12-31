@@ -23,7 +23,7 @@ fixture's own windows First and Owner, and a pop-up of Owner shown without
 the activation while First is in front and then activated. Windows 98 SE
 and 95 OSR2 press Owner's button (the same program under QEMU: the tab
 control selects the button it selected while Owner was active, not
-First's); neoME told the shell nothing for an owned window, and First's
+First's); NeoNT35 told the shell nothing for an owned window, and First's
 button stayed pressed.
 
 On Windows 95 the fixture first closes the Welcome box, which is topmost
@@ -36,7 +36,7 @@ Information box (TAPIUI.DLL, a library for 4.0) WS_EX_CONTEXTHELP from its
 DS_CONTEXTHELP, 00010501h, and Phone Dialer's window (an overlapped dialog
 of a 16-bit program for 3.10) no WS_EX_WINDOWEDGE, 00050000h; Windows 95
 OSR2's Phone Dialer expects 4.0 and its window has the edge, 00050100h, and
-its box is 00010101h (tools/test_dialog_edge_host.py has the rules). neoME
+its box is 00010101h (tools/test_dialog_edge_host.py has the rules). NeoNT35
 gave the box no WS_EX_CONTEXTHELP and the window of 3.10 the edge.
 
     build/analysis-venv/bin/python tools/test_taskbar_button_host.py [--no-build]

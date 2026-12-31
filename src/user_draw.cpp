@@ -221,6 +221,7 @@ unsigned OriginalSelfTest()
 // DrawFrameControl: the recorded target shared by the host comparison and the
 // retained replay, plus that replay.
 #include "win98_frame_control.h"
+#include "frame_glyphs.h"
 #ifndef NEO98_RUNTIME_CONTENT
 #include "../build/generated/marlett_glyphs.h"
 #endif
@@ -422,7 +423,19 @@ void FrameCell(void *context,int x,int y,char code,unsigned rgb,int height)
         return;
     }
 #ifdef NEO98_RUNTIME_CONTENT
-    n.success=false; // Installed Marlett is missing or its driver failed.
+    // Windows NT 3.51 has no Marlett; without it the signs are drawn here.
+    if(!WindowsVersion::Nt){n.success=false;return;} // Installed Marlett is missing or its driver failed.
+    const auto brush=Gdi::CreateSolidBrush(Gdi::RGB(rgb>>16,rgb>>8,rgb));
+    if(!brush){n.success=false;return;}
+    for(int row=0;row<height;++row)for(int column=0;column<height;){
+        if(!FrameGlyphs::Pixel(code,height,column,row)){++column;continue;}
+        int end=column;
+        while(FrameGlyphs::Pixel(code,height,end,row))++end;
+        const Gdi::RECT run={x+column,y+row,x+end,y+row+1};
+        if(!Gdi::FillRect(n.dc,&run,brush))n.success=false;
+        column=end;
+    }
+    Gdi::DeleteObject(brush);
 #else
     auto brush=Gdi::CreateSolidBrush(Gdi::RGB(rgb>>16,rgb>>8,rgb));
     if(!brush){n.success=false;return;}

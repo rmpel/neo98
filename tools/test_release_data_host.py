@@ -44,7 +44,7 @@ def main():
             env = dict(os.environ, NEO98_CPU=engine, SDL_AUDIODRIVER='dummy', SDL_VIDEODRIVER='dummy',
                        NEO98_HOST_PASTEBOARD='unique', NEO98_SETTINGS_DIR=str(case/'settings'),
                        NEO98_LOG_DIR=str(case/'logs'), NEO98_LOG_TO_FILE='0', NEO98_HOST_DEADLINE='90',
-                       NEO98_HOST_INPUT=f'0:wait=#32770|neoME system message;1:shot={case}/message.ppm;2:button=OK;3:wait=#32768;4:shot={case}/menu.ppm;5:key=1b;6:wait=#32770|COM1 Properties;7:idle=800;8:shot={case}/serialui.ppm;9:button=Cancel')
+                       NEO98_HOST_INPUT=f'0:wait=#32770|NeoNT35 system message;1:shot={case}/message.ppm;2:button=OK;3:wait=#32768;4:shot={case}/menu.ppm;5:key=1b;6:wait=#32770|COM1 Properties;7:idle=800;8:shot={case}/serialui.ppm;9:button=Cancel')
             text = run([args.host.resolve(), '-', r'C:\WINDOWS\FONTS\VGAFIX.FON', '--quiet', '--offline',
                         '--system-tree', drive, '--drive-c', drive, '--no-registry-file', '--drive-readonly', 'E='+str(exe.parent),
                         '--exe', r'E:\TEST.EXE'], env, case/'host.log')

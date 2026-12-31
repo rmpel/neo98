@@ -9,7 +9,7 @@ App Paths\\ENVPATH.EXE names Path=C:\\APPDIR. Windows 98 SE and 95 OSR2 under
 QEMU, without anything in AUTOEXEC.BAT: TMP, TEMP, PROMPT, winbootdir,
 PATH=C:\\WINDOWS;C:\\WINDOWS\\COMMAND, COMSPEC and windir, in that order;
 ShellExecute (by the name and by the path) puts C:\\APPDIR in front of
-PATH, WinExec and CreateProcess do not. neoME's PATH was
+PATH, WinExec and CreateProcess do not. NeoNT35's PATH was
 C:\\WINDOWS;C:\\WINDOWS\\SYSTEM, so a program found no MEM.EXE, XCOPY.EXE or
 any other program of the COMMAND folder by its name.
 

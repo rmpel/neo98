@@ -5,6 +5,7 @@
 // and documents through the guest shell. RequestOpen queues the filename; the
 // first session process launches it on its own thread at the next message
 // request.
+#include "windows_version.h"
 #include "x86_app.h"
 #include "user.h"
 #include <stdio.h>
@@ -144,7 +145,13 @@ void Application::ServeOpenRequests(bool recorded)
         const auto slash = folder.rfind('\\');
         if (slash != std::string::npos)
             folder.resize(slash < 3 ? 3 : slash);
-        const std::string line = std::string(ReadString(windows)) + "\\COMMAND\\START.EXE \"" + path + "\"";
+        // Windows NT has no START.EXE; GROUPS.EXE of guest/neont35 opens a document with its SHELL32.
+        std::string line = std::string(ReadString(windows)) + "\\COMMAND\\START.EXE \"" + path + "\"";
+        if (WindowsVersion::Nt)
+        {
+            const bool program = path.size() > 4 && !strcasecmp(path.c_str() + path.size() - 4, ".exe");
+            line = program ? "\"" + path + "\"" : std::string(WindowsVersion::SystemDirectory()) + "\\GROUPS.EXE \"" + path + "\"";
+        }
         Free(windows);
         const unsigned command = String(line.c_str()), directory = String(folder.c_str()), startup = Allocate(0x44),
                        process = Allocate(16);

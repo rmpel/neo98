@@ -11,7 +11,7 @@ Windows 98 SE under QEMU: unlike the queue another thread takes the
 foreground from (tools/test_foreground_deferred_host.py), the caller's own
 window is deactivated during the call (GetActiveWindow 0 afterwards), and
 SetFocus activates it again in A's queue with WM_ACTIVATEAPP(TRUE); the
-other window stays in front. neoME does the same; it is why the order of a
+other window stays in front. NeoNT35 does the same; it is why the order of a
 program started from the Run box rests on the time its start takes
 (docs/ACTIVATION-QUEUES.md).
 

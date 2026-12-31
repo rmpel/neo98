@@ -13,7 +13,7 @@ Windows 95 and 98 post the activation of a window of another queue into that
 queue as an event, which the queue's thread carries out when it next reads
 messages (GetMessage, PeekMessage), never inside a SendMessage it waits in.
 B's window gets WM_ACTIVATEAPP(TRUE), WM_NCACTIVATE(TRUE), WM_ACTIVATE
-(WA_ACTIVE) and the focus once, and nothing else. neoME ran A's request
+(WA_ACTIVE) and the focus once, and nothing else. NeoNT35 ran A's request
 inside B's own activation, while B waited for A's answer to WM_NCACTIVATE:
 the request activated B's window completely, and B's own activation then went
 on with the active window it read again, B's window, and sent it

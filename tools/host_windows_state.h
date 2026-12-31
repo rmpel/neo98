@@ -90,7 +90,7 @@ inline std::string Reason(const MachineState::Verdict &verdict)
 {
     using V = MachineState::Verdict;
     switch (verdict.why) {
-    case V::NoTable: return "This neoME build cannot save Windows game states: the runtime field layout is missing.";
+    case V::NoTable: return "This NeoNT35 build cannot save Windows game states: the runtime field layout is missing.";
     case V::DosProgram: return "Cannot save a state while DOS and Windows programs are running together.";
     case V::Arm64Program: return "Saving ARM64 program states is not yet supported.";
     case V::Engine: return "The selected CPU backend cannot save this program's state.";

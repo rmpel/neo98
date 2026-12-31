@@ -8,7 +8,7 @@ knows the control's messages by its class and copies the string, the text,
 the rectangle or the array into its own memory and back. CB_SELECTSTRING,
 LB_GETTEXT, EM_GETLINE and their fellows therefore work across processes; an
 owner-drawn list or combo box without LBS_HASSTRINGS or CBS_HASSTRINGS takes
-the value itself. neoME copied only the strings of WM_SETTEXT and WM_GETTEXT
+the value itself. NeoNT35 copied only the strings of WM_SETTEXT and WM_GETTEXT
 and the block of WM_COPYDATA, and every other pointer reached the other
 process as a number of the sender's memory.
 
@@ -23,7 +23,7 @@ EM_GETLINE to the same server with the 16-bit message numbers.
 
 Measured on the way and done too: WM_GETTEXT to another process gets
 the whole buffer back, zeros after the text; LB_ADDFILE, which ended
-neoME's list box ("unsupported listbox message"), looks the file up as USER
+NeoNT35's list box ("unsupported listbox message"), looks the file up as USER
 does; the entries of LB_DIR and LB_ADDFILE are in lower case. In Windows
 EM_GETLINE to an edit of another process makes its sender fault; the
 fixture sends it only when asked to ("getline", as here).

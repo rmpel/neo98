@@ -11,7 +11,7 @@ ring of Ellipse and RoundRect (docs/GDI-COMPARE.md) where people meet them.
 tools/paint_wide_windows98.txt is what the same program read in Windows 98
 SE under QEMU (640x480, 256 colours); the rows are compared run by run.
 
-Before, neoME drew wide lines with a stroker of its own, within a pixel of
+Before, NeoNT35 drew wide lines with a stroker of its own, within a pixel of
 Windows, and the rounded rectangle with that line around the fill.
 
     build/analysis-venv/bin/python tools/test_paint_wide_host.py [--no-build] [--keep]

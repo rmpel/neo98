@@ -60,6 +60,10 @@ struct Hives
     // CLASSES.DAT of Windows Me: HKLM\Software\CLASSES. Null on Windows 95 and 98.
     const unsigned char *classes = nullptr;
     U classes_size = 0;
+    // Windows NT: SYSTEM, SOFTWARE and DEFAULT of SYSTEM32\\CONFIG, which come
+    // on top (src/nt_registry_hive.h).
+    const unsigned char *nt[3] = {};
+    U nt_size[3] = {};
 };
 void StartFrom(const Hives *);
 struct Start

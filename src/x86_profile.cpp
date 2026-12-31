@@ -3,6 +3,7 @@
 #include "x86_app.h"
 #include "profile_files.h"
 #include "win98_profile_struct.h"
+#include "nt_ini_mapping.h"
 #include <stdlib.h>
 #include <string.h>
 namespace X86 {
@@ -11,6 +12,12 @@ struct CopyString {unsigned char*p=nullptr;explicit CopyString(const char*s){if(
 }
 unsigned Application::ProfileString(const char*section,const char*key,const char*fallback,char*out,unsigned capacity,const char*filename){
  using namespace Win98Profile;if(capacity>65535)return 0;CopyString value(fallback);if(fallback&&!value.p)return 0;auto&service=ProfileFiles::System();Buffer*b=service.Acquire(filename,false,Now()/1000,files);if(!b&&service.LastError())last_error=service.LastError();unsigned char empty[3]={'\r','\n',0};
+ if(WindowsVersion::Nt&&section){
+  char text[4096];
+  // Through the same body as the file, which cuts, trims and unquotes it.
+  if(key&&*key&&NtIniMapping::Read(filename,section,key,text,sizeof text)){char line[4400];int n=snprintf(line,sizeof line,"[x]\r\nv=%s\r\n",text);return Win98Profile::String((unsigned char*)line,U(n)+1,(const unsigned char*)"x",(const unsigned char*)"v",value.p,(unsigned char*)out,capacity);}
+  if(!key)if(U n=NtIniMapping::Section(filename,section,false,out,capacity))return n;
+ }
  if(!section){if(!b){if(capacity)out[0]=0;return 0;}return SectionNames(b->text,b->size,(unsigned char*)out,capacity);}
  return Win98Profile::String(b?b->text:empty,b?b->size:3,(const unsigned char*)section,(const unsigned char*)key,value.p,(unsigned char*)out,capacity);
 }
@@ -30,6 +37,14 @@ unsigned Application::ProfileApi(ApiName name,const unsigned*a){
  auto&service=ProfileFiles::System();U now=Now()/1000;
  if(write&&!structure){value=input(a[section_api?1:2],2,section_api);if(a[section_api?1:2]&&!value)return 0;
   if(!section&&!key&&!value){if(!section_api){service.Flush();service.Invalidate(filename,now,files);}return 0;}
+  if(WindowsVersion::Nt&&section){
+   bool file=true,done=false;
+   if(section_api){
+    if(NtIniMapping::Find(filename,(char*)section,nullptr)){NtIniMapping::Write(filename,(char*)section,nullptr,nullptr,file);done=true;
+     for(char*line=(char*)value;line&&*line;){char*next=line+strlen(line)+1;if(char*equal=strchr(line,'=')){*equal=0;bool both;NtIniMapping::Write(filename,(char*)section,line,equal+1,both);*equal='=';}line=next;}}
+   }else done=NtIniMapping::Write(filename,(char*)section,(char*)key,(char*)value,file);
+   if(done&&!file)return 1;
+  }
   Buffer*b=service.Acquire(filename,true,now,files);if(!b){if(service.LastError())last_error=service.LastError();return 0;}U result=section_api?WriteSection(service,*b,section,value):WriteString(service,*b,section,key,value);
   // Original writeback runs from the system idle/flush path. NEO98 has no such
   // global idle task yet, so successful mutations flush through the same service.
@@ -44,7 +59,7 @@ unsigned Application::ProfileApi(ApiName name,const unsigned*a){
   unsigned char*data=(unsigned char*)malloc(U(a[3])+1);if(!data){last_error=8;return 0;}if(a[2]&&!Read(a[2],data,a[3])){free(data);return 0;}U result=write?WriteStruct(env,a[2]?data:nullptr,a[3]):ReadStruct(env,data,a[3]);if(!write&&a[2])Store(a[2],data,a[3]);free(data);return result;
  }
  U capacity=a[count_index],output=a[names?0:section_api?1:3];unsigned char*out=(unsigned char*)malloc(65538);if(!out){last_error=8;return 0;}memset(out,0,65538);if(capacity&&!Read(output,out,capacity)){free(out);return 0;}U result=0;
- if(names||section_api){Buffer*b=service.Acquire(filename,false,now,files);unsigned char empty[3]={'\r','\n',0};if(names){if(b)result=SectionNames(b->text,b->size,out,capacity);else out[0]=0;}else result=SectionText(b?b->text:empty,b?b->size:3,section,out,capacity);}
+ if(names||section_api){Buffer*b=service.Acquire(filename,false,now,files);unsigned char empty[3]={'\r','\n',0};if(names){if(b)result=SectionNames(b->text,b->size,out,capacity);else out[0]=0;}else if(U n=NtIniMapping::Section(filename,(char*)section,true,(char*)out,capacity))result=n;else result=SectionText(b?b->text:empty,b?b->size:3,section,out,capacity);}
  else{value=input(a[2],2);if(a[2]&&!value){free(out);return 0;}result=ProfileString((char*)section,(char*)key,(char*)value,(char*)out,capacity,filename);}
  if(capacity)Store(output,out,capacity);free(out);return result;
 }

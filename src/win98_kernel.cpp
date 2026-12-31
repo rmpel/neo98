@@ -24,6 +24,9 @@ unsigned UnsupportedResult(unsigned encoding)
 }
 unsigned Version(unsigned flags)
 {
+    // NT: the build in the high word, whose first bit is clear.
+    if (WindowsVersion::Nt)
+        return WindowsVersion::Build() << 16 | WindowsVersion::Word();
     if (flags & 0x200000)
         return 0xa03;
     if (flags & 0x80000000)
