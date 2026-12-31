@@ -1923,8 +1923,28 @@ static void JoinNtdll(HINSTANCE self)
 // without a function: mostly the heap, at 18h, and the start parameters.
 static U process[256], parameters[64];
 static void Text(U at, const char *t) { W *w = Widen(t); parameters[at] = LenW(w) * 0x20002 + 0x20000; parameters[at + 1] = (U)w; }
+// The page every program of NT can read: the version, the kind of Windows and
+// the folder. Its clocks stand still; the ones of the core run.
+static void SharedPage(void)
+{
+    BYTE *p = VirtualAlloc((void *)0x7ffe0000, 4096, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    if (p != (BYTE *)0x7ffe0000) return;
+    char t[MAX_PATH];
+    *(U *)p = GetTickCount();
+    *(U *)(p + 4) = 1 << 24;                                // milliseconds a tick, in 8.24
+    GetSystemTimeAsFileTime((FILETIME *)(p + 0x14));
+    *(U *)(p + 0x1c) = *(U *)(p + 0x18);
+    *(U *)(p + 0x2c) = 0x14c014c;                           // programs for the 386
+    if (GetWindowsDirectoryA(t, sizeof t)) WideCopy((W *)(p + 0x30), t, MAX_PATH);
+    *(U *)(p + 0x264) = 1; *(U *)(p + 0x268) = 1;           // Professional
+    *(U *)(p + 0x26c) = 5;
+    p[0x276] = p[0x277] = p[0x27c] = 1;                     // compare-exchange, MMX, time stamp
+    DWORD was;
+    VirtualProtect(p, 4096, PAGE_READONLY, &was);
+}
 static void MakeProcess(void)
 {
+    SharedPage();
     char t[MAX_PATH];
     process[2] = (U)GetModuleHandleA(0);
     process[4] = (U)parameters;

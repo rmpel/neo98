@@ -789,3 +789,12 @@ ULONG WINAPI N_StartTraceW(ULONGLONG *h, const W *n, void *p) { (void)h; (void)n
 ULONG WINAPI N_StartTraceA(ULONGLONG *h, const char *n, void *p) { (void)h; (void)n; (void)p; return ERROR_CALL_NOT_IMPLEMENTED; }
 ULONG WINAPI N_ControlTraceW(ULONGLONG h, const W *n, void *p, ULONG c) { (void)h; (void)n; (void)p; (void)c; return ERROR_CALL_NOT_IMPLEMENTED; }
 ULONG WINAPI N_ControlTraceA(ULONGLONG h, const char *n, void *p, ULONG c) { (void)h; (void)n; (void)p; (void)c; return ERROR_CALL_NOT_IMPLEMENTED; }
+// A window is a Unicode one while its procedure is (SHLWAPI chooses the
+// default procedure by it). The core keeps ANSI windows only.
+BOOL WINAPI N_IsWindowUnicode(HWND h)
+{
+    DWORD process = 0;
+    if (!GetWindowThreadProcessId(h, &process) || process != GetCurrentProcessId()) return FALSE;
+    const Bridge *b = IsBridge(GetWindowLongA(h, GWL_WNDPROC));
+    return b && b->mark == MARK_A;
+}

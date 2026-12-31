@@ -18,7 +18,7 @@ struct NtNls {
         return half(ctype, 4 + byte(ctype, base + second + (c & 15)) * 6 + which * 2);
     }
     unsigned cased(unsigned c, bool upper) const {
-        const unsigned base = (upper ? 2 : 1 + half(casing, 2)) * 2;
+        const unsigned base = (upper ? 2 : 2 + half(casing, 2)) * 2;
         const unsigned first = half(casing, base + (c >> 8) * 2), second = half(casing, base + (first + ((c >> 4) & 15)) * 2);
         return (c + half(casing, base + (second + (c & 15)) * 2)) & 0xffff;
     }
