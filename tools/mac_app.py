@@ -144,8 +144,8 @@ class Canvas:
 
 
 # Block letters on a 5x7 grid.
-LETTERS = {'N': ('#...#', '##..#', '##..#', '#.#.#', '#..##', '#..##', '#...#'),
-           'T': ('#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..')}
+LETTERS = {'2': ('.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'),
+           'K': ('#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#')}
 # The plain dark blue of the title bars of Windows 2000. src/neo98_oem_logo.h
 # draws the same icon for System Properties and tools/linux_app.py has it as
 # SVG: change all three.
@@ -170,7 +170,7 @@ def glow_colour(x, y, white):
 
 
 def draw_letters(c, left, top, cell):
-    for x, letter in ((0, LETTERS['N']), (6, LETTERS['T'])):
+    for x, letter in ((0, LETTERS['2']), (6, LETTERS['K'])):
         for row, line in enumerate(letter):
             for column, mark in enumerate(line):
                 if mark == '#':

@@ -1642,7 +1642,11 @@ void PaintControlContent(HWND h, Window &w, Gdi::HDC dc)
                         int ix=0,iy=0;
                         if(w.style&0x200){
                             ix=(client.right-cx)/2;iy=(client.bottom-cy)/2;
-                            if(cx<client.right||cy<client.bottom)Fill(dc,bounds,Gdi::GetPixel(memory,0,0));
+                            if(cx<client.right||cy<client.bottom){
+                                // Fill takes 0xrrggbb, GetPixel answers a COLORREF.
+                                const unsigned c=Gdi::GetPixel(memory,0,0);
+                                Fill(dc,bounds,(c&255)<<16|(c&0xff00)|(c>>16&255));
+                            }
                         }
                         const int image_save=Gdi::SaveDC(dc);
                         Gdi::IntersectClipRect(dc,p.x,p.y,p.x+client.right,p.y+client.bottom);

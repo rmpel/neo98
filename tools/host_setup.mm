@@ -182,7 +182,7 @@ std::string FreeDefaultMachine()
 // setup has finished has its marker as well (HostSettings::Ready).
 bool HoldsWindows(const std::string &)
 {
-    // Not yet for Windows NT: the import (tools/win98_import.py) knows the
+    // Not yet for Windows 2000: the import (tools/win98_import.py) knows the
     // files and the registry of Windows 98 and Me only.
     return false;
 }
@@ -343,11 +343,11 @@ void AssistantMenu()
     };
     window.contentView = view;
     formViews = [NSMutableArray array];
-    titleLabel = Label(view, Tr(@"Install Windows NT"), NSMakeRect(24, h - 52, w - 48, 28), 20, true);
+    titleLabel = Label(view, Tr(@"Install Windows 2000"), NSMakeRect(24, h - 52, w - 48, 28), 20, true);
     descriptionLabel = Label(view, @"", NSMakeRect(24, h - 100, w - 48, 34));
     const NSUInteger formStart = view.subviews.count;
     CGFloat y = h - 136;
-    Label(view, Tr(@"Windows NT image, choose a file or drop it here:"), NSMakeRect(24, y, w - 48, 18));
+    Label(view, Tr(@"Windows 2000 image, choose a file or drop it here:"), NSMakeRect(24, y, w - 48, 18));
     isoField = Field(view, Tr(@"ISO, ZIP or 7z file"), NSMakeRect(24, y - 28, w - 48 - 110, 24));
     isoButton = Button(view, Tr(@"Choose…"), self, @selector(chooseIso:), NSMakeRect(w - 24 - 104, y - 32, 104, 32));
     y -= 64;
@@ -425,7 +425,7 @@ void AssistantMenu()
     [window setFrame:frame display:YES];
     titleLabel.frame = NSMakeRect(24, height - 52, 552, 28);
     descriptionLabel.frame = NSMakeRect(24, height - 100, 552, 34);
-    titleLabel.stringValue = Tr(!form && importing ? @"Import Windows NT" : @"Install Windows NT");
+    titleLabel.stringValue = Tr(!form && importing ? @"Import Windows 2000" : @"Install Windows 2000");
     descriptionLabel.stringValue = Tr(form
         ? @"Install from an image of the original Windows 2000 Professional CD: ISO, ZIP or 7z. "
           @"No product key is needed."
@@ -514,7 +514,7 @@ void AssistantMenu()
         opens.push_back(Utf8(url.path));
         Say("open " + Utf8(url.path) + " kept");
         messageLabel.textColor = NSColor.secondaryLabelColor;
-        messageLabel.stringValue = Tr(@"%@ will open when Windows NT is ready.", Utf8(url.lastPathComponent));
+        messageLabel.stringValue = Tr(@"%@ will open when Windows 2000 is ready.", Utf8(url.lastPathComponent));
     }
 }
 - (void)message:(const std::string &)text
@@ -542,7 +542,7 @@ void AssistantMenu()
 }
 - (void)chooseIso:(id)sender
 {
-    if (NSString *path = [self choose:@"Choose a Windows NT image" files:YES])
+    if (NSString *path = [self choose:@"Choose a Windows 2000 image" files:YES])
         isoField.stringValue = path;
 }
 - (void)chooseFolder:(id)sender
@@ -566,7 +566,7 @@ void AssistantMenu()
     if (found.empty())
     {
         Say("existing " + folder + " refused");
-        [self message:"No Windows NT installation found in: " + folder +
+        [self message:"No Windows 2000 installation found in: " + folder +
                       ". Choose the folder that contains the WINNT folder."];
         return;
     }
@@ -585,7 +585,7 @@ void AssistantMenu()
     if (!headless)
     {
         NSAlert *alert = [NSAlert new];
-        alert.messageText = Tr(@"Import this Windows NT installation?");
+        alert.messageText = Tr(@"Import this Windows 2000 installation?");
         alert.informativeText =
             [NSString stringWithFormat:Tr(@"Neo2000 copies %@ to %@ and starts Windows from the copy. The original stays as it is."),
                                        Text(source), Text(folder)];
@@ -619,7 +619,7 @@ void AssistantMenu()
     if (!folder.empty() && folder[0] == '/' && !HostSettings::Ready(folder) && HoldsWindows(folder))
         return [self existing:folder];
     if (iso.empty() || !HostSettings::Exists(iso))
-        return [self message:"Choose a Windows NT ISO, ZIP or 7z file."];
+        return [self message:"Choose a Windows 2000 ISO, ZIP or 7z file."];
     if (folder.empty() || folder[0] != '/')
         return [self message:"Choose an install location."];
     if (HostSettings::Ready(folder))
@@ -1013,12 +1013,12 @@ bool chosen = false, chosen_restart = false;
     }
     else if (!found.empty())
     {
-        alert.messageText = Tr(@"This Windows NT has to be imported first");
+        alert.messageText = Tr(@"This Windows 2000 has to be imported first");
         alert.informativeText = Tr(@"After restarting, the assistant will offer to copy it into a machine of its own.");
     }
     else
     {
-        alert.messageText = Tr(@"This folder has no Windows NT installation");
+        alert.messageText = Tr(@"This folder has no Windows 2000 installation");
         alert.informativeText = Tr(@"After restarting, the assistant will help you set up Windows in this folder.");
     }
     [alert addButtonWithTitle:Tr(@"Restart now")];

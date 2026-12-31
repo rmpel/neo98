@@ -11,9 +11,9 @@ Neo2000 is a fork of [Neo98](https://github.com/horvath456/neo98) by Andreas Hor
 ## State
 
 - The installer script puts Windows 2000 Professional on a drive from an image of the original CD. No product key is needed.
-- It starts to the desktop: Start menu, folder windows, Windows NT Explorer, Control Panel, Command Prompt, WordPad, Paint and Minesweeper.
+- It starts to the desktop: Start menu, folder windows, Windows Explorer, Control Panel, Command Prompt, WordPad, Paint and Minesweeper.
 - The app and its setup assistant have not been built or tried for 4.0 yet.
-- Sound, printing and the services of Windows NT do not work yet.
+- Sound, printing and services do not work yet.
 - There is no download yet; build it from source.
 - A drive of Windows 98 or Me does not belong in Neo2000. Use Neo98 for Windows 98.
 - The Linux version has not been built or tried.

@@ -141,7 +141,7 @@ def prepare_disk(path):
     mbr[510:512] = b"\x55\xaa"
     with path.open("r+b") as disk:
         disk.write(mbr)
-    run("mformat", "-i", f"{path}@@{PARTITION_OFFSET}", "-F", "-v", "NEONT4", "::")
+    run("mformat", "-i", f"{path}@@{PARTITION_OFFSET}", "-F", "-v", "NEO2000", "::")
     # mformat knows nothing in front of the volume. The boot sector finds IO.SYS
     # by the "hidden sectors" there, and SYS.COM keeps the field: with 0 the
     # first start from the hard disk hangs.
@@ -219,7 +219,7 @@ Org=""
 Display=0
 
 [Network]
-ComputerName="NEONT4"
+ComputerName="NEO2000"
 Workgroup="WORKGROUP"
 Display=0
 

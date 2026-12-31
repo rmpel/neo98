@@ -178,7 +178,11 @@ struct Application::ImageResources final:IR::Environment {
     auto rgb=[&](unsigned index){return unsigned(patched.bytes[40+index*4+2])<<16|unsigned(patched.bytes[40+index*4+1])<<8|patched.bytes[40+index*4];};
     auto put=[&](unsigned index,unsigned system){const unsigned a[]={system};const unsigned c=app.Api("GetSysColor",a);
      patched.bytes[40+index*4]=(c>>16)&255;patched.bytes[40+index*4+1]=(c>>8)&255;patched.bytes[40+index*4+2]=c&255;};
-    const unsigned first=(patched.bytes[40+colors*4]>>(8-bpp))&((1u<<bpp)-1);
+    // A run-length bitmap starts with a count and the pixel, or with a zero, a
+    // count and the pixels (SYSDM.CPL 1 of Windows NT, magenta around it).
+    const unsigned char*bits=patched.bytes+40+colors*4;const unsigned packing=Win98ImageProbe::Read32(data.bytes+16);
+    if((packing==1||packing==2)&&40+colors*4+3<=data.size)bits+=bits[0]?1:2;
+    const unsigned first=(*bits>>(8-bpp))&((1u<<bpp)-1);
     const unsigned first_colour=first<colors?rgb(first):~0u;
     if(flags&0x1000)for(unsigned i=0;i<colors;++i){const unsigned c=rgb(i);
      if(c==0x808080)put(i,16);else if(c==0xc0c0c0)put(i,15);else if(c==0xdfdfdf)put(i,22);}

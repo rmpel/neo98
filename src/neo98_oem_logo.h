@@ -2,7 +2,7 @@
 // OEMLOGO.BMP: the picture the original System Properties control panel shows
 // on its General page under "Manufactured and supported by:", clipped to 180
 // by 114 pixels (SYSDM does not scale it). It is the icon of Neo2000.app (tools/mac_app.py, draw_icon):
-// a window with "NT" on a rounded square with a glow of four colours,
+// a window with "2K" on a rounded square with a glow of four colours,
 // here on the grey of a dialog instead of transparency. Drawn with rectangles
 // at four times the size and averaged down, so the thin edges stay visible.
 #pragma once
@@ -96,11 +96,11 @@ inline void Draw(unsigned char *out)
     const double cx0 = tx0, cy0 = ty1 + 2 * b, cx1 = tx1, cy1 = y1 - 4 * b;
     c.Rect(cx0, cy0, cx1, cy1, 128, 128, 128);
     c.Rect(cx0 + b / 2, cy0 + b / 2, cx1, cy1, 255, 255, 255);
-    // "NT" in block letters.
+    // "2K" in block letters.
     static const unsigned char letter[3] = {0, 0, 128};
     static const char *const letters[2][7] = {
-        {"#...#", "##..#", "##..#", "#.#.#", "#..##", "#..##", "#...#"},
-        {"#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."}};
+        {".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"},
+        {"#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"}};
     const double cell = 40 * u, left = (cx0 + cx1 - 11 * cell) / 2, top = (cy0 + cy1 - 7 * cell) / 2;
     for (int position = 0; position < 2; ++position)
         for (int row = 0; row < 7; ++row)

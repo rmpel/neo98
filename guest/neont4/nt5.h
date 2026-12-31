@@ -800,3 +800,108 @@ BOOL WINAPI N_IsWindowUnicode(HWND h)
 }
 // The core leaves the answer empty, as Windows 98 does; on NT it means "failed".
 BOOL WINAPI N_InitializeCriticalSectionAndSpinCount(CRITICAL_SECTION *c, DWORD n) { (void)n; InitializeCriticalSection(c); return TRUE; }
+
+// Slots for threads beyond the 80 of Windows 98: Windows 2000 has 1024 more.
+enum { CORE_SLOTS = 80, MORE_SLOTS = 1024 };
+typedef struct Slots { struct Slots *next; void *value[MORE_SLOTS]; } Slots;
+static Slots *allSlots;
+static U slotUsed[MORE_SLOTS / 32], slotKeeper = TLS_OUT_OF_INDEXES;
+DWORD WINAPI N_TlsAlloc(void)
+{
+    DWORD i = TlsAlloc();
+    if (i != TLS_OUT_OF_INDEXES || slotKeeper == TLS_OUT_OF_INDEXES) return i;
+    EnterCriticalSection(&guard);
+    for (U k = 0; k < MORE_SLOTS; ++k)
+        if (!(slotUsed[k / 32] >> (k % 32) & 1)) { slotUsed[k / 32] |= 1u << (k % 32); i = CORE_SLOTS + k; break; }
+    LeaveCriticalSection(&guard);
+    if (i != TLS_OUT_OF_INDEXES) SetLastError(0);
+    return i;
+}
+BOOL WINAPI N_TlsFree(DWORD i)
+{
+    if (i < CORE_SLOTS || i >= CORE_SLOTS + MORE_SLOTS) return TlsFree(i);
+    i -= CORE_SLOTS;
+    EnterCriticalSection(&guard);
+    const BOOL had = slotUsed[i / 32] >> (i % 32) & 1;
+    slotUsed[i / 32] &= ~(1u << (i % 32));
+    for (Slots *s = allSlots; s; s = s->next) s->value[i] = 0;
+    LeaveCriticalSection(&guard);
+    if (!had) SetLastError(ERROR_INVALID_PARAMETER);
+    return had;
+}
+void *WINAPI N_TlsGetValue(DWORD i)
+{
+    if (i < CORE_SLOTS || i >= CORE_SLOTS + MORE_SLOTS) return TlsGetValue(i);
+    const Slots *s = TlsGetValue(slotKeeper); // clears the error as well
+    return s ? s->value[i - CORE_SLOTS] : 0;
+}
+BOOL WINAPI N_TlsSetValue(DWORD i, void *v)
+{
+    if (i < CORE_SLOTS || i >= CORE_SLOTS + MORE_SLOTS) return TlsSetValue(i, v);
+    const DWORD error = GetLastError();
+    Slots *s = TlsGetValue(slotKeeper);
+    if (!s)
+    {
+        if (!(s = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, sizeof *s))) { SetLastError(ERROR_NOT_ENOUGH_MEMORY); return FALSE; }
+        TlsSetValue(slotKeeper, s);
+        EnterCriticalSection(&guard);
+        s->next = allSlots; allSlots = s;
+        LeaveCriticalSection(&guard);
+    }
+    s->value[i - CORE_SLOTS] = v;
+    SetLastError(error);
+    return TRUE;
+}
+static void SlotsOfThreadEnd(void)
+{
+    Slots *s = slotKeeper == TLS_OUT_OF_INDEXES ? 0 : TlsGetValue(slotKeeper);
+    if (!s) return;
+    TlsSetValue(slotKeeper, 0);
+    EnterCriticalSection(&guard);
+    for (Slots **p = &allSlots; *p; p = &(*p)->next) if (*p == s) { *p = s->next; break; }
+    LeaveCriticalSection(&guard);
+    HeapFree(GetProcessHeap(), 0, s);
+}
+
+// Reading and writing at a place an OVERLAPPED names. NT does that for every
+// file, and is done at once when the file was opened without the flag;
+// Windows 98 refuses it for files on a disk.
+static BOOL AtPlace(HANDLE h, void *p, DWORD n, DWORD *done, OVERLAPPED *o, BOOL write)
+{
+    LONG high = (LONG)o->OffsetHigh;
+    DWORD moved = 0;
+    if (GetLastError() != ERROR_INVALID_PARAMETER || GetFileType(h) != FILE_TYPE_DISK) return FALSE;
+    SetLastError(0);
+    if (SetFilePointer(h, (LONG)o->Offset, &high, FILE_BEGIN) == INVALID_SET_FILE_POINTER && GetLastError()) return FALSE;
+    if (!(write ? WriteFile(h, p, n, &moved, 0) : ReadFile(h, p, n, &moved, 0))) return FALSE;
+    const BOOL end = !write && n && !moved;
+    o->Internal = end ? 0xc0000011 : 0; // STATUS_END_OF_FILE
+    o->InternalHigh = moved;
+    if (done) *done = moved;
+    if (o->hEvent) SetEvent((HANDLE)((U)o->hEvent & ~1u));
+    if (end) SetLastError(ERROR_HANDLE_EOF);
+    return !end;
+}
+BOOL WINAPI N_ReadFile(HANDLE h, void *p, DWORD n, DWORD *done, OVERLAPPED *o)
+{
+    return ReadFile(h, p, n, done, o) || (o && AtPlace(h, p, n, done, o, FALSE));
+}
+BOOL WINAPI N_WriteFile(HANDLE h, const void *p, DWORD n, DWORD *done, OVERLAPPED *o)
+{
+    return WriteFile(h, p, n, done, o) || (o && AtPlace(h, (void *)p, n, done, o, TRUE));
+}
+
+// Views of a section, as OLE32 makes them for its compound files.
+U WINAPI N_NtMapViewOfSection(HANDLE section, HANDLE p, void **base, U zero, U commit, const ULARGE_INTEGER *from, U *size, U inherit, U type, U protect)
+{
+    (void)p; (void)zero; (void)commit; (void)inherit; (void)type;
+    const DWORD access = protect & 0xcc ? protect & 0x88 ? FILE_MAP_COPY : FILE_MAP_WRITE : FILE_MAP_READ;
+    void *view = MapViewOfFileEx(section, access, from ? from->u.HighPart : 0, from ? from->u.LowPart : 0, *size, *base);
+    MEMORY_BASIC_INFORMATION m;
+    if (!view) return Status(FALSE);
+    *base = view;
+    if (!*size && VirtualQuery(view, &m, sizeof m)) *size = m.RegionSize;
+    *size = (*size + 4095) & ~4095u;
+    return 0;
+}
+U WINAPI N_NtUnmapViewOfSection(HANDLE p, void *base) { (void)p; return Status(UnmapViewOfFile(base)); }

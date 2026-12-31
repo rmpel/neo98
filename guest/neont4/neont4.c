@@ -903,11 +903,36 @@ BOOL WINAPI N_CreateProcessW(const W *app, W *line, void *ps, void *ts, BOOL in,
     SetLastError(error);
     return r;
 }
+// "Service Pack 4", as the installer wrote it down; the core leaves it empty.
+static void ServicePack(char *to)
+{
+    HKEY key;
+    DWORD size = 127;
+    memset(to, 0, 128);
+    if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", 0, KEY_READ, &key)) return;
+    if (RegQueryValueExA(key, "CSDVersion", 0, 0, (BYTE *)to, &size)) *to = 0;
+    RegCloseKey(key);
+}
+BOOL WINAPI N_GetVersionExA(OSVERSIONINFOA *v)
+{
+    const DWORD error = GetLastError();
+    if (!GetVersionExA(v)) return FALSE;
+    ServicePack(v->szCSDVersion);
+    if (v->dwOSVersionInfoSize >= sizeof(OSVERSIONINFOEXA))
+    {
+        OSVERSIONINFOEXA *x = (void *)v;
+        x->wServicePackMajor = *v->szCSDVersion ? v->szCSDVersion[lstrlenA(v->szCSDVersion) - 1] - '0' : 0;
+        x->wServicePackMinor = 0; x->wSuiteMask = 0; x->wProductType = 1; x->wReserved = 0;
+    }
+    SetLastError(error);
+    return TRUE;
+}
 BOOL WINAPI N_GetVersionExW(OSVERSIONINFOW *w)
 {
     OSVERSIONINFOA a;
     a.dwOSVersionInfoSize = sizeof a;
     if (!GetVersionExA(&a)) return FALSE;
+    ServicePack(a.szCSDVersion);
     memcpy(&w->dwMajorVersion, &a.dwMajorVersion, 16);
     WideCopy((W *)w->szCSDVersion, a.szCSDVersion, 128);
     if (w->dwOSVersionInfoSize >= sizeof(OSVERSIONINFOEXW))
@@ -1984,7 +2009,8 @@ static void MakeProcess(void)
 BOOL WINAPI Entry(HINSTANCE i, DWORD why, void *x)
 {
     (void)x;
-    if (why == DLL_PROCESS_ATTACH) { InitializeCriticalSection(&guard); MakeProcess(); JoinNtdll(i); }
+    if (why == DLL_PROCESS_ATTACH) { InitializeCriticalSection(&guard); slotKeeper = TlsAlloc(); MakeProcess(); JoinNtdll(i); }
+    if (why == DLL_THREAD_DETACH) SlotsOfThreadEnd();
     if (why == DLL_PROCESS_ATTACH || why == DLL_THREAD_ATTACH) __asm__ volatile("movl %0, %%fs:0x30" : : "r"(process));
     return TRUE;
 }
