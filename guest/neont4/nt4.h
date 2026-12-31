@@ -289,12 +289,16 @@ BOOL WINAPI N_EnumDisplaySettingsW(const W *s, DWORD i, DEVMODEW *w)
     if (r) ModeW(w, &a);
     return r;
 }
+// The Display panel of Windows 2000 asks with CDS_RAWMODE (40h), a flag that
+// Windows 98 refuses; the core's list of modes has nothing hidden.
+LONG WINAPI N_ChangeDisplaySettingsExA(const char *s, DEVMODEA *a, HWND h, DWORD f, void *p) { return ChangeDisplaySettingsExA(s, a, h, f & ~0x40u, p); }
+LONG WINAPI N_ChangeDisplaySettingsA(DEVMODEA *a, DWORD f) { return ChangeDisplaySettingsA(a, f & ~0x40u); }
 LONG WINAPI N_ChangeDisplaySettingsExW(const W *s, DEVMODEW *w, HWND h, DWORD f, void *p)
 {
     DEVMODEA a;
     char *t = Narrow(s);
     if (w) ModeA(&a, w);
-    const LONG r = ChangeDisplaySettingsExA(t, w ? &a : 0, h, f, p);
+    const LONG r = N_ChangeDisplaySettingsExA(t, w ? &a : 0, h, f, p);
     Drop(t);
     return r;
 }
