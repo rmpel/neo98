@@ -45,6 +45,7 @@ libraries come from the CD of Windows NT. What differs for 4.0:
 - [x] TrueType fonts: Windows 98 has its font driver in GDI32.DLL, NT in
   WIN32K.SYS, so FreeType does it here (`src/truetype_freetype.cpp`). On the
   17 fonts of NT 99 % of the pixels are those of the driver of Windows 98
+- [ ] The font viewer (FONTVIEW.EXE) says that a TrueType file is not a valid font
 - [ ] TrueType: slanted and turned text differs a little more from the original
 - [x] The five 3D screen savers, on the OpenGL driver of the core
 - [ ] Services and the event log: Windows 98 has only empty functions for them
