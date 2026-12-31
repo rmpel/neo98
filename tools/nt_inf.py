@@ -207,6 +207,8 @@ def parts(files):
             if not where or where[0] not in FOLDERS:
                 continue
             target = "\\".join([FOLDERS[where[0]], *filter(None, where[1:])])
+            if "%" in target:
+                continue    # a folder of another language
             for new, *old in lines:
                 copies.append(((old and old[0] or new).upper(), f"{target}\\{new}"))
         for listed in filter(None, inf.value(section, "AddReg")):

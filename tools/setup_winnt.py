@@ -128,6 +128,12 @@ def layout(text):
             name = line[1:line.index("]")].lower()
         elif line and line[0] != ";" and name:
             sections.setdefault(name, []).append(line)
+    texts = {}
+    for line in sections.get("strings", []):
+        key, _, value = line.partition("=")
+        texts[key.strip().lower()] = value.strip().strip('"')
+    for lines in sections.values():
+        lines[:] = [re.sub("%([^%]+)%", lambda m: texts.get(m[1].lower(), m[0]), line) for line in lines]
     folders = {}
     for line in sections["winntdirectories"]:
         key, value = line.split("=", 1)
@@ -419,7 +425,7 @@ def setup(source, folder):
         shutil.rmtree(unfinished, ignore_errors=True)
         journals[0].unlink(missing_ok=True)
         raise
-    print(f"Windows NT ready: drive C: is {folder}", flush=True)
+    print(f"Windows 2000 ready: drive C: is {folder}", flush=True)
     return 0
 
 
