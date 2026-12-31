@@ -6,7 +6,7 @@
 
 NeoNT35 is a fork of [Neo98](https://github.com/horvath456/neo98) by Andreas Horvath. Neo98 runs Windows 98 programs on its own implementation of the Windows core; NeoNT35 puts Windows NT 3.51 on that same core. Nearly all of the code here is Neo98's.
 
-**This is a prototype, and it is not meant to be merged into Neo98.** [TODO.md](TODO.md) says why, what works and what is left to do.
+**WIP: work in progress, not fully working yet.** **This is a prototype, and it is not meant to be merged into Neo98.** [TODO.md](TODO.md) says why, what works and what is left to do.
 
 ## State
 

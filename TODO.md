@@ -1,5 +1,7 @@
 # TODO: from Neo98 to NeoNT35
 
+**WIP: this is not fully working yet.**
+
 ## Why this branch must not be merged into Neo98
 
 NeoNT35 is meant to be its own program, in its own repository. It runs Windows
