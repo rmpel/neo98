@@ -30,9 +30,11 @@ libraries come from the CD. What differs for 2000:
 
 - [x] Installing Professional from the CD image, also from the disc with four versions
 - [x] First start to the desktop, with "Getting Started with Windows 2000"
-- [x] Start menu, taskbar, My Computer, Control Panel (21 items), Shut Down
+- [x] Start menu, taskbar, My Computer, Control Panel (21 items); Shut Down with log off, shut down and restart
 - [x] Command Prompt, Paint, Notepad, Task Manager, winver
 - [x] System, Display, Mouse, Date/Time, Regional, Sounds and Internet Options
+- [x] Display Properties changes the screen size
+- [x] The user is the administrator, with the groups and rights of one
 - [x] Internet Explorer shows a local page; Computer Management opens
 
 ## Left to do

@@ -378,7 +378,6 @@ BOOL WINAPI N_AccessCheckByType(void *d, void *self, HANDLE t, DWORD want, void 
     (void)d; (void)self; (void)t; (void)o; (void)k; (void)map; (void)p; (void)n;
     return Granted(want, got, okay);
 }
-BOOL WINAPI N_LookupPrivilegeValueA(const char *s, const char *n, LUID *l) { (void)s; (void)n; return N_LookupPrivilegeValueW(0, 0, l); }
 BOOL WINAPI N_AllocateLocallyUniqueId(LUID *l) { static LONG next = 1000; l->LowPart = InterlockedIncrement(&next); l->HighPart = 0; return TRUE; }
 // A drive here has no owners and no lists of rights, like one with FAT.
 BOOL WINAPI N_SetFileSecurityW(const W *s, U w, void *d) { (void)s; (void)w; (void)d; return TRUE; }

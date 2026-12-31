@@ -1234,14 +1234,43 @@ BOOL WINAPI N_OpenProcessToken(HANDLE p, DWORD a, HANDLE *t)
     return DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(), GetCurrentProcess(), t, 0, FALSE, DUPLICATE_SAME_ACCESS) || ((void)p, FALSE);
 }
 BOOL WINAPI N_OpenThreadToken(HANDLE h, DWORD a, BOOL s, HANDLE *t) { (void)h; (void)a; (void)s; (void)t; SetLastError(ERROR_NO_TOKEN); return FALSE; }
+// The groups and rights Windows 2000 Professional gives the administrator.
+// Programs look for them in these lists: Shut Down shows only "Log off" to a
+// user without right 19.
+typedef struct { BYTE rev, n, auth[6]; U sub[2]; } ShortSid;
+static const struct { ShortSid sid; U use; } OwnerGroups[] = {
+    {{1, 2, {0, 0, 0, 0, 0, 5}, {32, 544}}, 15}, // Administrators, which own what this user makes
+    {{1, 1, {0, 0, 0, 0, 0, 1}, {0, 0}}, 7},     // Everyone
+    {{1, 2, {0, 0, 0, 0, 0, 5}, {32, 545}}, 7},  // Users
+    {{1, 1, {0, 0, 0, 0, 0, 5}, {4, 0}}, 7},     // INTERACTIVE
+    {{1, 1, {0, 0, 0, 0, 0, 5}, {11, 0}}, 7},    // Authenticated Users
+    {{1, 1, {0, 0, 0, 0, 0, 2}, {0, 0}}, 7},     // LOCAL
+};
+static const BYTE OwnerRights[] = {23, 8, 17, 18, 12, 19, 24, 9, 20, 22, 11, 13, 14, 10, 15, 5, 25};
+enum { GROUPS = sizeof OwnerGroups / sizeof *OwnerGroups, RIGHTS = sizeof OwnerRights };
 static U Token(int what, void *b, U n, DWORD *need)
 {
-    U size = what == 1 ? 8 + sizeof Owner : what == 3 ? 4 : what == 2 ? 4 : what == 4 || what == 5 ? 4 + sizeof Owner : what == 8 ? 4 : what == 10 ? 56 : 0;
+    U size = what == 1 ? 8 + sizeof Owner : what == 3 ? 4 + RIGHTS * 12 : what == 2 ? 4 + GROUPS * (8 + sizeof(ShortSid)) :
+             what == 4 || what == 5 ? 4 + sizeof Owner : what == 8 ? 4 : what == 10 ? 56 : 0;
     if (!size) return 0xc0000003;
     if (need) *need = size;
     if (n < size) return 0xc0000023;
     memset(b, 0, size);
-    if (what == 8) *(U *)b = 1;
+    U *out = b;
+    if (what == 8) *out = 1;
+    if (what == 2)
+    {
+        ShortSid *sid = (ShortSid *)(out + 1 + GROUPS * 2);
+        *out++ = GROUPS;
+        for (int i = 0; i < GROUPS; ++i) { sid[i] = OwnerGroups[i].sid; *out++ = (U)(sid + i); *out++ = OwnerGroups[i].use; }
+    }
+    if (what == 3)
+    {
+        *out++ = RIGHTS;
+        // Only 23, passing through folders, is on by itself (3).
+        for (int i = 0; i < RIGHTS; ++i) { *out++ = OwnerRights[i]; *out++ = 0; *out++ = OwnerRights[i] == 23 ? 3 : 0; }
+    }
+    if (what == 10) { out[12] = GROUPS; out[13] = RIGHTS; }
     if (what == 1 || what == 4 || what == 5)
     {
         void *sid = (char *)b + size - sizeof Owner;
@@ -1271,7 +1300,31 @@ BOOL WINAPI N_LookupAccountSidW(const W *sys, void *sid, W *b, DWORD *n, W *dom,
     if (use) *use = 1;
     return TRUE;
 }
-BOOL WINAPI N_LookupPrivilegeValueW(const W *s, const W *n, LUID *l) { (void)s; (void)n; l->LowPart = 19; l->HighPart = 0; return TRUE; }
+BOOL WINAPI N_LookupPrivilegeValueA(const char *s, const char *n, LUID *l)
+{
+    // From number 2 on: Se...Privilege.
+    static const char *const names[] = {"CreateToken", "AssignPrimaryToken", "LockMemory", "IncreaseQuota", "MachineAccount", "Tcb", "Security",
+        "TakeOwnership", "LoadDriver", "SystemProfile", "Systemtime", "ProfileSingleProcess", "IncreaseBasePriority", "CreatePagefile",
+        "CreatePermanent", "Backup", "Restore", "Shutdown", "Debug", "Audit", "SystemEnvironment", "ChangeNotify", "RemoteShutdown", "Undock",
+        "SyncAgent", "EnableDelegation"};
+    char t[64];
+    (void)s;
+    for (U i = 0; i < sizeof names / sizeof *names; ++i)
+    {
+        wsprintfA(t, "Se%sPrivilege", names[i]);
+        if (n && !lstrcmpiA(t, n)) { l->LowPart = i + 2; l->HighPart = 0; return TRUE; }
+    }
+    SetLastError(ERROR_NO_SUCH_PRIVILEGE);
+    return FALSE;
+}
+BOOL WINAPI N_LookupPrivilegeValueW(const W *s, const W *n, LUID *l)
+{
+    (void)s;
+    char *t = Narrow(n);
+    const BOOL r = N_LookupPrivilegeValueA(0, t, l);
+    Drop(t);
+    return r;
+}
 BOOL WINAPI N_AdjustTokenPrivileges(HANDLE t, BOOL d, void *s, DWORD n, void *p, DWORD *r) { (void)t; (void)d; (void)s; (void)n; (void)p; if (r) *r = 0; SetLastError(0); return TRUE; }
 LONG WINAPI N_RegGetKeySecurity(HKEY k, U w, void *d, DWORD *n) { (void)k; (void)w; (void)d; (void)n; return ERROR_CALL_NOT_IMPLEMENTED; }
 LONG WINAPI N_RegSetKeySecurity(HKEY k, U w, void *d) { (void)k; (void)w; (void)d; return 0; }
