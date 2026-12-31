@@ -168,14 +168,14 @@ bool Occupied(const std::string &folder)
     }
     return taken;
 }
-// ~/NeoNT35, or ~/Windows NT where that name is taken by something else (on a
+// ~/NeoNT35, or ~/Windows NT 3.51 where that name is taken by something else (on a
 // Mac ~/NeoNT35 is also ~/neont35, which may be a checkout of this project).
 std::string FreeDefaultMachine()
 {
     const std::string folder = HostSettings::DefaultMachine();
     if (HostSettings::Ready(folder))
         return folder;
-    return Occupied(folder) ? HostSettings::Home() + "/Windows NT" : folder;
+    return Occupied(folder) ? HostSettings::Home() + "/Windows NT 3.51" : folder;
 }
 // Whether the folder is a drive C: with Windows on it, whoever put it there:
 // the files the import asks for (REQUIRED in tools/win98_import.py). A drive
@@ -226,7 +226,7 @@ std::string ImportFolder(const std::string &source, const std::string &wanted)
     };
     if (!wanted.empty() && wanted[0] == '/' && free(wanted))
         return wanted;
-    const std::string usual = HostSettings::Home() + "/Windows NT";
+    const std::string usual = HostSettings::Home() + "/Windows NT 3.51";
     for (int number = 0; number < 100; ++number)
     {
         const std::string folder = number == 0   ? HostSettings::DefaultMachine()
