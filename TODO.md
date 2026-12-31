@@ -30,15 +30,19 @@ libraries come from the CD of Windows NT. What differs for 4.0:
 
 - [x] Installing from the CD image with the script, without a product key
 - [x] The desktop, Start menu and taskbar; My Computer, folder windows and Windows NT Explorer
-- [x] Control Panel with its 28 items; System and Display open
+- [x] Control Panel with its 28 items; System and Display open, and a
+  change of the screen size works
 - [x] Command Prompt, WordPad, Paint, Notepad, Calculator, Minesweeper, File Manager, Windows Help
 
 ## Left to do
 
-- [ ] Build and try the app and its setup assistant; its texts still say 3.51
-- [ ] Task Manager does not appear
+- [x] The app and its setup assistant
+- [x] Task Manager opens; its processes and memory show
+- [ ] Task Manager: Applications stays empty, and the processor time and the
+  memory of each process are 0, as the core does not measure them
+- [ ] The app does not refresh NEONT4.DLL and the registry of a drive that an
+  older build made
 - [ ] The picture in System Properties has a pink background
-- [ ] "Registered to" shows the name from the CD's own registry; setup has to ask for one
 - [ ] `RTUTILS.DLL` (dial-up networking) and `MOUSE.DLL` (Control Panel) are not found
 - [ ] Sound and media
 - [ ] The other Control Panel items, the administrative tools and the services

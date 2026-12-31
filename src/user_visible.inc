@@ -789,6 +789,23 @@ void SettleGeometry()
         for (unsigned k = 0; k < s.count && uncovered_count < 64; ++k)
             uncovered[uncovered_count++] = {s.parent, s.rects[k]};
     }
+    // The same for such a child that moves away: Display Properties of NT 4
+    // shows its Settings page in the wrong place first, over the buttons of
+    // the property sheet, which erased them there and got no paint for them.
+    for (unsigned i = 0; i < MaxWindows && !settle_quietly; ++i)
+    {
+        const auto *s = record_of(i);
+        if (!s || s->transparent || !s->parent || !fresh[i].shows) continue;
+        const auto *w = ShownWindow(i);
+        if ((w->style & 0x04000000u) || (w->style & 0xc0000000u) != 0x40000000u ||
+            SameRect(s->window, WindowScreenRect(*w))) continue;
+        old->Clear();
+        // The whole window: its own region leaves out its children.
+        old->Append(s->window);
+        old->Subtract(WindowScreenRect(*w));
+        for (unsigned k = 0; k < old->n && uncovered_count < 64; ++k)
+            uncovered[uncovered_count++] = {s->parent, old->r[k]};
+    }
     for (unsigned i = 0; i < MaxWindows && !settle_quietly; ++i)
     {
         if (!fresh[i].shows) continue;

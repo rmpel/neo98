@@ -280,6 +280,9 @@ BOOL WINAPI N_EnumDisplaySettingsW(const W *s, DWORD i, DEVMODEW *w)
     char *t = Narrow(s);
     const BOOL r = EnumDisplaySettingsA(t, i, &a);
     Drop(t);
+    // The core leaves the refresh rate empty; NT's Settings page calls that
+    // "0 Hertz, Interlaced".
+    if (r && !a.dmDisplayFrequency) { a.dmDisplayFrequency = 60; a.dmFields |= DM_DISPLAYFREQUENCY; }
     if (r) ModeW(w, &a);
     return r;
 }
@@ -298,7 +301,8 @@ BOOL WINAPI N_EnumDisplayDevicesW(void *none, DWORD i, DISPLAY_DEVICEW *w, DWORD
     DISPLAY_DEVICEA a;
     memset(&a, 0, sizeof a);
     a.cb = sizeof a;
-    if (!EnumDisplayDevicesA(none, i, &a, f)) return FALSE;
+    // Number 0 is the display as a whole on NT 4; its devices start at 1.
+    if (!EnumDisplayDevicesA(none, i ? i - 1 : 0, &a, f)) return FALSE;
     WideCopy((W *)w->DeviceName, a.DeviceName, 32);
     WideCopy((W *)w->DeviceString, a.DeviceString, 128);
     w->StateFlags = a.StateFlags;

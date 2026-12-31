@@ -594,6 +594,7 @@ def build_app(build=True, target=APP):
         shutil.copyfile(ROOT / 'tools' / name, resources / 'setup/tools' / name)
     # What setup adds to Windows NT (guest/neont4).
     (resources / 'setup/guest-programs').mkdir()
+    subprocess.run(['/bin/bash', str(ROOT / 'guest/neont4/build.sh'), str(ROOT / 'build/neont4-dll')], check=True)
     for name in ('NEONT4.DLL', 'LINKS.EXE'):
         shutil.copyfile(ROOT / 'build/neont4-dll' / name, resources / 'setup/guest-programs' / name)
     shutil.copyfile(ROOT / 'COPYING', resources / 'COPYING')

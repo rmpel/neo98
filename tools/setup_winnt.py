@@ -217,6 +217,48 @@ def layout(text):
     return folders, places
 
 
+def display_values():
+    """The display card the way the kernel and a video driver of NT record it.
+
+    Display Properties finds it by the device of DISPLAY1 (N_QueryDosDeviceW of
+    guest/neont4). FRAMEBUF.DLL is the driver NT has for a plain frame buffer.
+    """
+    service = "HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\neont4"
+    card = service + "\\Device0"
+    def value(path, name, kind, data):
+        return win98_folder.journal_record(3, path, name) + struct.pack("<II", kind, len(data)) + data
+    number = lambda n: struct.pack("<I", n)
+    wide = lambda text: (text + "\0").encode("utf-16-le")
+    drivers = "HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers"
+    return [
+        # The CD asks for a word about the new display at the first look.
+        win98_folder.journal_record(2, drivers + "\\DetectDisplay"), win98_folder.journal_record(2, drivers + "\\NewDisplay"),
+        string_value("HKEY_LOCAL_MACHINE\\HARDWARE\\DEVICEMAP\\VIDEO", "\\Device\\Video0",
+                     "\\REGISTRY\\Machine\\System\\CurrentControlSet\\Services\\neont4\\Device0"),
+        string_value(service, "Group", "Video"),
+        string_value(service, "ImagePath", "System32\\DRIVERS\\neont4.sys"),
+        value(service, "Type", 4, number(1)), value(service, "Start", 4, number(1)), value(service, "ErrorControl", 4, number(0)),
+        string_value(card, "Device Description", "NeoNT4 Display Adapter"),
+        value(card, "InstalledDisplayDrivers", 7, b"framebuf\0\0"),
+        value(card, "HardwareInformation.ChipType", 3, wide("NeoNT4")),
+        value(card, "HardwareInformation.DacType", 3, wide("NeoNT4")),
+        value(card, "HardwareInformation.AdapterString", 3, wide("NeoNT4 Display Adapter")),
+        value(card, "HardwareInformation.BiosString", 3, wide("NeoNT4")),
+        value(card, "HardwareInformation.MemorySize", 4, number(16 << 20)),
+    ]
+
+
+def owner():
+    """The name of the person at this computer, for "Registered to"."""
+    try:
+        import pwd
+        user = pwd.getpwuid(os.getuid())
+        name = user.pw_gecos.split(",")[0].strip() or user.pw_name
+        return name.encode("cp1252", "replace").decode("cp1252")
+    except (ImportError, KeyError):
+        return "User"
+
+
 def string_value(path, name, value):
     data = value.encode("cp1252") + b"\0"
     return win98_folder.journal_record(3, path, name) + struct.pack("<II", 1, len(data)) + data
@@ -366,6 +408,9 @@ def install(iso, folder, digest):
     once = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce"
     records += [string_value(once, "Welcome", r"C:\WINNT\System32\LINKS.EXE"), win98_folder.journal_record(4, once, "MigrateMMDrivers"),
                 string_value("HKEY_LOCAL_MACHINE\\System\\CurrentControlSet\\Control", "Current User", "Administrator")]
+    version = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"
+    records += [string_value(version, "RegisteredOwner", owner()), string_value(version, "RegisteredOrganization", "")]
+    records += display_values()
     win98_c.journal(folder).write_bytes(win98_folder.journal_bytes(records, b""))
     (folder / win98_c.SIDECAR).write_text("# NEO98 volume index 1: flags\tattributes\tcdate,ctime,chundredths\talias\tname\n")
     print("setup: recording checksums", flush=True)

@@ -14,6 +14,7 @@
 #include <shellapi.h>
 #include <commdlg.h>
 #include <mmsystem.h>
+#include <tlhelp32.h>
 #include <stdarg.h>
 typedef unsigned U;
 typedef unsigned short W;
@@ -1021,7 +1022,19 @@ BOOL WINAPI N_MoveFileExW(const W *a, const W *b, DWORD f)
     if (f & MOVEFILE_REPLACE_EXISTING) N_DeleteFileW((U)b);
     return N_MoveFileW((U)a, (U)b);
 }
-U WINAPI N_QueryDosDeviceW(const W *s, W *b, U n) { (void)s; (void)b; (void)n; SetLastError(ERROR_FILE_NOT_FOUND); return 0; }
+// The only names here are those of the displays: DISPLAY1 is \Device\Video0.
+U WINAPI N_QueryDosDeviceW(const W *s, W *b, U n)
+{
+    char *t = Narrow(s), out[] = "\\Device\\Video0";
+    const BOOL found = HERE(t) && lstrlenA(t) == 8 && t[7] >= '1' && t[7] <= '9' && (t[7] = 0, !lstrcmpiA(t, "DISPLAY"));
+    if (found) out[13] = (char)(((const char *)s)[14] - 1);
+    Drop(t);
+    if (!found) { SetLastError(ERROR_FILE_NOT_FOUND); return 0; }
+    if (n < sizeof out + 1) { SetLastError(ERROR_INSUFFICIENT_BUFFER); return 0; }
+    WideCopy(b, out, sizeof out);
+    b[sizeof out] = 0;
+    return sizeof out + 1;
+}
 BOOL WINAPI N_SetProcessShutdownParameters(U a, U b) { (void)a; (void)b; return TRUE; }
 BOOL WINAPI N_HeapLock(HANDLE h) { (void)h; return TRUE; }
 BOOL WINAPI N_HeapUnlock(HANDLE h) { (void)h; return TRUE; }
@@ -1374,7 +1387,84 @@ U WINAPI N_NtQueryInformationProcess(HANDLE p, U what, void *b, U n, DWORD *got)
     if (got) *got = n;
     return 0;
 }
-U WINAPI N_NtQuerySystemInformation(U what, void *b, U n, DWORD *got) { (void)what; (void)b; (void)n; if (got) *got = 0; return STATUS_NOT_IMPLEMENTED; }
+// What Task Manager asks of the kernel. The core does not measure the time of
+// a processor or a process, so the processor is always idle here.
+static U PutProcesses(BYTE *b, U n, DWORD *got)
+{
+    HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    PROCESSENTRY32 e;
+    U at = 0, last = 0, more;
+    if (s == INVALID_HANDLE_VALUE) return 0xc0000001;
+    memset(&e, 0, sizeof e);
+    e.dwSize = sizeof e;
+    // The first is the idle process, number 0, which has no name.
+    for (more = 1; more; )
+    {
+        const char *name = at ? e.szExeFile : "", *q;
+        for (q = name; *q; ++q) if (*q == '\\') name = q + 1;
+        const U threads = at ? e.cntThreads : 1, l = Len(name), head = 0x88 + threads * 0x40;
+        const U size = (head + l * 2 + 2 + 7) & ~7u;
+        if (at + size <= n)
+        {
+            BYTE *r = b + at;
+            memset(r, 0, size);
+            if (at) *(U *)(b + last) = at - last;
+            *(U *)(r + 4) = threads;
+            if (!at) *(ULONGLONG *)(r + 0x30) = GetTickCount() * 10000ull;
+            if (l)
+            {
+                *(W *)(r + 0x38) = (W)(l * 2);
+                *(W *)(r + 0x3a) = (W)(l * 2 + 2);
+                *(W **)(r + 0x3c) = (W *)(r + head);
+                WideCopy((W *)(r + head), name, l + 1);
+            }
+            *(U *)(r + 0x40) = at ? 8 : 0;
+            *(U *)(r + 0x44) = at ? e.th32ProcessID : 0;
+            *(U *)(r + 0x48) = at ? e.th32ParentProcessID : 0;
+            last = at;
+        }
+        more = at ? Process32Next(s, &e) : Process32First(s, &e);
+        at += size;
+    }
+    CloseHandle(s);
+    if (got) *got = at;
+    return at <= n ? 0 : 0xc0000004;
+}
+U WINAPI N_NtQuerySystemInformation(U what, void *b, U n, DWORD *got)
+{
+    const U need = what == 0 ? 0x2c : what == 2 ? 0x138 : what == 8 ? 0x30 : what == 0x15 ? 0x24 : 0;
+    U *v = b;
+    if (what == 5) return PutProcesses(b, n, got);
+    if (got) *got = need;
+    if (!need) return STATUS_NOT_IMPLEMENTED;
+    if (n < need) return 0xc0000004;
+    MEMORYSTATUS m;
+    SYSTEM_INFO i;
+    m.dwLength = sizeof m;
+    GlobalMemoryStatus(&m);
+    GetSystemInfo(&i);
+    memset(b, 0, need);
+    const ULONGLONG idle = GetTickCount() * 10000ull;
+    const U page = i.dwPageSize ? i.dwPageSize : 4096;
+    if (what == 0)
+    {
+        v[1] = 100000; v[2] = page; v[3] = m.dwTotalPhys / page;
+        v[4] = 1; v[5] = v[3]; v[6] = i.dwAllocationGranularity;
+        v[7] = (U)i.lpMinimumApplicationAddress; v[8] = (U)i.lpMaximumApplicationAddress;
+        v[9] = 1; *(BYTE *)(v + 10) = 1;
+    }
+    else if (what == 2)
+    {
+        const U limit = m.dwTotalPhys / page + m.dwTotalPageFile / page;
+        const U left = m.dwAvailPhys / page + m.dwAvailPageFile / page;
+        *(ULONGLONG *)b = idle;
+        v[11] = m.dwAvailPhys / page;
+        v[12] = v[14] = limit > left ? limit - left : 0;
+        v[13] = limit;
+    }
+    else if (what == 8) { ((ULONGLONG *)b)[0] = idle; ((ULONGLONG *)b)[1] = idle; }
+    return 0;
+}
 U WINAPI N_NtSetSystemInformation(U what, void *b, U n) { (void)what; (void)b; (void)n; return STATUS_NOT_IMPLEMENTED; }
 // Programs ask the kernel itself only for pipes and devices of NT's services,
 // and those are not there. Any other answer makes RPC try again and again.
