@@ -168,14 +168,14 @@ bool Occupied(const std::string &folder)
     }
     return taken;
 }
-// ~/NeoNT4, or ~/Windows NT where that name is taken by something else (on a
+// ~/NeoNT4, or ~/Windows NT 4.0 where that name is taken by something else (on a
 // Mac ~/NeoNT4 is also ~/neont4, which may be a checkout of this project).
 std::string FreeDefaultMachine()
 {
     const std::string folder = HostSettings::DefaultMachine();
     if (HostSettings::Ready(folder))
         return folder;
-    return Occupied(folder) ? HostSettings::Home() + "/Windows NT" : folder;
+    return Occupied(folder) ? HostSettings::Home() + "/Windows NT 4.0" : folder;
 }
 // Whether the folder is a drive C: with Windows on it, whoever put it there:
 // the files the import asks for (REQUIRED in tools/win98_import.py). A drive
@@ -226,7 +226,7 @@ std::string ImportFolder(const std::string &source, const std::string &wanted)
     };
     if (!wanted.empty() && wanted[0] == '/' && free(wanted))
         return wanted;
-    const std::string usual = HostSettings::Home() + "/Windows NT";
+    const std::string usual = HostSettings::Home() + "/Windows NT 4.0";
     for (int number = 0; number < 100; ++number)
     {
         const std::string folder = number == 0   ? HostSettings::DefaultMachine()
@@ -351,7 +351,7 @@ void AssistantMenu()
     isoField = Field(view, Tr(@"ISO, ZIP or 7z file"), NSMakeRect(24, y - 28, w - 48 - 110, 24));
     isoButton = Button(view, Tr(@"Choose…"), self, @selector(chooseIso:), NSMakeRect(w - 24 - 104, y - 32, 104, 32));
     y -= 64;
-    // The CD of Windows NT 3.51 has no product key to check; the field stays unused.
+    // The CD of Windows NT 4.0 has no product key to check; the field stays unused.
     keyField = [[NSTextField alloc] initWithFrame:NSZeroRect];
     Label(view, Tr(@"Install location:"), NSMakeRect(24, y, w - 48, 18));
     folderField = Field(view, @"", NSMakeRect(24, y - 28, w - 48 - 110, 24));
@@ -427,7 +427,7 @@ void AssistantMenu()
     descriptionLabel.frame = NSMakeRect(24, height - 100, 552, 34);
     titleLabel.stringValue = Tr(!form && importing ? @"Import Windows NT" : @"Install Windows NT");
     descriptionLabel.stringValue = Tr(form
-        ? @"Install from an image of the original Windows NT Workstation 3.51 CD: ISO, ZIP or 7z. "
+        ? @"Install from an image of the original Windows NT Workstation 4.0 CD: ISO, ZIP or 7z. "
           @"No product key is needed."
         : importing ? @"NeoNT4 copies the installation. The original stays as it is."
                     : @"Windows Setup will restart several times.");

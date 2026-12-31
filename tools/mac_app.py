@@ -146,7 +146,7 @@ class Canvas:
 # Block letters on a 5x7 grid.
 LETTERS = {'N': ('#...#', '##..#', '##..#', '#.#.#', '#..##', '#..##', '#...#'),
            'T': ('#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..')}
-# The plain dark blue of the title bars of Windows NT 3.51. src/neo98_oem_logo.h
+# The plain dark blue of the title bars of Windows NT 4.0. src/neo98_oem_logo.h
 # draws the same icon for System Properties and tools/linux_app.py has it as
 # SVG: change all three.
 LETTER_COLOUR = (0, 0, 128, 255)

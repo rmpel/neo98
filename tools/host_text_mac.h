@@ -399,8 +399,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Instalar Windows NT",
         @"Import Windows NT" :
             @"Importar Windows NT",
-        @"Install from an image of the original Windows NT Workstation 3.51 CD: ISO, ZIP or 7z. No product key is needed." :
-            @"Usa una imagen del CD original de Windows NT Workstation 3.51: ISO, ZIP o 7z. No hace falta clave de producto.",
+        @"Install from an image of the original Windows NT Workstation 4.0 CD: ISO, ZIP or 7z. No product key is needed." :
+            @"Usa una imagen del CD original de Windows NT Workstation 4.0: ISO, ZIP o 7z. No hace falta clave de producto.",
         @"NeoNT4 copies the installation. The original stays as it is." :
             @"NeoNT4 copia la instalación. El original no cambia.",
         @"Windows Setup will restart several times." :
