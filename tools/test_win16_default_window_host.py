@@ -17,7 +17,7 @@ makes the bitmap twice as wide: in its left half the picture with the mapped
 colours (72 black, 62 grey, 173 white and 173 navy, as without CMB_MASKED,
 docs/FIRST-START.md), in its right half the mask, white where the
 resource's colour is magenta and black elsewhere (COMMCTRL.DLL of Windows 98
-SE; measured there: twice as wide, the mask on the right). NeoNT35 stopped the
+SE; measured there: twice as wide, the mask on the right). NeoNT4 stopped the
 program at CMB_MASKED.
 
     build/analysis-venv/bin/python tools/test_win16_default_window_host.py [--no-build]

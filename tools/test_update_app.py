@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""How a package of NeoNT35 updates itself (docs/UPDATES.md), without Windows,
+"""How a package of NeoNT4 updates itself (docs/UPDATES.md), without Windows,
 without GitHub and without a real package.
 
     python3 tools/test_update_app.py [-v] [Helper.test_newer ...]
@@ -110,14 +110,14 @@ class Packages:
         folder = self.work / f'package-{version}{"" if runs else "-broken"}'
         release = json.dumps({'version': version, 'platform': PLATFORM})
         if MACOS:
-            app = folder / 'NeoNT35.app'
+            app = folder / 'NeoNT4.app'
             contents = app / 'Contents'
             (contents / 'MacOS').mkdir(parents=True)
             # Not copy2: macOS protects its own programs with a flag nobody may set.
-            shutil.copy(self.host if runs else '/usr/bin/false', contents / 'MacOS/NeoNT35')
+            shutil.copy(self.host if runs else '/usr/bin/false', contents / 'MacOS/NeoNT4')
             with (contents / 'Info.plist').open('wb') as stream:
                 plistlib.dump({'CFBundleIdentifier': update_app.IDENTIFIER, 'CFBundleShortVersionString': version,
-                               'CFBundleExecutable': 'NeoNT35', 'CFBundlePackageType': 'APPL'}, stream)
+                               'CFBundleExecutable': 'NeoNT4', 'CFBundlePackageType': 'APPL'}, stream)
             self.python(contents / 'Resources/toolkit/python/bin/python3')
             self.helper(contents / 'Resources/setup/tools')
             (contents / 'Resources/release.json').write_text(release)
@@ -150,7 +150,7 @@ class Packages:
         subprocess.run(['xattr', '-wx', flag, '00' * 8 + '0010' + '00' * 22, str(app)], check=True)
         try:
             for attempt in range(5):
-                made = subprocess.run(['hdiutil', 'create', '-quiet', '-ov', '-volname', 'NeoNT35', '-srcfolder', str(app.parent),
+                made = subprocess.run(['hdiutil', 'create', '-quiet', '-ov', '-volname', 'NeoNT4', '-srcfolder', str(app.parent),
                                        '-format', 'UDZO', str(package.with_suffix('.new.dmg'))], capture_output=True, text=True)
                 if not made.returncode:
                     package.with_suffix('.new.dmg').replace(package)
@@ -230,7 +230,7 @@ class Case(unittest.TestCase):
 
     def version(self):
         """The version of the package that is in place now, from itself."""
-        program = self.app / 'Contents/MacOS/NeoNT35' if MACOS else self.app
+        program = self.app / 'Contents/MacOS/NeoNT4' if MACOS else self.app
         return subprocess.run([str(program), '--version'], capture_output=True, text=True, check=True).stdout.strip()
 
     def left(self):
@@ -288,19 +288,19 @@ class Helper(Case):
         self.assertEqual((status['state'], status.get('reason'), status['version'], status['states.dos']),
                          ('ready', None, '0.2.10', 'dos-3-core'))
         self.assertEqual(status['page'], update_app.REPOSITORY + '/releases/tag/v0.2.10')
-        self.assertEqual(self.version(), 'NeoNT35 0.2.9')
+        self.assertEqual(self.version(), 'NeoNT4 0.2.9')
         # Prepared once, not again with every look.
         asked = self.server.asked.count('/' + PACKAGE)
         self.assertEqual(self.run_helper('check', '--force')['state'], 'ready')
         self.assertEqual(self.server.asked.count('/' + PACKAGE), asked)
         mode = self.app.stat().st_mode
         status = self.run_helper('install')
-        self.assertEqual((status['state'], self.version()), ('none', 'NeoNT35 0.2.10'))
+        self.assertEqual((status['state'], self.version()), ('none', 'NeoNT4 0.2.10'))
         self.assertEqual(self.app.stat().st_mode, mode)
         previous = Path(status['previous'])
         self.assertTrue(previous.exists())
-        program = previous / 'Contents/MacOS/NeoNT35' if MACOS else previous
-        self.assertEqual(subprocess.run([str(program), '--version'], capture_output=True, text=True).stdout, 'NeoNT35 0.2.9\n')
+        program = previous / 'Contents/MacOS/NeoNT4' if MACOS else previous
+        self.assertEqual(subprocess.run([str(program), '--version'], capture_output=True, text=True).stdout, 'NeoNT4 0.2.9\n')
         # The new version removes the old one, and keeps nothing else.
         self.assertNotIn('previous', self.run_helper('clean', running='0.2.10'))
         self.assertFalse(previous.exists())
@@ -352,7 +352,7 @@ class Helper(Case):
         self.server.publish(PACKAGES.make('0.2.11')[0], '0.2.11')
         self.assertEqual(self.run_helper('check', '--force')['version'], '0.2.11')
         self.run_helper('install')
-        self.assertEqual(self.version(), 'NeoNT35 0.2.11')
+        self.assertEqual(self.version(), 'NeoNT4 0.2.11')
 
     def test_damaged_download(self):
         package = PACKAGES.make('0.2.10')[0]
@@ -363,7 +363,7 @@ class Helper(Case):
             self.assertEqual((status['state'], status['reason']),
                              ('available', 'The download is damaged: its checksum is wrong.'), changes)
             self.assertFalse((self.work / 'new').exists())
-        self.assertEqual(self.version(), 'NeoNT35 0.2.9')
+        self.assertEqual(self.version(), 'NeoNT4 0.2.9')
 
     def test_cut_download_is_tried_again(self):
         self.server.publish(PACKAGES.make('0.2.10')[0], '0.2.10')
@@ -432,7 +432,7 @@ class Helper(Case):
         if os.access(self.place, os.W_OK):
             self.skipTest('this user may change every folder')
         self.assertEqual(self.run_helper('install', code=1)['state'], 'available')
-        self.assertEqual(self.version(), 'NeoNT35 0.2.9')
+        self.assertEqual(self.version(), 'NeoNT4 0.2.9')
 
     def test_prepared_package_changed(self):
         self.server.publish(PACKAGES.make('0.2.10')[0], '0.2.10')
@@ -442,7 +442,7 @@ class Helper(Case):
         status = self.run_helper('install', code=1)
         self.assertEqual((status['state'], status['failed']), ('available', '0.2.10'))
         self.assertIn('The last try to install it failed: The ', status['reason'])
-        self.assertEqual((self.version(), self.left()), ('NeoNT35 0.2.9', ['lock', 'status']))
+        self.assertEqual((self.version(), self.left()), ('NeoNT4 0.2.9', ['lock', 'status']))
 
     def test_install_without_anything_prepared(self):
         self.assertEqual(self.run_helper('install', code=1)['error'], 'No update is prepared.')
@@ -451,7 +451,7 @@ class Helper(Case):
                        {'state': 'ready', 'version': '0.2.10', 'file': self.folder / 'x'}):
             update_app.write_status(self.work, status)
             self.run_helper('install', code=1)
-        self.assertEqual(self.version(), 'NeoNT35 0.2.9')
+        self.assertEqual(self.version(), 'NeoNT4 0.2.9')
 
     def test_one_at_a_time(self):
         self.work.mkdir(parents=True)
@@ -471,21 +471,21 @@ class Helper(Case):
         update_app.PATIENCE = 60
         threading.Timer(0.3, lock.close).start()
         self.run_helper('install')
-        self.assertEqual(self.version(), 'NeoNT35 0.2.10')
+        self.assertEqual(self.version(), 'NeoNT4 0.2.10')
 
     @unittest.skipIf(MACOS, 'the unpacked folder of the Linux archive')
     def test_archive_folder(self):
         self.server.publish(PACKAGES.make('0.2.10')[0], '0.2.10')
         self.app = PACKAGES.make('0.2.9')[0].parent / 'mount'
         status = self.run_helper()
-        self.assertEqual((status['state'], status['reason']), ('available', 'Only the AppImage of NeoNT35 can update itself.'))
+        self.assertEqual((status['state'], status['reason']), ('available', 'Only the AppImage of NeoNT4 can update itself.'))
 
     @unittest.skipUnless(MACOS, 'signatures are of the Mac')
     def test_app_without_signer(self):
         self.doCleanups_team()
         self.server.publish(PACKAGES.make('0.2.10')[0], '0.2.10')
         status = self.run_helper()
-        self.assertEqual((status['state'], status['reason']), ('available', 'This copy of NeoNT35 is not signed for updates.'))
+        self.assertEqual((status['state'], status['reason']), ('available', 'This copy of NeoNT4 is not signed for updates.'))
         with self.assertRaises(update_app.Problem):
             update_app.requirement(self.app)
 
@@ -521,7 +521,7 @@ class Helper(Case):
         self.run_helper()
         previous = self.run_helper('install')['previous']
         self.assertEqual((self.version(), Path(previous).exists(), self.left()),
-                         ('NeoNT35 0.2.10', True, ['lock', 'previous', 'status']))
+                         ('NeoNT4 0.2.10', True, ['lock', 'previous', 'status']))
 
 
 class Feed(unittest.TestCase):
@@ -560,7 +560,7 @@ class Host(Case):
                       'TEST_MACHINE': str(self.folder / 'machine')} | more
 
     def command(self, *arguments):
-        return [str(self.app / 'Contents/MacOS/NeoNT35' if MACOS else self.app), *arguments]
+        return [str(self.app / 'Contents/MacOS/NeoNT4' if MACOS else self.app), *arguments]
 
     def start(self, *arguments, **more):
         result = subprocess.run(self.command(*arguments), env=self.environment(**more), capture_output=True, text=True, timeout=120)
@@ -595,7 +595,7 @@ class Host(Case):
             if '=' in line)
 
     def test_command_line(self):
-        self.assertEqual(self.start('--version'), 'NeoNT35 0.2.9\n')
+        self.assertEqual(self.start('--version'), 'NeoNT4 0.2.9\n')
         self.assertEqual(self.start('--state-engines'), ''.join(f'{kind} = {engine}\n' for kind, engine in ENGINES.items()))
         self.assertFalse(self.settings.exists())
 
@@ -603,11 +603,11 @@ class Host(Case):
         self.publish()
         said = self.look('MENU Install')
         self.assertIn('MENU Check for updates … automatic=1', said)
-        self.assertIn('MENU Install NeoNT35 0.2.10 … automatic=1', said)
+        self.assertIn('MENU Install NeoNT4 0.2.10 … automatic=1', said)
         self.assertNotIn('NEO98 HOST ask', said)
         said = self.start('--exe', 'C:\\with space.exe')
         self.assertEqual(said.splitlines()[-2:], ['NEO98 HOST updated from=0.2.9 to=0.2.10', 'RUN 0.2.10 [--exe] [C:\\with space.exe]'])
-        self.assertEqual(self.version(), 'NeoNT35 0.2.10')
+        self.assertEqual(self.version(), 'NeoNT4 0.2.10')
         # The first look of the new version removes the old one.
         self.assertIn('RUN 0.2.10', self.look())
         self.assertEqual(self.left(), ['lock', 'status'])
@@ -622,7 +622,7 @@ class Host(Case):
                 if line.startswith('MENU'):
                     break
             said = self.start()
-            self.assertIn('NEO98 HOST update 0.2.10 waits: another NeoNT35 runs', said)
+            self.assertIn('NEO98 HOST update 0.2.10 waits: another NeoNT4 runs', said)
             self.assertIn('RUN 0.2.9', said)
         finally:
             other.terminate()
@@ -639,7 +639,7 @@ class Host(Case):
         self.assertEqual([process.returncode for process in starts], [0] * 4, said)
         self.assertEqual(sum('updated from=' in text for text in said), 1, said)
         self.assertTrue(all(text.count('RUN ') == 1 for text in said), said)
-        self.assertEqual(self.version(), 'NeoNT35 0.2.10')
+        self.assertEqual(self.version(), 'NeoNT4 0.2.10')
 
     def test_restart_of_the_machine_is_no_start(self):
         self.publish()
@@ -663,9 +663,9 @@ class Host(Case):
         self.publish()
         said = self.look('NEO98 HOST ask', TEST_DO='update', NEO98_UPDATE_ANSWER='2')
         self.assertIn('MENU Checking for updates … (busy) automatic=1', said)
-        self.assertIn('ask NeoNT35 0.2.10 is ready: Windows closes and starts again in the new version. Save your work first. '
+        self.assertIn('ask NeoNT4 0.2.10 is ready: Windows closes and starts again in the new version. Save your work first. '
                       '[Restart and install] [Install at the next start] [Cancel]', said)
-        self.assertEqual(self.version(), 'NeoNT35 0.2.9')
+        self.assertEqual(self.version(), 'NeoNT4 0.2.9')
         said = self.start('--exe', 'x', TEST_LOOP='60', TEST_DO='update-ready', NEO98_UPDATE_ANSWER='0', NEO98_HOST_SESSION='1')
         self.assertIn('RESTART\n', said)
         self.assertEqual(said.splitlines()[-2:], ['NEO98 HOST updated from=0.2.9 to=0.2.10', 'RUN 0.2.10 [--exe] [x]'])
@@ -681,7 +681,7 @@ class Host(Case):
         self.assertEqual(said[-1], 'RUN 0.2.10')
 
     def test_menu_without_an_update(self):
-        self.assertIn('NOTICE NeoNT35 is up to date: Version 0.2.9 is the newest one.', self.look('NOTICE', TEST_DO='update'))
+        self.assertIn('NOTICE NeoNT4 is up to date: Version 0.2.9 is the newest one.', self.look('NOTICE', TEST_DO='update'))
         self.server.status = 500
         self.assertIn('NOTICE No update was installed: GitHub answered with error 500.', self.look('NOTICE', TEST_DO='update'))
 
@@ -695,7 +695,7 @@ class Host(Case):
         # Not without a question, and the question comes at the next start.
         self.assertIn('RUN 0.2.9', self.start())
         said = self.start(TEST_LOOP='1', NEO98_UPDATE_ANSWER='1')
-        self.assertIn('NEO98 HOST ask NeoNT35 0.2.10 is ready: 2 saved states of game machines do not load in the new version any more.', said)
+        self.assertIn('NEO98 HOST ask NeoNT4 0.2.10 is ready: 2 saved states of game machines do not load in the new version any more.', said)
         self.assertIn('[Restart and install] [Later] [Skip this version]', said)
         self.assertGreater(int(self.choices()['asked']), time.time() - 60)
         # Later is a week. A game machine never asks.
@@ -728,8 +728,8 @@ class Host(Case):
         self.publish(sha256='0' * 64)
         self.look()
         said = self.start(TEST_LOOP='1', NEO98_UPDATE_ANSWER='0')
-        self.assertIn('MENU Download NeoNT35 0.2.10 … automatic=1', said)
-        self.assertIn('ask NeoNT35 0.2.10 is available: The download is damaged: its checksum is wrong. '
+        self.assertIn('MENU Download NeoNT4 0.2.10 … automatic=1', said)
+        self.assertIn('ask NeoNT4 0.2.10 is available: The download is damaged: its checksum is wrong. '
                       '[Open the download page] [Later] [Skip this version]', said)
         self.assertIn(f'PAGE {update_app.REPOSITORY}/releases/tag/v0.2.10', said)
 
@@ -748,7 +748,7 @@ class Host(Case):
                               text=True, check=True).stdout
         self.assertEqual(said, 'RUN \nMENU  automatic=1\n')
         said = subprocess.run([str(PACKAGES.host), '--version'], env=self.environment(), capture_output=True, text=True).stdout
-        self.assertEqual((said, self.server.asked), ('NeoNT35 development build\n', []))
+        self.assertEqual((said, self.server.asked), ('NeoNT4 development build\n', []))
 
 
 REAL = update_app.team, update_app.requirement

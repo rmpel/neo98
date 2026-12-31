@@ -24,7 +24,7 @@ measured with the same programs (docs/DOS-WINDOW-MEMORY.md):
 
 What depends on the machine is not compared: addresses of memory, the
 segments DOS gives, the processor, the amounts of free memory, the
-offsets of the host's handlers. NeoNT35's machine has its own DOS (5.0, where
+offsets of the host's handlers. NeoNT4's machine has its own DOS (5.0, where
 Windows 98 has 7.10) and a Sound Blaster (BLASTER in the environment).
 
     build/analysis-venv/bin/python tools/test_dos_memory_host.py [--no-build]

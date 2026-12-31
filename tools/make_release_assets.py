@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build local release assets (macOS: NeoNT35.dmg, Linux: NeoNT35-linux-x64.tar.gz and
-NeoNT35-x86_64.AppImage)
+"""Build local release assets (macOS: NeoNT4.dmg, Linux: NeoNT4-linux-x64.tar.gz and
+NeoNT4-x86_64.AppImage)
 and complete pinned source archives of the GPL components they contain.
 
 The component sources go into the folder third-party-sources beside the
 packages, with their own SHA256SUMS. The archives are reproducible: the same
 pins and patches give the same bytes, so a release can link to sources that
-are already published instead of attaching them again. NeoNT35's own source is
+are already published instead of attaching them again. NeoNT4's own source is
 the release tag (GitHub's source archive of it).
 
 With NEO98_RELEASE_VERSION (the release workflow sets it) the packages update
@@ -84,11 +84,11 @@ def source_assets(output):
                 add_bytes(archive, name + '/modified/' + path, text.encode())
             builder = 'tools/build_' + ('unicorn_host' if name == 'unicorn' else 'dosbox_pure') + '.py'
             instructions = (
-                f'This archive holds the source code of {name} as it is built into NeoNT35.\n\n'
+                f'This archive holds the source code of {name} as it is built into NeoNT4.\n\n'
                 'upstream.tar.gz is the unchanged upstream release. pin.json has its download\n'
-                'address and SHA-256 checksum. The modified folder contains the files NeoNT35\n'
+                'address and SHA-256 checksum. The modified folder contains the files NeoNT4\n'
                 'changes, in their changed form.\n\n'
-                'To build it the way NeoNT35 does, take the source code of the NeoNT35 release\n'
+                'To build it the way NeoNT4 does, take the source code of the NeoNT4 release\n'
                 'that links to this archive (the release tag on GitHub) and run\n'
                 f'python3 neo98.py app. {builder} applies the changes and\n'
                 'sets the build flags. docs/BUILDING.md lists what you need to install.\n')
@@ -111,8 +111,8 @@ def update_part(output, platform, program):
     if not published_version():
         return
     said = subprocess.run([str(program), '--version'], check=True, capture_output=True, text=True).stdout
-    if said.strip() != 'NeoNT35 ' + published_version():
-        raise RuntimeError(f'The package calls itself {said.strip()}, not NeoNT35 {published_version()}')
+    if said.strip() != 'NeoNT4 ' + published_version():
+        raise RuntimeError(f'The package calls itself {said.strip()}, not NeoNT4 {published_version()}')
     lines = subprocess.run([str(program), '--state-engines'], check=True, capture_output=True, text=True).stdout
     states = dict(line.split(' = ', 1) for line in lines.splitlines())
     if not {'dos', 'windows'} <= set(states):
@@ -180,8 +180,8 @@ def main():
         if not (appdir / 'usr/bin/neo98-host.layout').is_file():
             raise RuntimeError('The release host has no state layout and would save no Windows programs; '
                                'see build/native-app/neo98-host.layout-problems')
-        shutil.copy2(ROOT / 'build/NeoNT35-linux-x64.tar.gz', args.output / 'NeoNT35-linux-x64.tar.gz')
-        shutil.copy2(ROOT / 'build/NeoNT35-x86_64.AppImage', args.output / 'NeoNT35-x86_64.AppImage')
+        shutil.copy2(ROOT / 'build/NeoNT4-linux-x64.tar.gz', args.output / 'NeoNT4-linux-x64.tar.gz')
+        shutil.copy2(ROOT / 'build/NeoNT4-x86_64.AppImage', args.output / 'NeoNT4-x86_64.AppImage')
         update_part(args.output, 'linux-x64', appdir / 'AppRun')
     elif not args.sources_only:
         if sys.platform != 'darwin': parser.error('Binary packaging requires macOS arm64 or Linux x64')
@@ -197,7 +197,7 @@ def main():
         violations = check_bundle(app)
         if violations: raise RuntimeError('Release bundle check failed: ' + ', '.join(violations))
         smoke_qemu(app / 'Contents/Resources/toolkit')
-        if not (app / 'Contents/Resources/NeoNT35.layout').is_file():
+        if not (app / 'Contents/Resources/NeoNT4.layout').is_file():
             # Known on macOS (GitHub issue): the frame list does not match the
             # debug information of the current LLVM. The app runs, without
             # saved states of Windows programs.
@@ -207,14 +207,14 @@ def main():
         allowed = {'libSDL2-2.0.0.dylib', 'libSDL3.dylib', 'libunicorn.2.dylib', 'libdosbox-pure.dylib'}
         unexpected = {p.name for p in frameworks.iterdir()} - allowed
         if unexpected: raise RuntimeError('Review licenses/source coverage for bundled libraries: ' + ', '.join(sorted(unexpected)))
-        update_part(args.output, 'macos-arm64', app / 'Contents/MacOS/NeoNT35')
+        update_part(args.output, 'macos-arm64', app / 'Contents/MacOS/NeoNT4')
         if args.notarize:
             notarize(app, args.notarize)
         dmg = build_dmg(build=False, app=app)
         if args.notarize:
             subprocess.run(['codesign', '--force', '--sign', signing_identity(), '--timestamp', str(dmg)], check=True)
             notarize(dmg, args.notarize)
-        shutil.copy2(dmg, args.output / 'NeoNT35.dmg')
+        shutil.copy2(dmg, args.output / 'NeoNT4.dmg')
     if not args.no_sources:
         source_assets(args.output / SOURCES)
     checksums(args.output)

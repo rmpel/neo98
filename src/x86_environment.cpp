@@ -130,9 +130,11 @@ const char *Application::SessionEnvironment(unsigned &size)
         if (WindowsVersion::Nt)
         {
             // Session Manager\Environment of the registry, with the drive filled in.
-            const struct { const char *name, *value; } set[] = {{"COMSPEC", "C:\\WINNT35\\SYSTEM32\\CMD.EXE"}, {"OS", "Windows_NT"},
-                {"PATH", "C:\\WINNT35\\SYSTEM32;C:\\WINNT35"}, {"SystemRoot", "C:\\WINNT35"}, {"SystemDrive", "C:"},
-                {"TEMP", "C:\\WINNT35\\TEMP"}, {"TMP", "C:\\WINNT35\\TEMP"}, {"PROCESSOR_ARCHITECTURE", "x86"}, {"USERNAME", "Administrator"}};
+            const struct { const char *name, *value; } set[] = {{"COMSPEC", "C:\\WINNT\\SYSTEM32\\CMD.EXE"}, {"OS", "Windows_NT"},
+                {"PATH", "C:\\WINNT\\SYSTEM32;C:\\WINNT"}, {"SystemRoot", "C:\\WINNT"}, {"SystemDrive", "C:"},
+                {"TEMP", "C:\\WINNT\\TEMP"}, {"TMP", "C:\\WINNT\\TEMP"}, {"PROCESSOR_ARCHITECTURE", "x86"}, {"USERNAME", "Administrator"},
+                {"USERDOMAIN", "NEONT4"}, {"USERPROFILE", "C:\\WINNT\\Profiles\\Administrator"}, {"HOMEDRIVE", "C:"}, {"HOMEPATH", "\\"},
+                {"NUMBER_OF_PROCESSORS", "1"}, {"PATHEXT", ".COM;.EXE;.BAT;.CMD"}};
             for (const auto &v : set) session_environment.Set(v.name, v.value);
         }
         free(config);

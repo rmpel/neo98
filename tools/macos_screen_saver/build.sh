@@ -1,23 +1,23 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Makes build/<Name> (NeoNT35).saver from the game machine of a Windows screen
+# Makes build/<Name> (NeoNT4).saver from the game machine of a Windows screen
 # saver (Machine > Game machines, with the argument /s). It installs nothing.
-#   tools/macos_screen_saver/build.sh "$HOME/NeoNT35/Spielmaschinen/3D Pipes" [picture]
+#   tools/macos_screen_saver/build.sh "$HOME/NeoNT4/Spielmaschinen/3D Pipes" [picture]
 # The picture, 3:2 or so, is the thumbnail in System Settings.
 set -eu
 machine=${1:?the folder of a game machine}
 root=$(cd "$(dirname "$0")/../.." && pwd)
 [ -f "$machine/settings.ini" ] || { echo "no game machine: $machine" >&2; exit 1; }
 machine=$(cd "$machine" && pwd) # the saver runs in another folder
-[ -d "$root/build/NeoNT35.app" ] || { echo "build NeoNT35 first: python3 neo98.py app" >&2; exit 1; }
-name="$(basename "$machine") (NeoNT35)"
+[ -d "$root/build/NeoNT4.app" ] || { echo "build NeoNT4 first: python3 neo98.py app" >&2; exit 1; }
+name="$(basename "$machine") (NeoNT4)"
 out="$root/build/$name.saver"
 rm -rf "$out"
 mkdir -p "$out/Contents/MacOS" "$out/Contents/Helpers" "$out/Contents/Resources"
 /usr/bin/clang++ -std=c++20 -fobjc-arc -O2 -Wall -arch arm64 -arch arm64e -mmacosx-version-min=14.0 -bundle \
     -framework Cocoa -framework ScreenSaver -framework QuartzCore \
     "$root/tools/macos_screen_saver/Neo98SaverView.mm" -o "$out/Contents/MacOS/Neo98Saver"
-/bin/cp -c -R "$root/build/NeoNT35.app" "$out/Contents/Helpers/NeoNT35.app"
+/bin/cp -c -R "$root/build/NeoNT4.app" "$out/Contents/Helpers/NeoNT4.app"
 if [ -n "${2:-}" ]; then
     /usr/bin/sips -s format png -z 142 216 "$2" --out "$out/Contents/Resources/thumbnail.png" >/dev/null
     /usr/bin/sips -s format png -z 284 432 "$2" --out "$out/Contents/Resources/thumbnail@2x.png" >/dev/null
@@ -25,7 +25,7 @@ fi
 plist="$out/Contents/Info.plist"
 /usr/bin/plutil -create xml1 "$plist"
 set_text() { /usr/bin/plutil -insert "$1" -string "$2" "$plist"; }
-set_text CFBundleIdentifier "local.neont35.saver.$(basename "$machine" | tr -cd 'A-Za-z0-9')"
+set_text CFBundleIdentifier "local.neont4.saver.$(basename "$machine" | tr -cd 'A-Za-z0-9')"
 set_text CFBundleName "$name"
 set_text CFBundleExecutable Neo98Saver
 set_text CFBundlePackageType BNDL

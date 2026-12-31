@@ -17,7 +17,7 @@ from test_support import skip  # noqa: E402
 
 TOOLS = Path(__file__).resolve().parent
 STRING = r'@"(?:[^"\\]|\\.)*"(?:\s*@"(?:[^"\\]|\\.)*")*'
-CASES = {'Machine': 'Máquina', 'Install NeoNT35 1.2 …': 'Instalar NeoNT35 1.2…', '3 saved states': '3 estados guardados',
+CASES = {'Machine': 'Máquina', 'Install NeoNT4 1.2 …': 'Instalar NeoNT4 1.2…', '3 saved states': '3 estados guardados',
          'Open "A.EXE"': 'Abrir «A.EXE»', 'D: /Volumes/Games': 'D: /Volumes/Games', 'Drive C': 'Unidad C',
          'Drive E': 'Unidad E', 'Drive Doom (running)': 'Drive Doom (en ejecución)'}
 NAMES = {'Drive Doom (running)': 'Drive Doom (en ejecución)', 'Program: A (running)': 'Programa: A (running)',
@@ -37,7 +37,7 @@ def main():
         source = (TOOLS / name).read_text()
         for used in re.findall(r'(?:\bTr\(|\bItem\(\w+, |\bSubmenu\(\w+, )(' + STRING + ')', source):
             text = ''.join(re.findall(r'@"((?:[^"\\]|\\.)*)"', used))
-            assert text in ('', 'NeoNT35') or text in texts, f'{name}: no Spanish text for {text!r}'
+            assert text in ('', 'NeoNT4') or text in texts, f'{name}: no Spanish text for {text!r}'
     # What the assistant says goes through message:, and what setup prints
     # becomes the line above the progress bar.
     said = re.findall(r'message:"([^"]+)"\]', (TOOLS / 'host_setup.mm').read_text())

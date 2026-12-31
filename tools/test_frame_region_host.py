@@ -96,7 +96,7 @@ def same(want, have):
     """Whether a line matches Windows'. The caret's timer is compared by its
     message, window and lParam and by its period (500 to 600 ms); in 2 s it
     ticks 3 or 4 times. With the range of 118h alone Windows 98 read 7
-    in 2 s, more than its ticks; NeoNT35 reads its ticks."""
+    in 2 s, more than its ticks; NeoNT4 reads its ticks."""
     key = want.split('=', 1)[0]
     if have is None or have.split('=', 1)[0] != key:
         return False

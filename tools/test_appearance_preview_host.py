@@ -17,7 +17,7 @@ colours that display cannot show is dithered, two neighbouring levels in a
 pattern (tools/test_brush_dither_host.py): the page makes the brushes it
 hands SetSysColorsTemp of the nearest colours the display shows, all but
 seven, and passes its colours as they are, so its faces are flat and its
-gradients and borders dithered. NeoNT35 drew every colour flat, and those 25
+gradients and borders dithered. NeoNT4 drew every colour flat, and those 25
 previews were the same only when averaged over 3 by 3 pixels; now 62 of the
 66 previews are the same to the pixel, and KNOWN lists the four that are
 not.
@@ -27,7 +27,7 @@ and two pixels left of Windows': its menu font is MS Sans Serif made bold by
 GDI, and the extent of such a text has the overhang of one pixel more than
 its characters (tools/test_menu_temp_host.py).
 
-NeoNT35 drew the menu bar of the preview in one row where the items do not
+NeoNT4 drew the menu bar of the preview in one row where the items do not
 fit: Windows wraps them into rows below, fills and draws every row and
 answers the strip's height (DrawMenuBarTemp, tools/test_menu_bar_look_host.py),
 and the second row covers the client edge the preview drew before. The
@@ -137,10 +137,10 @@ WINDOWS98 = {
 }
 # Not yet as in Windows: (dots per inch, scheme number) -> what differs.
 KNOWN = {
-    ('96', '04'): 'the client edge of the window shows under the wrapped menu bar in NeoNT35, a few rows higher than Windows covers it',
-    ('96', '07'): 'the client edge of the window shows under the wrapped menu bar in NeoNT35, a few rows higher than Windows covers it',
-    ('96', '10'): 'the client edge of the window shows under the wrapped menu bar in NeoNT35, a few rows higher than Windows covers it',
-    ('96', '13'): 'the client edge of the window shows under the wrapped menu bar in NeoNT35, a few rows higher than Windows covers it',
+    ('96', '04'): 'the client edge of the window shows under the wrapped menu bar in NeoNT4, a few rows higher than Windows covers it',
+    ('96', '07'): 'the client edge of the window shows under the wrapped menu bar in NeoNT4, a few rows higher than Windows covers it',
+    ('96', '10'): 'the client edge of the window shows under the wrapped menu bar in NeoNT4, a few rows higher than Windows covers it',
+    ('96', '13'): 'the client edge of the window shows under the wrapped menu bar in NeoNT4, a few rows higher than Windows covers it',
 }
 
 

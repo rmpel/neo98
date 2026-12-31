@@ -7,7 +7,7 @@ and 31h in protected mode case by case and writes one line each: the
 registers the case names, the carry flag, and bytes of the buffer or the far
 pointer it answered. EXPECTED holds the lines of Windows 98 SE under QEMU
 (measured on 30 November 2026, docs/WIN16-INTERRUPTS.md). KNOWN lists where
-NeoNT35 answers otherwise, with the reason; SESSION the lines whose values
+NeoNT4 answers otherwise, with the reason; SESSION the lines whose values
 belong to the machine (selectors, sizes of the disk, the clock), which are
 checked to be there and not compared.
 
@@ -574,7 +574,7 @@ KNOWN = {
         ('v3800 ax=0001 bx=0001 cf=0 :000024000000002C002E002D003A00000200A00160002C00CCCCCCCCCCCCCCCCCCCC',
          "the far address of DOS's case map routine is where each keeps it"),
     'v5d0a ax=5D22 cf=0': ('v5d0a ax=5D0A cf=0', 'Windows reads the list from the real mode address the selector makes; '
-                                                 'NeoNT35 leaves the error alone'),
+                                                 'NeoNT4 leaves the error alone'),
     'v59 ax=0000 bx=0000 cx=0400': ('v59 ax=0006 bx=0704 cx=0100', 'what 5D0Ah set in Windows from memory not the program\'s'),
     'v1c3 ax=1C40 cx=0200 :00': ('v1c3 ax=1C40 cx=0200 :F8', "Windows' DS:BX of 1Ch for C: names a 0 byte, not the media byte"),
     'v32c ax=32FF :9E0F': ('v32c ax=32FF', 'refused alike; the registers Windows left are of no use'),
@@ -582,11 +582,11 @@ KNOWN = {
     'v440d60 ax=0000 cf=0 :0005010008020000': ('v440d60 ax=0001 cf=1 :00CCCCCCCCCCCCCC', 'no geometry of a disk here'),
     'v440d6f ax=0005 cf=1 :00CCCCCC': ('v440d6f ax=440D cf=0 :00100380',
                                        'Windows refuses the call from protected mode; SYSDM reads the protected mode '
-                                       'bit of every drive this way through the drive tools and NeoNT35 answers it'),
+                                       'bit of every drive this way through the drive tools and NeoNT4 answers it'),
     'v71a8a ax=0005 cf=0 :tLONGNAMETEX': ('v71a8a ax=71A8 cf=0 :tLONGNAMETEX', 'AX of 71A8h is not understood'),
     'v71a8b ax=0005 cf=0 :tLONGNAME.TEX#': ('v71a8b ax=71A8 cf=0 :tLONGNAME.TEX.', 'AX, and a byte behind the name'),
     'v71a8c ax=0006 cf=0 :tA_B_C.TXT....': ('v71a8c ax=71A8 cf=0 :tA_B_C.TXT....', 'AX of 71A8h is not understood'),
-    'v49 ax=0009 cf=1': ('v49 ax=4900 cf=0', 'Windows refused to free the block after a resize that failed; NeoNT35 frees it'),
+    'v49 ax=0009 cf=1': ('v49 ax=4900 cf=0', 'Windows refused to free the block after a resize that failed; NeoNT4 frees it'),
     'x1500 ax=15FF bx=0001 cx=0003': ('x1500 ax=15FF bx=0000 cx=0000', CD),
     'x150bc ax=0001 bx=ADAD': ('x150bc ax=0000 bx=ADAD', CD),
     'x1502 ax=001E cf=1 :CCCCCCCC': ('x1502 ax=000F cf=1 :CCCCCCCC', CD),

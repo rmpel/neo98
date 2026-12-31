@@ -4,7 +4,7 @@
 Magnifier, Dr. Watson and the Start menu found, against Windows 98 SE.
 
 tools/shell_walk_fixture.c, run in the real Windows 98 SE under QEMU (30 November
-2026) and here in NeoNT35 on a copy of
+2026) and here in NeoNT4 on a copy of
 setup's drive C:. EXPECTED holds the lines of the real Windows.
 
 - lock: DCs of a window LockWindowUpdate holds, COMCTL32's drag image over
@@ -21,7 +21,7 @@ setup's drive C:. EXPECTED holds the lines of the real Windows.
 - vxd, watson: Dr. Watson's VxD and Dr. Watson itself with a program that
   faults.
 
-Lines that depend on the session rather than on NeoNT35 are compared in part:
+Lines that depend on the session rather than on NeoNT4 are compared in part:
 WinEvents of windows other than the fixture's (Explorer's taskbar in
 Windows), the addresses inside VMM the VxD hands out, the size of Dr.
 Watson's log, and the sections run under Explorer only (the Start menu and

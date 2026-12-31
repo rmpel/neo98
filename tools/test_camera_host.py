@@ -13,7 +13,7 @@ instead of the Mac's camera, so no run asks macOS for camera access or opens the
 2. states: without a picture Camera says why instead of showing black: a host without a
    camera, a refused camera access (macOS), the question for access still open, and a camera
    that sends no picture.
-3. devices: the camera is a device of class MEDIA in the Device Manager, "NeoNT35 Camera" under
+3. devices: the camera is a device of class MEDIA in the Device Manager, "NeoNT4 Camera" under
    "Sound, video and game controllers", whose sheet says it works, and the Multimedia control
    panel lists it under "Video Capture Devices"; without a camera there is no such device.
 4. move: the window of Camera follows a drag of its title bar while the picture runs.
@@ -234,14 +234,14 @@ def devices(binary, out, check, report):
         check(f'devices, {mode}: no call the host does not carry', not failures(text))
     on, off = present['on'], present['none']
     media = 'Sound, video and game controllers'
-    check('devices: with a camera "NeoNT35 Camera" stands under Sound, video and game controllers',
-          media in on and on[on.index(media) + 1:on.index(media) + 3] == ['NeoNT35 Camera', 'NeoNT35 Sound Card'])
-    check('devices: without a camera there is no camera device', on and off and 'NeoNT35 Camera' not in off)
+    check('devices: with a camera "NeoNT4 Camera" stands under Sound, video and game controllers',
+          media in on and on[on.index(media) + 1:on.index(media) + 3] == ['NeoNT4 Camera', 'NeoNT4 Sound Card'])
+    check('devices: without a camera there is no camera device', on and off and 'NeoNT4 Camera' not in off)
     report['devices'] = on
-    if 'NeoNT35 Camera' in on:
+    if 'NeoNT4 Camera' in on:
         # The sheet of the camera: General says it works, Driver names its files.
         results = {}
-        sheets(binary, out, tree, journal, [(on.index('NeoNT35 Camera'), 'NeoNT35 Camera')],
+        sheets(binary, out, tree, journal, [(on.index('NeoNT4 Camera'), 'NeoNT4 Camera')],
                lambda name, ok: results.__setitem__(name, ok), report, 'camera: ',
                environment={'NEO98_TEST_CAMERA': 'on'})
         for name, ok in results.items():
@@ -261,7 +261,7 @@ def devices(binary, out, check, report):
         steps.append(f'{time:.1f}:key=28')
         time += 0.2
     steps += [f'{time:.1f}:key=27', f'{time + 0.5:.1f}:key=28', f'{time + 1:.1f}:shot={{out}}/devices.ppm',
-              f'{time + 1.4:.1f}:click=293,381{sheet}', f'{time + 1.6:.1f}:wait=|NeoNT35 Camera Properties',
+              f'{time + 1.4:.1f}:click=293,381{sheet}', f'{time + 1.6:.1f}:wait=|NeoNT4 Camera Properties',
               f'{time + 2.6:.1f}:tops=2', f'{time + 2.9:.1f}:shot={{out}}/camera.ppm']
     code, text, run = host(binary, out, 'multimedia', 'C:\\WINDOWS\\RUNDLL32.EXE',
                            'RUNDLL32.EXE shell32.dll,Control_RunDLL mmsys.cpl', steps, 40, tree, journal,
@@ -269,8 +269,8 @@ def devices(binary, out, check, report):
     found = dumps(text)
     titles = [window['title'] for entry in found if isinstance(entry, dict) for window in entry['windows']]
     report['multimedia'] = titles
-    check('devices: Multimedia lists "NeoNT35 Camera" under Video Capture Devices and opens its sheet',
-          'NeoNT35 Camera Properties' in titles)
+    check('devices: Multimedia lists "NeoNT4 Camera" under Video Capture Devices and opens its sheet',
+          'NeoNT4 Camera Properties' in titles)
     check('devices: no call the host does not carry (Multimedia)', not failures(text))
 
 

@@ -15,8 +15,8 @@ brew install llvm lld cmake ninja pkg-config sdl2
 Then, from the repository folder:
 
 ```sh
-python3 neo98.py app    # build/NeoNT35.app
-python3 neo98.py dmg    # build/NeoNT35.dmg, the disk image for the releases
+python3 neo98.py app    # build/NeoNT4.app
+python3 neo98.py dmg    # build/NeoNT4.dmg, the disk image for the releases
 ```
 
 The first build downloads FEX, Unicorn, DOSBox Pure and a few smaller
@@ -211,8 +211,8 @@ python3 neo98.py run
 ```
 
 `python3 neo98.py app --target linux-x64` packs everything into
-`build/NeoNT35.AppDir`, including shaderc, which the Vulkan renderer uses to
-compile shaders while a game runs. Start it with `build/NeoNT35.AppDir/AppRun`,
+`build/NeoNT4.AppDir`, including shaderc, which the Vulkan renderer uses to
+compile shaders while a game runs. Start it with `build/NeoNT4.AppDir/AppRun`,
 or run `AppRun --install-launcher` once to add Neo98 to your desktop's app
 list. The package needs the same or a newer glibc than the machine that
 built it.
@@ -243,7 +243,7 @@ into an empty folder and refuses to finish if it finds private paths,
 product keys or files that don't belong in the repository.
 
 `python3 tools/make_release_assets.py` builds everything that goes on a
-GitHub release: `NeoNT35.dmg`, the Neo98 source archive, the source archives
+GitHub release: `NeoNT4.dmg`, the Neo98 source archive, the source archives
 of the GPL components in the app (Unicorn and DOSBox Pure) and `SHA256SUMS`. The GitHub workflow in `.github/workflows` does
 the same when a `v*` tag is pushed.
 

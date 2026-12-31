@@ -37,7 +37,7 @@ def main():
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--settings-source', type=Path)
     parser.add_argument('--host', type=Path, default=ROOT / 'build/native-app/neo98-host')
-    parser.add_argument('--app', type=Path, default=ROOT / 'build/NeoNT35.app/Contents/MacOS/NeoNT35')
+    parser.add_argument('--app', type=Path, default=ROOT / 'build/NeoNT4.app/Contents/MacOS/NeoNT4')
     parser.add_argument('--engine', choices=native_app.ENGINE_NAMES, action='append')
     parser.add_argument('--program', choices=('NOTEPAD.EXE', 'EXPLORER.EXE', 'MSPAINT.EXE', 'SYSEDIT.EXE', 'app'), action='append')
     args = parser.parse_args()
@@ -84,7 +84,7 @@ def main():
                 assert f'input wait={window} reached' in log, f'{window} did not appear'
                 assert 'NEO98 HOST failed' not in log
                 if program == 'app':
-                    migrated = home / 'Library/Application Support/NeoNT35/settings.ini'
+                    migrated = home / 'Library/Application Support/NeoNT4/settings.ini'
                     assert migrated.is_file() and old.is_symlink()
                     assert all(line in migrated.read_text() for line in retained)
                 results.append({'engine': engine, 'program': program, 'passed': True})

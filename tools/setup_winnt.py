@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Install Windows NT Workstation 3.51 from its original CD (or an image of it).
+"""Install Windows NT Workstation 4.0 from its original CD (or an image of it).
 
     python3 tools/setup_winnt.py --iso ISO --target FOLDER [--user] [--work FOLDER]
 
@@ -26,16 +26,16 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import nt_groups  # noqa: E402
+import nt_inf  # noqa: E402
 import win98_c  # noqa: E402
 import win98_folder  # noqa: E402
 import win98_source  # noqa: E402
 
 SECTOR = 2048
-ROOT = "WINNT35"
-SPACE = 300 << 20
+ROOT = "WINNT"
+SPACE = 500 << 20
 # Files of the CD the installation cannot do without.
-NEEDED = ("TXTSETUP.SIF", "NTDLL.DLL", "INITIAL.INF", "PARTIAL.INF", "DEFAULT", "SOFTWARE", "SYSTEM")
+NEEDED = ("TXTSETUP.SIF", "NTDLL.DLL", "SYSSETUP.INF", "DEFAULT", "SOFTWARE", "SYSTEM")
 FILES = Path(__file__).resolve().parents[1]
 
 
@@ -62,7 +62,7 @@ def read_folder(image, lba, size):
 
 
 def open_cd(image):
-    """The files of \\I386 of a Windows NT 3.51 Workstation CD."""
+    """The files of \\I386 of a Windows NT 4.0 Workstation CD."""
     image.seek(16 * SECTOR)
     volume = image.read(SECTOR)
     if volume[:6] != b"\1CD001":
@@ -70,12 +70,12 @@ def open_cd(image):
     root = read_folder(image, *struct.unpack_from("<I4xI", volume, 158))
     if "I386" not in root:
         other = "Windows Me" if "WIN9X" in root else "Windows 98" if "WIN98" in root else None
-        raise RuntimeError(f"This is a {other} CD; NeoNT35 installs Windows NT Workstation 3.51." if other else
-                           "This CD has no I386 folder; expected a Windows NT Workstation 3.51 CD.")
+        raise RuntimeError(f"This is a {other} CD; NeoNT4 installs Windows NT Workstation 4.0." if other else
+                           "This CD has no I386 folder; expected a Windows NT Workstation 4.0 CD.")
     label = volume[40:72].decode("latin-1").strip()
     files = read_folder(image, *root["I386"][:2])
     if "TXTSETUP.SIF" not in files:
-        raise RuntimeError("The I386 folder of this CD has no TXTSETUP.SIF; expected Windows NT Workstation 3.51.")
+        raise RuntimeError("The I386 folder of this CD has no TXTSETUP.SIF; expected Windows NT Workstation 4.0.")
     return label, {name: entry for name, entry in files.items() if not entry[2]}
 
 
@@ -205,17 +205,15 @@ def layout(text):
     for line in sections["winntdirectories"]:
         key, value = line.split("=", 1)
         folders[key.strip()] = value.strip().strip('"').strip("\\").replace("\\", "/")
-    # The section that places KERNEL32.DLL; its fourth field is the folder.
-    files = next((lines for lines in sections.values()
-                  if any(line.lower().replace(" ", "").startswith("kernel32.dll=dx") for line in lines)), None)
-    if files is None:
-        raise RuntimeError("TXTSETUP.SIF of this CD does not say where the files go; expected Windows NT Workstation 3.51.")
+    # Common files first, then those of the processor. After the folder come what
+    # an upgrade and the text part of Setup do with the file, and its new name.
+    # The parts Setup lets the user choose (games, wallpaper) are placed too.
     places = []
-    for line in files:
+    for line in sections["sourcedisksfiles"] + sections["sourcedisksfiles.x86"]:
         key, value = (part.strip() for part in line.split("=", 1))
-        value = [part.strip() for part in value.split(",")] + [""] * 8
-        if value[4] != "3" and value[3] in folders:
-            places.append((key.upper(), folders[value[3]], value[6].upper() or key.upper()))
+        value = [part.strip() for part in value.split(",")] + [""] * 12
+        if value[7] in folders:
+            places.append((key.upper(), folders[value[7]], value[10].strip('"').upper() or key.upper(), value[9] == "3"))
     return folders, places
 
 
@@ -224,24 +222,57 @@ def string_value(path, name, value):
     return win98_folder.journal_record(3, path, name) + struct.pack("<II", 1, len(data)) + data
 
 
-def font_list(initial, have):
-    """The [FontList] of INITIAL.INF: the names Setup gives the fonts it installs."""
-    inside = False
-    for line in initial.splitlines():
-        line = line.strip()
-        if line.startswith("["):
-            inside = line.lower() == "[fontlist]"
-        elif inside and (found := re.match(r'"([^"]+)"\s*=\s*(\S+)', line)):
-            file = found[2].upper()
-            if file.replace(".FOT", ".TTF") in have:
-                yield found[1], file
+PROFILE_FOLDERS = ("Application Data", "Desktop", "Favorites", "NetHood", "Personal", "PrintHood", "Recent", "SendTo",
+                   r"Start Menu\Programs\Startup", "Templates")
+
+
+def place(folder, path):
+    """The file on the new drive for C:\\... , in the folders that are there
+    under any spelling; those that are not are made. A last part of "." gives
+    the folder itself."""
+    *parents, leaf = path.split("\\")[1:]
+    for name in parents:
+        same = [p for p in folder.iterdir() if p.name.upper() == name.upper()]
+        folder = same[0] if same else folder / name
+        folder.mkdir(exist_ok=True)
+    if leaf == ".":
+        return folder
+    return next((p for p in folder.iterdir() if p.name.upper() == leaf.upper()), folder / leaf)
+
+
+RASTER_FONTS = {"SSERIFE.FON": "MS Sans Serif 8,10,12,14,18,24 (VGA res)", "SERIFE.FON": "MS Serif 8,10,12,14,18,24 (VGA res)",
+                "COURE.FON": "Courier 10,12,15 (VGA res)", "SYMBOLE.FON": "Symbol 8,10,12,14,18,24 (VGA res)",
+                "SMALLE.FON": "Small Fonts (VGA res)", "ROMAN.FON": "Roman (All res)", "SCRIPT.FON": "Script (All res)",
+                "MODERN.FON": "Modern (All res)"}
+
+
+def truetype_name(data):
+    """The full name (4) in the name table of a TrueType file."""
+    for i in range(struct.unpack_from(">H", data, 4)[0]):
+        tag, _, at, _ = struct.unpack_from(">4sIII", data, 12 + i * 16)
+        if tag == b"name":
+            count, text = struct.unpack_from(">HH", data, at + 2)
+            for k in range(count):
+                platform, _, language, name, length, offset = struct.unpack_from(">6H", data, at + 6 + k * 12)
+                if (platform, language, name) == (3, 0x409, 4):
+                    return data[at + text + offset:at + text + offset + length].decode("utf-16be")
+    return None
+
+
+def font_list(files, have):
+    """The fonts as Setup registers them: a TrueType file by the name in it."""
+    for file in sorted(have):
+        if file in RASTER_FONTS:
+            yield RASTER_FONTS[file], file
+        elif file.endswith(".TTF") and file in files and file != "MARLETT.TTF" and (name := truetype_name(files[file])):
+            yield name + " (TrueType)", file
 
 
 def guest_file(name):
-    for folder in (FILES / "guest-programs", FILES / "build/neont35-dll"):
+    for folder in (FILES / "guest-programs", FILES / "build/neont4-dll"):
         if (folder / name).is_file():
             return (folder / name).read_bytes()
-    raise RuntimeError(f"{name} is missing; build NeoNT35 first (guest/neont35/build.sh).")
+    raise RuntimeError(f"{name} is missing; build NeoNT4 first (guest/neont4/build.sh).")
 
 
 def install(iso, folder, digest):
@@ -277,9 +308,9 @@ def install(iso, folder, digest):
         raise RuntimeError("These files of the CD cannot be read: " + ", ".join(damaged[:8]))
     missing = [name for name in NEEDED if name not in files]
     if missing:
-        raise RuntimeError("The CD lacks " + ", ".join(missing) + "; expected Windows NT Workstation 3.51.")
-    if b"3\0.\x005\x001\0" not in files["NTDLL.DLL"]:
-        raise RuntimeError("This is another version of Windows NT; NeoNT35 needs version 3.51.")
+        raise RuntimeError("The CD lacks " + ", ".join(missing) + "; expected Windows NT Workstation 4.0.")
+    if "4.00".encode("utf-16le") not in files["NTDLL.DLL"]:
+        raise RuntimeError("This is another version of Windows NT; NeoNT4 needs version 4.0.")
 
     print("setup: copying Windows NT", flush=True)
     folders, places = layout(files["TXTSETUP.SIF"].decode("latin-1"))
@@ -289,38 +320,58 @@ def install(iso, folder, digest):
         names[path.upper()] = root / path.upper()
         names[path.upper()].mkdir(parents=True, exist_ok=True)
     absent = []
-    for key, path, name in places:
+    for key, path, name, chosen in places:
         if key not in files:
-            absent.append(key)
+            # A few of the parts to choose are named but not on the CD.
+            if not chosen:
+                absent.append(key)
             continue
         (names[path.upper()] / name).write_bytes(files[key])
     if absent:
         raise RuntimeError("The CD lacks files Windows NT needs: " + ", ".join(absent[:8]))
     system32 = root / "SYSTEM32"
-    for name in ("KERNEL32.DLL", "USER32.DLL", "WINSRV.DLL", "PROGMAN.EXE", "UNICODE.NLS"):
+    for name in ("KERNEL32.DLL", "USER32.DLL", "WINSRV.DLL", "VGA256.DLL", "UNICODE.NLS"):
         if not (system32 / name).is_file():
-            raise RuntimeError(f"{name} was not installed; expected Windows NT Workstation 3.51.")
+            raise RuntimeError(f"{name} was not installed; expected Windows NT Workstation 4.0.")
     (system32 / "CONFIG").mkdir(parents=True, exist_ok=True)
     for hive in ("DEFAULT", "SOFTWARE", "SYSTEM"):
         (system32 / "CONFIG" / hive).write_bytes(files[hive])
     (root / "TEMP").mkdir(exist_ok=True)
     print("progress: 90", flush=True)
 
-    print("setup: adding NeoNT35's own files", flush=True)
-    for name in ("NEONT35.DLL", "GROUPS.EXE"):
+    print("setup: adding NeoNT4's own files", flush=True)
+    for name in ("NEONT4.DLL", "LINKS.EXE"):
         (system32 / name).write_bytes(guest_file(name))
-    # Program Manager gets its groups at the first start (guest/neont35/groups.c).
-    groups = "\r\n".join(nt_groups.commands(files["PARTIAL.INF"].decode("latin-1"), root)) + "\r\n"
-    (system32 / "GROUPS.TXT").write_bytes(groups.encode("latin-1"))
     present = {p.name.upper() for p in root.rglob("*") if p.is_file()}
+    copies, values, links, folders = nt_inf.parts(files)
+    for source, path in copies:
+        if source in files:
+            place(folder, path).write_bytes(files[source])
+    for profile in (nt_inf.PROFILE, r"C:\WINNT\Profiles\Default User", nt_inf.COMMON):
+        for name in PROFILE_FOLDERS if profile != nt_inf.COMMON else ("Desktop", r"Start Menu\Programs\Startup"):
+            place(folder, f"{profile}\\{name}\\.").mkdir(exist_ok=True)
+    for path in folders:
+        place(folder, path + "\\.").mkdir(exist_ok=True)
+    lines = ["\t".join(link) for link in links]
+    (system32 / "LINKS.TXT").write_bytes("\n".join([*lines, ""]).encode("cp1252"))
     fonts = "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts"
-    records = [string_value(fonts, name, file) for name, file in font_list(files["INITIAL.INF"].decode("latin-1"), present)]
+    records = [string_value(fonts, name, file) for name, file in font_list(files, present)]
+    for path, name, kind, data in values:
+        if name is None:
+            records.append(win98_folder.journal_record(1, path))
+        else:
+            records.append(win98_folder.journal_record(3, path, name) + struct.pack("<II", kind, len(data)) + data)
+    # Two things Setup starts once: its own welcome, which is an empty line on
+    # the CD and makes the Start menu here, and a list of old sound drivers.
+    once = "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce"
+    records += [string_value(once, "Welcome", r"C:\WINNT\System32\LINKS.EXE"), win98_folder.journal_record(4, once, "MigrateMMDrivers"),
+                string_value("HKEY_LOCAL_MACHINE\\System\\CurrentControlSet\\Control", "Current User", "Administrator")]
     win98_c.journal(folder).write_bytes(win98_folder.journal_bytes(records, b""))
     (folder / win98_c.SIDECAR).write_text("# NEO98 volume index 1: flags\tattributes\tcdate,ctime,chundredths\talias\tname\n")
     print("setup: recording checksums", flush=True)
     count = win98_c.write_checksums(folder)
     (folder / win98_c.MARKER).write_text(json.dumps({
-        "iso": {"name": "Windows NT Workstation 3.51", "size": iso.stat().st_size, "sha256": digest, "label": label},
+        "iso": {"name": "Windows NT Workstation 4.0", "size": iso.stat().st_size, "sha256": digest, "label": label},
         "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "checksums": count}, indent=2) + "\n")
     print("progress: 100", flush=True)
 

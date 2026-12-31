@@ -9,7 +9,7 @@ started it there, the lines came over COM1).
 
 - SetWindowsHookExA sets every type from -1 to 12 for a thread but the two
   journal types and WH_SYSMSGFILTER, which are for all threads only; a
-  refusal leaves the last error alone (NeoNT35 set 120 and 1426 and refused
+  refusal leaves the last error alone (NeoNT4 set 120 and 1426 and refused
   WH_SYSMSGFILTER, WH_HARDWARE, WH_DEBUG, WH_SHELL, WH_FOREGROUNDIDLE and
   WH_CALLWNDPROCRET).
 - WH_CALLWNDPROC and WH_CALLWNDPROCRET are the hooks of the sending thread:
@@ -17,7 +17,7 @@ started it there, the lines came over COM1).
   own hooks see nothing; the return hook gets the answer and cannot change
   it; a dispatched message and CallWindowProc pass neither. Windows Media
   Player's control names its property frame from the return hook's
-  WM_INITDIALOG. (NeoNT35 called the receiving thread's hook with wParam 1.)
+  WM_INITDIALOG. (NeoNT4 called the receiving thread's hook with wParam 1.)
 - WH_SHELL: HSHELL_WINDOWCREATED and HSHELL_WINDOWACTIVATED when a window of
   the taskbar's kind shows, HSHELL_REDRAW for its caption,
   HSHELL_WINDOWDESTROYED when it hides; a tool window only activates, with no
@@ -25,9 +25,9 @@ started it there, the lines came over COM1).
 - FormatMessage with a width from 1 to 254 ends a line at the first space at
   or past the width; with any width CR LF and a lone CR of the text are
   spaces and a lone LF a line break; flag bits it does not know change
-  nothing (NeoNT35 stopped the run for both).
+  nothing (NeoNT4 stopped the run for both).
 - LB_SETCOUNT sets the count of a list its owner draws without strings,
-  LBS_NODATA or not, and LB_RESETCONTENT answers TRUE (NeoNT35 stopped the run
+  LBS_NODATA or not, and LB_RESETCONTENT answers TRUE (NeoNT4 stopped the run
   at the creation of an LBS_NODATA list and answered 0).
 
 The journal lines record2, record.thread and the call order of
@@ -43,7 +43,7 @@ the measured program wrote the number (4212382).
 - WH_KEYBOARD and WH_MOUSE hear the input of the devices (keybd_event,
   mouse_event, SendInput) and no key or mouse message posted to a window,
   whether the thread itself, a second thread or another process posted it
-  (NeoNT35 called both for every posted one). The input lines come from a
+  (NeoNT4 called both for every posted one). The input lines come from a
   third run in Windows 98 SE, with the property sheet of
   tools/sheet_default_fixture.c in the same boot.
 - The journal hooks: a record hook hears every input event in the thread
@@ -52,7 +52,7 @@ the measured program wrote the number (4212382).
   asked in its own thread, one HC_GETNEXT more for the first event and
   before a mouse move; a click and an extended key, recorded and played.
 
-Not the same in NeoNT35 (docs/HOOK-TYPES.md): GAPS holds what NeoNT35 answers
+Not the same in NeoNT4 (docs/HOOK-TYPES.md): GAPS holds what NeoNT4 answers
 there, so that a change shows.
 
     build/analysis-venv/bin/python tools/test_hook_types_host.py [--no-build]

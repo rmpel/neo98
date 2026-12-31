@@ -624,7 +624,7 @@ bool ConfirmDelete(const Line &line)
     self.nameField.enabled = !row.damaged;
     self.whenLabel.stringValue = When(row.time, true);
     self.kindLabel.stringValue = Text(Kind(row, true));
-    self.madeLabel.stringValue = Text(row.revision.empty() ? std::string() : "Written by NeoNT35 " + row.revision);
+    self.madeLabel.stringValue = Text(row.revision.empty() ? std::string() : "Written by NeoNT4 " + row.revision);
     std::string from = "First state in this branch";
     for (const auto &other : lines)
         if (!other.now && other.row.id == row.parent && other.row.id != row.id)

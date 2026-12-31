@@ -17,14 +17,14 @@ Windows 95 OSR2; Windows 98 SE answers every line the same.
 - EM_FMTLINES(FALSE) takes every CR CR LF out of the text, also one the
   program set itself, and answers 0.
 - The selection keeps its numbers both ways, also where the text moved
-  under it: EM_GETSEL answers what it answered before. NeoNT35 moved it with
+  under it: EM_GETSEL answers what it answered before. NeoNT4 moved it with
   the text.
-- EM_SETSEL and EM_GETSEL of a long text: NeoNT35 counted the line breaks in
+- EM_SETSEL and EM_GETSEL of a long text: NeoNT4 counted the line breaks in
   the first 4095 characters only, so a selection behind them came back
   wrong.
 - A single-line edit answers 0 and keeps its text.
 
-NeoNT35 failed the program on EM_FMTLINES (Notepad with Word Wrap on sends it
+NeoNT4 failed the program on EM_FMTLINES (Notepad with Word Wrap on sends it
 when it starts, tools/test_notepad_wrap_host.py).
 
 tools/fmtlines_win16_fixture.asm does EM_FMTLINES(TRUE) and FALSE as

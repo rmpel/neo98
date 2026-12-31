@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes simple.inc for neont35.c: the functions of table.txt, forward.txt and absent.txt."""
+"""Writes simple.inc for neont4.c: the functions of table.txt, forward.txt and absent.txt."""
 import sys
 from pathlib import Path
 out = []
@@ -30,7 +30,7 @@ here = Path(sys.argv[1]).parent
 def lines(name):
     for line in open(here / name):
         if line.split('#')[0].split(): yield line.split('#')[0].split()
-written = (here / 'neont35.c').read_text()
+written = (here / 'neont4.c').read_text()
 for name, target, count, mode in lines('forward.txt'):
     pars = ', '.join(f'U a{i}' for i in range(int(count))); args = ', '.join(f'a{i}' for i in range(int(count)))
     types = ', '.join('U' for _ in range(int(count)))

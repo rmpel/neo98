@@ -6,7 +6,7 @@ COMCTL32's property sheet asks its own IsDialogMessage before USER's, in the
 loop of a modal PropertySheet and in PSM_ISDIALOGMESSAGE, which a program
 with a modeless sheet calls: a key going down with CTRL held, TAB (with
 SHIFT backwards), PAGE UP (backwards) or PAGE DOWN, turns to the next or
-previous page, round the ends. NeoNT35's modal loop gave such a key to USER,
+previous page, round the ends. NeoNT4's modal loop gave such a key to USER,
 which moved the focus as for TAB, and PSM_ISDIALOGMESSAGE ended the run as
 an unported path.
 

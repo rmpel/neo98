@@ -29,24 +29,24 @@ inline bool Spanish()
 inline NSDictionary<NSString *, NSString *> *SpanishTexts()
 {
     static NSDictionary<NSString *, NSString *> *const texts = @{
-        @"About NeoNT35" :
-            @"Acerca de NeoNT35",
+        @"About NeoNT4" :
+            @"Acerca de NeoNT4",
         @"Check for updates …" :
             @"Buscar actualizaciones…",
         @"Checking for updates …" :
             @"Buscando actualizaciones…",
-        @"Install NeoNT35 %@ …" :
-            @"Instalar NeoNT35 %@…",
-        @"Download NeoNT35 %@ …" :
-            @"Descargar NeoNT35 %@…",
+        @"Install NeoNT4 %@ …" :
+            @"Instalar NeoNT4 %@…",
+        @"Download NeoNT4 %@ …" :
+            @"Descargar NeoNT4 %@…",
         @"Install updates automatically" :
             @"Instalar actualizaciones automáticamente",
-        @"NeoNT35 asks GitHub once a day for a new version and installs it the next time it starts." :
-            @"NeoNT35 consulta GitHub una vez al día y, si hay una versión nueva, la instala la próxima vez que se inicia.",
+        @"NeoNT4 asks GitHub once a day for a new version and installs it the next time it starts." :
+            @"NeoNT4 consulta GitHub una vez al día y, si hay una versión nueva, la instala la próxima vez que se inicia.",
         @"Settings …" :
             @"Configuración…",
-        @"Quit NeoNT35" :
-            @"Salir de NeoNT35",
+        @"Quit NeoNT4" :
+            @"Salir de NeoNT4",
         @"File" :
             @"Archivo",
         @"Open program …" :
@@ -75,8 +75,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Generar informe de fallos",
         @"Pause" :
             @"Pausar",
-        @"Pause when NeoNT35 loses focus" :
-            @"Pausar cuando NeoNT35 pierda el foco",
+        @"Pause when NeoNT4 loses focus" :
+            @"Pausar cuando NeoNT4 pierda el foco",
         @"Save state" :
             @"Guardar estado",
         @"Load latest state" :
@@ -227,8 +227,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"No se puede acceder al archivo o la carpeta. El CD no cambió.",
         @"Another fullscreen app is not supported" :
             @"No se admite otra aplicación en pantalla completa",
-        @"NeoNT35 does not currently support multiple fullscreen games. Exit fullscreen in the running game, then open the other app again." :
-            @"Por ahora, NeoNT35 no admite varios juegos en pantalla completa. Sal de la pantalla completa en el juego abierto y vuelve a abrir la otra aplicación.",
+        @"NeoNT4 does not currently support multiple fullscreen games. Exit fullscreen in the running game, then open the other app again." :
+            @"Por ahora, NeoNT4 no admite varios juegos en pantalla completa. Sal de la pantalla completa en el juego abierto y vuelve a abrir la otra aplicación.",
         @"Game machines" :
             @"Máquinas de juego",
         @"New game machine for a program …" :
@@ -315,10 +315,10 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"El programa debe estar en una unidad de la máquina, como la unidad C:.",
         @"The game machine is still running. Close it first." :
             @"La máquina de juego sigue en ejecución. Ciérrala primero.",
-        @"NeoNT35 %@ is ready" :
-            @"NeoNT35 %@ está listo",
-        @"NeoNT35 %@ is available" :
-            @"NeoNT35 %@ está disponible",
+        @"NeoNT4 %@ is ready" :
+            @"NeoNT4 %@ está listo",
+        @"NeoNT4 %@ is available" :
+            @"NeoNT4 %@ está disponible",
         @"Windows closes and starts again in the new version. Save your work first." :
             @"Windows se cierra y vuelve a iniciarse en la versión nueva. Guarda antes tu trabajo.",
         @"It was not installed yet." :
@@ -331,20 +331,20 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Abrir la página de descarga",
         @"Skip this version" :
             @"Omitir esta versión",
-        @"Another NeoNT35 is running" :
-            @"Hay otro NeoNT35 en ejecución",
-        @"Close the other game machines first. The update is installed when NeoNT35 next starts." :
-            @"Cierra primero las otras máquinas de juego. La actualización se instala la próxima vez que se inicie NeoNT35.",
+        @"Another NeoNT4 is running" :
+            @"Hay otro NeoNT4 en ejecución",
+        @"Close the other game machines first. The update is installed when NeoNT4 next starts." :
+            @"Cierra primero las otras máquinas de juego. La actualización se instala la próxima vez que se inicie NeoNT4.",
         @"Updates" :
             @"Actualizaciones",
-        @"The update helper of NeoNT35 did not start." :
-            @"El asistente de actualización de NeoNT35 no se inició.",
-        @"Another NeoNT35 is downloading an update right now." :
-            @"Otro NeoNT35 está descargando una actualización en este momento.",
+        @"The update helper of NeoNT4 did not start." :
+            @"El asistente de actualización de NeoNT4 no se inició.",
+        @"Another NeoNT4 is downloading an update right now." :
+            @"Otro NeoNT4 está descargando una actualización en este momento.",
         @"No update was installed" :
             @"No se instaló ninguna actualización",
-        @"NeoNT35 is up to date" :
-            @"NeoNT35 está actualizado",
+        @"NeoNT4 is up to date" :
+            @"NeoNT4 está actualizado",
         @"Version %@ is the newest one." :
             @"La versión %@ es la más reciente.",
         @"Settings" :
@@ -393,16 +393,16 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Rehacer",
         @"Select All" :
             @"Seleccionar todo",
-        @"Set up NeoNT35" :
-            @"Configurar NeoNT35",
+        @"Set up NeoNT4" :
+            @"Configurar NeoNT4",
         @"Install Windows NT" :
             @"Instalar Windows NT",
         @"Import Windows NT" :
             @"Importar Windows NT",
         @"Install from an image of the original Windows NT Workstation 3.51 CD: ISO, ZIP or 7z. No product key is needed." :
             @"Usa una imagen del CD original de Windows NT Workstation 3.51: ISO, ZIP o 7z. No hace falta clave de producto.",
-        @"NeoNT35 copies the installation. The original stays as it is." :
-            @"NeoNT35 copia la instalación. El original no cambia.",
+        @"NeoNT4 copies the installation. The original stays as it is." :
+            @"NeoNT4 copia la instalación. El original no cambia.",
         @"Windows Setup will restart several times." :
             @"El instalador de Windows se reiniciará varias veces.",
         @"Windows NT image, choose a file or drop it here:" :
@@ -419,8 +419,8 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Ubicación de la instalación:",
         @"Check again" :
             @"Comprobar",
-        @"Open Windows programs with NeoNT35" :
-            @"Abrir los programas de Windows con NeoNT35",
+        @"Open Windows programs with NeoNT4" :
+            @"Abrir los programas de Windows con NeoNT4",
         @"Use existing installation…" :
             @"Usar instalación existente…",
         @"Quit" :
@@ -443,14 +443,14 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"Elige una ubicación para la instalación",
         @"Choose an existing installation" :
             @"Elige una instalación existente",
-        @"No Windows NT installation found in: %@. Choose the folder that contains the WINNT35 folder." :
-            @"No se encontró Windows NT en: %@. Elige la carpeta que contiene la carpeta WINNT35.",
+        @"No Windows NT installation found in: %@. Choose the folder that contains the WINNT folder." :
+            @"No se encontró Windows NT en: %@. Elige la carpeta que contiene la carpeta WINNT.",
         @"Choose an install location that has no Windows yet." :
             @"Elige una ubicación que todavía no tenga Windows.",
         @"Import this Windows NT installation?" :
             @"¿Importar esta instalación de Windows NT?",
-        @"NeoNT35 copies %@ to %@ and starts Windows from the copy. The original stays as it is." :
-            @"NeoNT35 copia %@ en %@ e inicia Windows desde la copia. El original no cambia.",
+        @"NeoNT4 copies %@ to %@ and starts Windows from the copy. The original stays as it is." :
+            @"NeoNT4 copia %@ en %@ e inicia Windows desde la copia. El original no cambia.",
         @"Import" :
             @"Importar",
         @"Could not create the folder: %@" :

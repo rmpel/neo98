@@ -7,7 +7,7 @@ The Index page's list has no WS_CLIPSIBLINGS and lies over the tab control,
 which has it and is above it in the order of the siblings; the Search page's
 edit and button lie below the tab control. Windows repaints the page: the
 list's area shows the tab control's body, and the edit and the button show
-over it. NeoNT35 kept two rows of the list there: hiding the list invalidated
+over it. NeoNT4 kept two rows of the list there: hiding the list invalidated
 nothing in the siblings it had painted over (their visible regions did not
 change), and the native edit and button, drawn at once, would have ended
 under the tab control's later paint.

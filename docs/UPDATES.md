@@ -57,7 +57,7 @@ Neo98 then only tells you about the new version, with a link to its page:
 - the Mac app was started from the disk image or the Downloads folder; move
   it to the Applications folder first
 - you may not change the folder the package is in
-- the Linux archive `NeoNT35-linux-x64.tar.gz`; only the AppImage can replace
+- the Linux archive `NeoNT4-linux-x64.tar.gz`; only the AppImage can replace
   itself
 - the last try to install this version failed; the message says why
 
@@ -75,9 +75,9 @@ automatic, a version you skipped, and when you last said "Later". Delete it to
 start over.
 
 The folder `Updates` holds the prepared package and its state. On the Mac it is
-in `~/Library/Application Support/NeoNT35`, on Linux in `~/.cache/neo98`. The
+in `~/Library/Application Support/NeoNT4`, on Linux in `~/.cache/neo98`. The
 previous version is in `Updates/previous` on the Mac, and beside the AppImage
-under the name `.NeoNT35-x86_64.AppImage.previous` on Linux, until the new
+under the name `.NeoNT4-x86_64.AppImage.previous` on Linux, until the new
 version removes it.
 
 ## In the source

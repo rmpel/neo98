@@ -6,15 +6,15 @@
 namespace WindowsVersion
 {
 inline bool Me = false;
-// Windows NT 3.51 in C:\\WINNT35 (tools/host_registry.h). Its programs run on
-// the core like those of Windows 98, with NEONT35.DLL (guest/neont35) between.
+// Windows NT 4.0 in C:\\WINNT (tools/host_registry.h). Its programs run on
+// the core like those of Windows 98, with NEONT4.DLL (guest/neont4) between.
 inline bool Nt = false;
-inline const char *Directory() { return Nt ? "C:\\WINNT35" : "C:\\WINDOWS"; }
-inline const char *SystemDirectory() { return Nt ? "C:\\WINNT35\\SYSTEM32" : "C:\\WINDOWS\\SYSTEM"; }
+inline const char *Directory() { return Nt ? "C:\\WINNT" : "C:\\WINDOWS"; }
+inline const char *SystemDirectory() { return Nt ? "C:\\WINNT\\SYSTEM32" : "C:\\WINDOWS\\SYSTEM"; }
 // The version as GetVersion has it: the major in the low byte, the minor above.
-inline unsigned Word() { return Nt ? 0x3303 : Me ? 0x5a04 : 0x0a04; }
+inline unsigned Word() { return Nt ? 0x0004 : Me ? 0x5a04 : 0x0a04; }
 // GetVersionEx, dwBuildNumber: major, minor and build.
-inline unsigned Build() { return Nt ? 0x421 : Me ? 0x045a0bb8 : 0x040a08ae; }
+inline unsigned Build() { return Nt ? 0x565 : Me ? 0x045a0bb8 : 0x040a08ae; }
 // MS-DOS as INT 21h AX=3000h has it: 8.00 or 7.10, the major in the low byte.
 // COMMAND.COM of each ends under any other.
 inline unsigned Dos() { return Me ? 0x0008 : 0x0a07; }

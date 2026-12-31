@@ -119,10 +119,10 @@ Store::Store()
     // an AUTOEXEC.BAT line (src/x86_environment.cpp). No C:\TEMP and no
     // C:\Documents: Win98 has neither.
     U present = Invalid;
-    if (Lookup("C:\\WINDOWS", present) && !Lookup("C:\\WINNT35\\SYSTEM32\\WINSRV.DLL", present))
+    if (Lookup("C:\\WINDOWS\\SYSTEM.DAT", present) && !Lookup("C:\\WINNT\\SYSTEM32\\WINSRV.DLL", present))
     {
         windows_nt = true;
-        MakeDirectory("C:\\WINNT35\\TEMP");
+        MakeDirectory("C:\\WINNT\\TEMP");
         return;
     }
     MakeDirectory("C:\\WINDOWS");
@@ -720,10 +720,11 @@ U Store::Lookup(const char *path, U &node) const
     {
         char other[260];
         const auto look = [&](const char *folder, const char *tail) {
-            return snprintf(other, sizeof other, "C:\\WINNT35%s%s", folder, tail) < int(sizeof other) ? Lookup(other, node) : 206u;
+            return snprintf(other, sizeof other, "C:\\WINNT%s%s", folder, tail) < int(sizeof other) ? Lookup(other, node) : 206u;
         };
-        if (const char *tail = Below(rest, "\\FONTS")) return look("\\SYSTEM", tail);
         const char *tail = Below(rest, "\\SYSTEM");
+        // The desktop and the Start menu are those of the user.
+        if (!tail && (Below(rest, "\\START MENU") || Below(rest, "\\DESKTOP"))) return look("\\PROFILES\\ADMINISTRATOR", rest);
         if (!tail) return look("", rest);
         const U error = look("\\SYSTEM32", tail);
         return error && !look("\\SYSTEM", tail) ? 0 : error;
@@ -1006,7 +1007,7 @@ U Store::MakeDirectory(const char *path)
     U error = Parent(path, parent, name);
     if (error)
         return error;
-    if (Child(parent, name) != Invalid)
+    if (Child(parent, name) != Invalid || (windows_nt && BelowWindows(path) && !Lookup(path, node)))
         return 183;
     error = New(parent, name, 16, node);
     if (!error)

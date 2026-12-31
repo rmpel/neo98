@@ -5,7 +5,7 @@
 USER makes the edit field of a combo box with ES_NOHIDESEL, so the edit
 keeps drawing its selection when it loses the focus; the combo box takes it
 away itself: on EN_KILLFOCUS its kill-focus helper sets the selection to 0,0,
-closes the list and sends CBN_KILLFOCUS. NeoNT35 only sent CBN_KILLFOCUS, and
+closes the list and sends CBN_KILLFOCUS. NeoNT4 only sent CBN_KILLFOCUS, and
 the text the focus had selected stayed highlighted.
 
 tools/combo_selection_fixture.c gives a drop-down combo box the focus (its

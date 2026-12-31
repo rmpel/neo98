@@ -4,7 +4,7 @@
 """Window procedures stand in each other as deep as the stack allows.
 
 Windows has no number of its own for it; a thread ends with a stack overflow
-when its stack is full. NeoNT35 stopped a program at 32 levels, and the browser
+when its stack is full. NeoNT4 stopped a program at 32 levels, and the browser
 window of Ulead Photo Explorer 7 (a dialog and a toolbar in the innermost of
 three nested splitters) passes that while it is laid out: every start ended
 with "Window callback nesting exceeded".

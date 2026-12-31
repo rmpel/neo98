@@ -6,7 +6,7 @@ tools/recycle_folder_fixture.c deletes D:\\BBFOLDER and D:\\BBFILE.TXT into the
 Recycle Bin and lists it twice through SHELL32's folder object, as the
 Recycle Bin's window does. SHELL32 checks each record of INFO2 against the
 files FindFirstFileA("D:\\RECYCLED\\D*.*") finds; the folder is DD0, without
-an extension, and NeoNT35's search did not find it: SHELL32 marked its record
+an extension, and NeoNT4's search did not find it: SHELL32 marked its record
 purged (0 as the first byte of the path) and the window stayed empty
 (docs/FILE-SEARCH.md). Windows 98 SE lists both.
 

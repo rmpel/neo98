@@ -31,7 +31,7 @@ def main():
     p.add_argument('--host', type=Path, default=ROOT/'build/native-app/neo98-host')
     p.add_argument('--source', type=Path, default=__import__('pathlib').Path(__import__('os').environ.get('NEO98_WIN98_ROOT') or ROOT / 'build/win98-c'))
     p.add_argument('--registry', type=Path, help='the journal of --source (default: the one beside it)')
-    p.add_argument('--settings', type=Path, default=Path.home()/'Library/Application Support/NeoNT35/settings.ini')
+    p.add_argument('--settings', type=Path, default=Path.home()/'Library/Application Support/NeoNT4/settings.ini')
     p.add_argument('--drive-d', type=Path, default=external_path('NEO98_COLLECTION'))
     p.add_argument('--out', type=Path, default=ROOT/'build/explorer-user-host')
     p.add_argument('--check-restore', action='store_true')

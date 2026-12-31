@@ -18,7 +18,7 @@ namespace X86
 unsigned Application::NtServiceCall(unsigned service, unsigned arguments)
 {
     const auto *entry = Win98NtServices::Find(service);
-    // NTDLL of Windows NT asks its kernel for everything NEONT35.DLL does not
+    // NTDLL of Windows NT asks its kernel for everything NEONT4.DLL does not
     // answer before; a caller there expects a status.
     if (!entry && WindowsVersion::Nt)
     {

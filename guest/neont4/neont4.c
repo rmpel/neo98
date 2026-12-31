@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// NEONT35.DLL: what Windows NT 3.51 has and the core of Neo98 has not.
+// NEONT4.DLL: what Windows NT 4.0 has and the core of Neo98 has not.
 // Neo98's KERNEL32, USER32, GDI32 and ADVAPI32 are those of Windows 98, where
 // most Unicode functions only answer ERROR_CALL_NOT_IMPLEMENTED. The programs
 // of NT are Unicode programs. The loader binds such an import of theirs to the
@@ -246,7 +246,19 @@ static LRESULT Up(Next next, void *c, HWND h, UINT m, WPARAM w, LPARAM l)
 }
 static LRESULT CallIt(void *p, HWND h, UINT m, WPARAM w, LPARAM l) { return ((Proc)p)(h, m, w, l); }
 static LRESULT CallCore(void *p, HWND h, UINT m, WPARAM w, LPARAM l) { return CallWindowProcA((WNDPROC)p, h, m, w, l); }
-static LRESULT WINAPI FromAnsi(Proc p, HWND h, UINT m, WPARAM w, LPARAM l) { return Up(CallIt, p, h, m, w, l); }
+// A control asks its parent whether it takes ANSI or Unicode notifications.
+// The core only knows ANSI windows, so a Unicode one answers here.
+#define WM_FORMAT 0x55
+#define ASKED_WIDE(m, l) ((m) == WM_FORMAT && (l) == 3)
+#define WIDE_ANSWER 2
+static LRESULT WINAPI FromAnsi(Proc p, HWND h, UINT m, WPARAM w, LPARAM l)
+{
+    const LRESULT r = Up(CallIt, p, h, m, w, l);
+    // Zero comes from a dialog procedure that leaves it to the dialog.
+    if (r || !ASKED_WIDE(m, l) || GetClassLongA(h, GCW_ATOM) != 0x8002) return r;
+    SetWindowLongA(h, DWL_MSGRESULT, WIDE_ANSWER);
+    return TRUE;
+}
 static LRESULT WINAPI ToAnsi(Proc p, HWND h, UINT m, WPARAM w, LPARAM l) { return Down(CallCore, p, h, m, w, l); }
 LRESULT WINAPI N_CallWindowProcW(Proc p, HWND h, UINT m, WPARAM w, LPARAM l)
 {
@@ -264,10 +276,10 @@ static LRESULT CallFrame(void *c, HWND h, UINT m, WPARAM w, LPARAM l) { return D
 typedef struct { U flags, time; DWORD *result; } Timed;
 static LRESULT CallTimed(void *c, HWND h, UINT m, WPARAM w, LPARAM l) { Timed *t = c; return SendMessageTimeoutA(h, m, w, l, t->flags, t->time, t->result); }
 LRESULT WINAPI N_SendMessageW(HWND h, UINT m, WPARAM w, LPARAM l) { return Down(CallSend, 0, h, m, w, l); }
-LRESULT WINAPI N_DefWindowProcW(HWND h, UINT m, WPARAM w, LPARAM l) { return Down(CallDef, 0, h, m, w, l); }
-LRESULT WINAPI N_DefDlgProcW(HWND h, UINT m, WPARAM w, LPARAM l) { return Down(CallDlg, 0, h, m, w, l); }
-LRESULT WINAPI N_DefMDIChildProcW(HWND h, UINT m, WPARAM w, LPARAM l) { return Down(CallMdi, 0, h, m, w, l); }
-LRESULT WINAPI N_DefFrameProcW(HWND h, HWND c, UINT m, WPARAM w, LPARAM l) { return Down(CallFrame, c, h, m, w, l); }
+LRESULT WINAPI N_DefWindowProcW(HWND h, UINT m, WPARAM w, LPARAM l) { return ASKED_WIDE(m, l) ? WIDE_ANSWER : Down(CallDef, 0, h, m, w, l); }
+LRESULT WINAPI N_DefDlgProcW(HWND h, UINT m, WPARAM w, LPARAM l) { return ASKED_WIDE(m, l) ? WIDE_ANSWER : Down(CallDlg, 0, h, m, w, l); }
+LRESULT WINAPI N_DefMDIChildProcW(HWND h, UINT m, WPARAM w, LPARAM l) { return ASKED_WIDE(m, l) ? WIDE_ANSWER : Down(CallMdi, 0, h, m, w, l); }
+LRESULT WINAPI N_DefFrameProcW(HWND h, HWND c, UINT m, WPARAM w, LPARAM l) { return ASKED_WIDE(m, l) ? WIDE_ANSWER : Down(CallFrame, c, h, m, w, l); }
 LRESULT WINAPI N_SendDlgItemMessageW(HWND h, int id, UINT m, WPARAM w, LPARAM l)
 {
     h = GetDlgItem(h, id);
@@ -801,6 +813,17 @@ BOOL WINAPI N_GetUserNameW(W *b, DWORD *n)
     *n = k;
     return TRUE;
 }
+// NT always names a desktop and a title; without one given, the title is the
+// path of the program. RASMAN.DLL searches in it without a look at the pointer.
+void WINAPI N_GetStartupInfoA(STARTUPINFOA *s)
+{
+    static char path[MAX_PATH];
+    GetStartupInfoA(s);
+    if (!s->lpDesktop) s->lpDesktop = "WinSta0\\Default";
+    if (s->lpTitle) return;
+    if (!*path) GetModuleFileNameA(0, path, sizeof path);
+    s->lpTitle = path;
+}
 void WINAPI N_GetStartupInfoW(STARTUPINFOW *s)
 {
     // The strings live as long as the process; made once.
@@ -809,11 +832,11 @@ void WINAPI N_GetStartupInfoW(STARTUPINFOW *s)
     if (!made)
     {
         STARTUPINFOA a;
-        GetStartupInfoA(&a);
+        N_GetStartupInfoA(&a);
         memcpy(&kept, &a, sizeof kept);
         kept.lpReserved = 0;
-        kept.lpDesktop = (LPWSTR)Widen(a.lpDesktop ? a.lpDesktop : "WinSta0\\Default");
-        kept.lpTitle = (LPWSTR)Widen(a.lpTitle ? a.lpTitle : "");
+        kept.lpDesktop = (LPWSTR)Widen(a.lpDesktop);
+        kept.lpTitle = (LPWSTR)Widen(a.lpTitle);
         made = TRUE;
     }
     *s = kept;
@@ -1353,6 +1376,20 @@ U WINAPI N_NtQueryInformationProcess(HANDLE p, U what, void *b, U n, DWORD *got)
 }
 U WINAPI N_NtQuerySystemInformation(U what, void *b, U n, DWORD *got) { (void)what; (void)b; (void)n; if (got) *got = 0; return STATUS_NOT_IMPLEMENTED; }
 U WINAPI N_NtSetSystemInformation(U what, void *b, U n) { (void)what; (void)b; (void)n; return STATUS_NOT_IMPLEMENTED; }
+// Programs ask the kernel itself only for pipes and devices of NT's services,
+// and those are not there. Any other answer makes RPC try again and again.
+U WINAPI N_NtCreateFile(HANDLE *h, U access, void *o, void *io, void *size, U attributes, U share, U how, U options, void *ea, U bytes)
+{
+    (void)access; (void)o; (void)io; (void)size; (void)attributes; (void)share; (void)how; (void)options; (void)ea; (void)bytes;
+    *h = 0;
+    return 0xc0000034;
+}
+U WINAPI N_NtOpenFile(HANDLE *h, U access, void *o, void *io, U share, U options)
+{
+    (void)access; (void)o; (void)io; (void)share; (void)options;
+    *h = 0;
+    return 0xc0000034;
+}
 U WINAPI N_NtOpenSymbolicLinkObject(HANDLE *h, U a, void *o) { (void)h; (void)a; (void)o; return 0xc0000034; }
 U WINAPI N_NtQuerySymbolicLinkObject(HANDLE h, void *s, DWORD *n) { (void)h; (void)s; (void)n; return 0xc0000008; }
 U WINAPI N_NtCreatePagingFile(void *a, void *b, void *c, U d) { (void)a; (void)b; (void)c; (void)d; return 0; }
@@ -1643,6 +1680,8 @@ void WINAPI N_RtlRaiseException(const EXCEPTION_RECORD *e)
     RaiseException(e->ExceptionCode, e->ExceptionFlags & 1, e->NumberParameters, e->ExceptionInformation);
 }
 void WINAPI N_RtlRaiseStatus(U status) { RaiseException(status, 1, 0, 0); }
+
+#include "nt4.h"
 
 // NTDLL takes and frees the memory of strings through two pointers that the
 // start of a process sets on NT. The first call through a pointer in these two

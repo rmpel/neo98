@@ -767,7 +767,7 @@ class Drive final : public Volume::Backend
         std::string relative, parent, parent_host, name, host;
         Record *record = nullptr;
     };
-    std::string root, description, label = "NeoNT35";
+    std::string root, description, label = "NeoNT4";
     bool writable = true;
     Drive *below = nullptr;
     // A read-only drive keeps the files it last read open: a program reads
@@ -1638,7 +1638,7 @@ class Drive final : public Volume::Backend
     }
     void LoadVolume(const char *fallback)
     {
-        label = fallback && *fallback ? fallback : "NeoNT35";
+        label = fallback && *fallback ? fallback : "NeoNT4";
         if (label.size() > 11)
             label.resize(11);
         FILE *file = fopen(LegacyData::ReadPath(root + "/.neo98-volume").c_str(), "r");
@@ -2763,7 +2763,7 @@ inline std::string LeafLabel(const char *path)
         text.resize(11);
     for (auto &c : text)
         c = char(Fold((unsigned char)c));
-    return text.empty() ? std::string("NeoNT35") : text;
+    return text.empty() ? std::string("NeoNT4") : text;
 }
 // The Win98 folder `python3 neo98.py setup` creates once is drive C:
 // (README.md); NEO98_WIN98_ROOT names another one.
@@ -2844,7 +2844,7 @@ inline bool Mount(const Options &options, const char *default_root = nullptr)
         }
         else
         {
-            if (!drives[next].Open(root, true, "NeoNT35"))
+            if (!drives[next].Open(root, true, "NeoNT4"))
                 return false;
             Volume::Mount('C', &drives[next++], Volume::Fixed, true);
         }

@@ -113,3 +113,20 @@ USER32 UpdatePerUserSystemParameters 1
 USER32 UserRegisterWowHandlers 2
 WINMM mmGetCurrentTask 3
 WINMM mmTaskCreate 3
+# What NT 4.0 adds.
+ADVAPI32 LsaRetrievePrivateData 3
+ADVAPI32 LsaStorePrivateData 3
+ADVAPI32 LsaAddAccountRights 4
+ADVAPI32 LsaICLookupSids 7
+ADVAPI32 LsaICLookupNames 7
+ADVAPI32 LsaGetUserName 2
+ADVAPI32 ElfRegisterEventSourceW 3
+ADVAPI32 ElfReportEventW 12
+ADVAPI32 SystemFunction031 2
+GDI32 GdiQueryFonts 3
+GDI32 GdiInitSpool 0
+GDI32 GdiGetSpoolMessage 4
+GDI32 bMakePathNameW 4
+GDI32 GetHFONT 1
+GDI32 GdiQueryTable 0
+KERNEL32 GetConsoleKeyboardLayoutNameA 1

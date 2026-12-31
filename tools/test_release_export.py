@@ -19,7 +19,7 @@ class ExportTest(unittest.TestCase):
             (root / 'tools/release_exclusions.json').write_text('{}')
             (root / 'tools/state_corpus').mkdir()
             (root / 'tools/state_corpus/private.xz').write_bytes(b'private')
-            (root / 'neo98.py').write_text('print("NeoNT35")')
+            (root / 'neo98.py').write_text('print("NeoNT4")')
             (root / 'docs' / 'bugs').mkdir(parents=True)
             (root / 'docs' / 'bugs' / 'private.txt').write_text('private evidence')
             git = ['git', '-C', str(root), '-c', 'user.name=t', '-c', 'user.email=t@t']

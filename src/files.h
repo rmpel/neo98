@@ -70,7 +70,7 @@ class Store
     Store &operator=(const Store &) = delete;
     const Node *Get(U node) const;
     U Lookup(const char *absolute, U &node) const;
-    // Drive C: has Windows NT in C:\WINNT35 and no C:\WINDOWS. The core and
+    // Drive C: has Windows NT in C:\WINNT and no C:\WINDOWS. The core and
     // many programs name the folder of Windows 98; there it means that of NT:
     // SYSTEM is SYSTEM32, then SYSTEM, and the fonts are in SYSTEM.
     bool windows_nt = false;

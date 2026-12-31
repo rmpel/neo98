@@ -48,7 +48,7 @@ inline bool Start(FILE *output = stdout)
     {
         Files::Session session(Files::System());
         unsigned layer = 0;
-        WindowsVersion::Nt = !Files::System().Lookup("C:\\WINNT35\\SYSTEM32\\NEONT35.DLL", layer);
+        WindowsVersion::Nt = !Files::System().Lookup("C:\\WINNT\\SYSTEM32\\NEONT4.DLL", layer);
         const bool found = ReadGuestFile(session, "C:\\WINDOWS\\SYSTEM.DAT", system) &&
                            ReadGuestFile(session, "C:\\WINDOWS\\USER.DAT", user);
         if (found || WindowsVersion::Nt)
@@ -72,7 +72,7 @@ inline bool Start(FILE *output = stdout)
             }
             static const char *const names[] = {"SYSTEM", "SOFTWARE", "DEFAULT"};
             for (unsigned i = 0; WindowsVersion::Nt && i < 3; ++i)
-                if (ReadGuestFile(session, (std::string("C:\\WINNT35\\SYSTEM32\\CONFIG\\") + names[i]).c_str(), nt[i]))
+                if (ReadGuestFile(session, (std::string("C:\\WINNT\\SYSTEM32\\CONFIG\\") + names[i]).c_str(), nt[i]))
                 {
                     hives.nt[i] = nt[i].data();
                     hives.nt_size[i] = unsigned(nt[i].size());
@@ -83,7 +83,7 @@ inline bool Start(FILE *output = stdout)
     const auto &store = Registry::System();
     Registry::StartFrom(nullptr);
     const unsigned error = Registry::SystemInitializationError();
-    const char *const sources[] = {"nothing", "image", WindowsVersion::Nt ? "hives C:\\WINNT35\\SYSTEM32\\CONFIG" : "hives C:\\WINDOWS\\SYSTEM.DAT C:\\WINDOWS\\USER.DAT"};
+    const char *const sources[] = {"nothing", "image", WindowsVersion::Nt ? "hives C:\\WINNT\\SYSTEM32\\CONFIG" : "hives C:\\WINDOWS\\SYSTEM.DAT C:\\WINDOWS\\USER.DAT"};
     fprintf(output, "NEO98 HOST registry starts from %s keys=%u values=%u lan=%u error=%u\n",
            sources[store.start.source < 3 ? store.start.source : 0], store.start.keys, store.start.values,
            store.start.network ? 1u : 0u, error);

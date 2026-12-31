@@ -1,61 +1,53 @@
-# TODO: from Neo98 to NeoNT35
+# TODO: from Neo98 to NeoNT4
+
+**WIP: this is not fully working yet.**
 
 ## Why this branch must not be merged into Neo98
 
-NeoNT35 is meant to be its own program, in its own repository. It runs Windows
-NT Workstation 3.51; Neo98 runs Windows 98. It started from neoME, the same
-thing for Windows Me (branch `neome-do-not-merge-upstream`, whose `TODO.md`
-has the history of that version).
-
-It has its own name, folders and icon, and an installer for the CD of Windows
-NT 3.51 only.
+NeoNT4 is meant to be its own program, in its own repository. It runs Windows
+NT Workstation 4.0; Neo98 runs Windows 98. It started from NeoNT35, the same
+thing for Windows NT 3.51 (branch `neont35-do-not-merge-upstream`), which came
+from neoME (branch `neome-do-not-merge-upstream`). Their `TODO.md` files have
+the history.
 
 ## How it works
 
-The core of Neo98 is an implementation of the system of Windows 98: KERNEL32,
-USER32, GDI32, ADVAPI32 and WINMM. The programs and the other libraries come
-from the CD of Windows NT.
+As NeoNT35: the core of Neo98 plays the system, and the programs and the other
+libraries come from the CD of Windows NT. What differs for 4.0:
 
-- **`NEONT35.DLL`** (`guest/neont35`) gives the functions Windows NT has and
-  Windows 98 does not: the Unicode ones, the NT services NTDLL asks for, and
-  the process block programs read directly. The core looks there first.
-- **The tables of Windows NT** (code pages, languages, sort order, cursors,
-  icons, menus, colours) are read from its `*.NLS` files and `WINSRV.DLL`
-  (`tools/host_windows_data_nt.h`).
-- **The registry** starts from the hives of the CD (`src/nt_registry_hive.h`),
-  and the settings files go to the registry the way NT maps them
-  (`src/nt_ini_mapping.h`).
-- **Setup** (`tools/setup_winnt.py`) reads the CD image, unpacks every file and
-  puts it where `TXTSETUP.SIF` says. It needs no QEMU, no other programs and
-  no product key, and takes a few seconds. Program Manager gets its groups at
-  the first start, from NT's own list.
+- **`NEONT4.DLL`** (`guest/neont4`) gives the functions Windows NT has and
+  Windows 98 does not; `nt4.h` holds what 4.0 adds. The core looks there first.
+- **Setup** (`tools/setup_winnt.py`) also carries out the INF files of the CD
+  (`tools/nt_inf.py`): files, registry values and shortcuts.
+- **`LINKS.EXE`** (`guest/neont4/links.c`) makes the shortcuts of the Start
+  menu at the first start.
+- **The shell** is `EXPLORER.EXE`. There is no service manager; the layer
+  answers as if the services have started, or are not there.
 
 - `[x]` done or checked, `[~]` works but not finished, `[ ]` not started
 
 ## Works
 
-- [x] Installing from the original CD image with the app; all 1682 files are the same as in a separate extraction
-- [x] Start without any file of Windows 98 or Me; Program Manager with its groups and icons
-- [x] File Manager, Control Panel, Command Prompt, Notepad, Write (reading), Paintbrush, Calculator, Clock, Cardfile, Character Map, Solitaire, Minesweeper, FreeCell, Registry Editor, Performance Monitor, Windows Help, WINMSD
-- [x] Calculator, Minesweeper and FreeCell of Windows Me
+- [x] Installing from the CD image with the script, without a product key
+- [x] The desktop, Start menu and taskbar; My Computer, folder windows and Windows NT Explorer
+- [x] Control Panel with its 28 items; System and Display open
+- [x] Command Prompt, WordPad, Paint, Notepad, Calculator, Minesweeper, File Manager, Windows Help
 
 ## Left to do
 
-- [ ] Text typed into a new document in Write gets a wrong, tiny font
-- [ ] Sound and media: Media Player, CD Player and Volume Control find no driver
-- [ ] Services: Print Manager, ClipBook, User Manager, Event Viewer, Chat and Mail start, but say that a service is missing
-- [ ] Backup and Terminal find no tape drive or serial port; Books Online asks where its files are; Disk Administrator does not get past its first check
-- [ ] Look: windows have the frames of Windows 95; NT 3.51 looks like Windows 3.1. NT 3.51 has no Marlett font, so the signs on the buttons are drawn here (`src/frame_glyphs.h`)
-- [ ] The log-on window, and the user and computer name (`Administrator` on `MACHINENAME`)
-- [ ] Test Office from CD, and more programs from the time of Windows 98 and Me. Many ask for functions Windows NT 3.51 never had (Notepad, Paint and WordPad of Me do); those need a program made for 3.51, as on a real one
-- [ ] Setup from a CD in the drive; now an image (ISO, or in a ZIP or 7z)
-- [ ] Setup of the server version, other languages, and Service Pack 5
-- [ ] Use an existing drive with Windows NT (the import knows 98 and Me only)
-- [ ] The app starts setup with the Python of the Xcode Command Line Tools; a release has to bring its own
-- [ ] Linux: the assistant and the package still install Windows Me (`tools/linux_setup.py`, `tools/linux_app.py`)
-- [ ] `tools/setup_winme.py` and what only it uses can go
-- [ ] The documents in `docs/` and the messages in Spanish still describe Neo98 or neoME
-- [ ] Own repository, bundle identifier (now `local.neont35`) and address for updates
+- [ ] Build and try the app and its setup assistant; its texts still say 3.51
+- [ ] Task Manager does not appear
+- [ ] The picture in System Properties has a pink background
+- [ ] "Registered to" shows the name from the CD's own registry; setup has to ask for one
+- [ ] `RTUTILS.DLL` (dial-up networking) and `MOUSE.DLL` (Control Panel) are not found
+- [ ] Sound and media
+- [ ] The other Control Panel items, the administrative tools and the services
+- [ ] Test Office from CD, and programs from the time of Windows 98 and Me
+- [ ] The rest of the regression tests
+- [ ] Setup from a CD in the drive; the server version, other languages and service packs
+- [ ] Linux: the assistant and the package still install Windows Me
+- [ ] An icon of its own; bundle identifier and address for updates
+- [ ] Take the fixes that also help over to NeoNT35: Unicode notifications (`WM_NOTIFYFORMAT`), the start-up title, `NtCreateFile`
 
 ## Found on the way, and also in Neo98
 

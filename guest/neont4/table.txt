@@ -25,7 +25,6 @@ KERNEL32 GetPrivateProfileIntW ssis
 KERNEL32 WriteProfileStringW sss
 KERNEL32 WritePrivateProfileStringW ssss
 KERNEL32 GetDriveTypeW s
-KERNEL32 CreateEventW iiis
 KERNEL32 OpenEventW iis
 KERNEL32 CreateMutexW iis
 KERNEL32 OpenMutexW iis
@@ -139,3 +138,10 @@ WINMM mciSendStringW sbni E
 WINMM mciGetErrorStringW ibn
 WINMM mmioOpenW sii
 WINMM mmioRenameW ssii
+# What NT 4.0 adds.
+KERNEL32 GetFileAttributesExW sii
+KERNEL32 CallNamedPipeW siiiiii
+KERNEL32 BuildCommDCBW si
+KERNEL32 GetDefaultCommConfigW sii
+KERNEL32 SetDefaultCommConfigW sii
+KERNEL32 CommConfigDialogW sii

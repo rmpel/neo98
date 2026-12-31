@@ -10,7 +10,7 @@ CreateProcess(path, NULL), and closes it with a posted WM_CLOSE, File > Exit
 to another program and came back or not; it answers No when WordPad asks to
 save. Windows 98 SE under QEMU ends WordPad with exit code 0 in every case
 and asks only for the changed document. CreateProcess(path, NULL) hands the
-child the path in quotes when it holds a space: NeoNT35 handed it over bare,
+child the path in quotes when it holds a space: NeoNT4 handed it over bare,
 WordPad looked for the document "Files\\Accessories\\WORDPAD.EXE", said it
 could not find it, and a WM_CLOSE posted under that message closed the
 frame and crashed WordPad (exception C0000005 at 0000000A).

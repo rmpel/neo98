@@ -898,6 +898,7 @@ const ApiSpec specs[] = {{"NEO98TOUCH.DLL", "Neo98TouchGetCaps", 3},
                          {"USER32.DLL", "RegisterClipboardFormatA", 1},
                          {"USER32.DLL", "GetShellWindow", 0},
                          {"USER32.DLL", "SetShellWindow", 1},
+                         {"USER32.DLL", "RegisterShellHook", 2}, // for NEONT4.DLL
                          {"SHELL32.DLL", "Control_RunDLL", 4},
                          {"SHELL32.DLL", "Control_RunDLLA", 4},
                          {"SHELL32.DLL", "ShellExecuteA", 6},
@@ -2121,7 +2122,9 @@ void Normalize(char *text)
     text[out] = 0;
 }
 } // namespace
-namespace {unsigned next_process_identity=1,next_thread_identity=1;}
+// The shell of NT takes a process number up to 32 for an error of ShellExecute,
+// so the numbers start above that, as they do on NT.
+namespace {unsigned next_process_identity=64,next_thread_identity=1;}
 // A thread identity is a word. The first 65535 threads of a session get a
 // fresh one each; after that the count starts again at one and passes over
 // the identities that threads of the session still have, as Windows gives
@@ -4291,6 +4294,7 @@ void Application::BindRoute(Import &item)
     else if(Equal(item.dll,"SHELL32.DLL") && (!strcmp(item.name,"ordinal_660") || !strcmp(item.name,"ordinal_71")))Set(RouteShellIconCache,!strcmp(item.name,"ordinal_660")?660:71);
     else if (Equal(item.dll,"SHELL32.DLL") && (!strcmp(item.name,"ordinal_100") || !strcmp(item.name,"ordinal_244"))) Set(RouteShellPolicy,!strcmp(item.name,"ordinal_100")?100:244);
     else if (Equal(item.dll,"SHELL32.DLL") && !strcmp(item.name,"ordinal_181")) Set(RouteRegisterShell);
+    else if (Equal(item.dll,"USER32.DLL") && !strcmp(item.name,"RegisterShellHook")) Set(RouteRegisterShell);
     else if(Equal(item.dll,"COMCTL32.DLL")&&!strcmp(item.name,"MenuHelp"))Set(RouteCommonControl,2);
     else if(Equal(item.dll,"COMCTL32.DLL")&&!strncmp(item.name,"ordinal_",8)){
         unsigned ordinal=0;for(const char *p=item.name+8;*p;++p)ordinal=ordinal*10+*p-'0';

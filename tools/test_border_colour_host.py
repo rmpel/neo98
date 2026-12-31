@@ -20,7 +20,7 @@ windows with these styles.
     border width, then with a caption one pixel of COLOR_3DFACE; a dialog
     frame is the edge and COLOR_3DFACE. Each colour is the scheme's.
 
-NeoNT35 drew every such border in a fixed grey, the static edge not at all;
+NeoNT4 drew every such border in a fixed grey, the static edge not at all;
 the body of a frame stayed a fixed grey whatever the scheme, without the
 border colours, and a static painted from its WM_PAINT got no frame. The
 scroll bar control laid its bar over its whole window, under its frame,

@@ -6,7 +6,7 @@ tools/taskman_fixture.c starts TASKMAN.EXE and writes whether its window
 shows with its list, whether it answers a sent WM_NULL and whether WM_CLOSE
 ends it; in Windows 95 and 98 all four are 1. Task Manager subclasses its
 LISTBOX and hands WM_NCPAINT to the class procedure, and the list paints
-before anything else of the screen: NeoNT35 owed that list its whole frame at
+before anything else of the screen: NeoNT4 owed that list its whole frame at
 the start of each paint and sent it WM_NCPAINT without end
 (src/user.cpp, PaintControlSurface), and the host hung. The host run has a
 time limit, so the test fails instead.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The fourth set of entries: what Windows 98 SE answers and NeoNT35 now does.
+"""The fourth set of entries: what Windows 98 SE answers and NeoNT4 now does.
 
 tools/windows_entries4_fixture.c (ENT32.EXE) starts
 tools/windows_entries4_win16_fixture.asm (ENT16.EXE) and forwards its lines,
@@ -31,7 +31,7 @@ after the first had found no file name field to fill):
 The lines of the session (the modules of System Information, the classes,
 the local heap's places) are checked for what they must hold, not compared;
 the rows of System Information of the modules both name alike are compared.
-KNOWN lists where NeoNT35 is not Windows 98 SE, with the reason. The keyboard
+KNOWN lists where NeoNT4 is not Windows 98 SE, with the reason. The keyboard
 layout is US English, as in the measured Windows.
 
     build/analysis-venv/bin/python tools/test_windows_entries4_host.py [--no-build]
@@ -244,7 +244,7 @@ def build_fixtures(out: Path) -> tuple[Path, Path]:
 def normal(line):
     """What of a line is compared: control characters spelled out, the flags
     of a segment in GetCodeInfo (KRNL386 keeps its own bits of a loaded
-    segment there; NeoNT35 answers the file's, docs/KNOWN-GAPS.md) and the
+    segment there; NeoNT4 answers the file's, docs/KNOWN-GAPS.md) and the
     size of the screen a monitor has."""
     line = ''.join(c if 32 <= ord(c) != 127 else '\\x%02x' % ord(c) for c in line)
     line = re.sub(r'^(codeinfo [^=]+=\d+:[0-9a-f]+,[0-9a-f]+,)[0-9a-f]+,', r'\g<1>*,', line)
@@ -338,7 +338,7 @@ def main():
         if not okay:
             print(f'     Neo98: {mine}')
     if len(have) != len(want):
-        print(f'FAIL NeoNT35 wrote {len(have)} lines of the kind compared, Windows {len(want)}')
+        print(f'FAIL NeoNT4 wrote {len(have)} lines of the kind compared, Windows {len(want)}')
         for line in have[len(want):]:
             print(f'     Neo98: {line}')
         failed += 1
@@ -353,7 +353,7 @@ def main():
     listed = {line[6:].split('|')[0] for line in got if line.startswith('msi16 ')}
     for name in SAME_MODULES:
         if name not in listed:
-            print(f'     NeoNT35 does not list {name}')
+            print(f'     NeoNT4 does not list {name}')
     if failed:
         print(f'windows entries 4: {failed} checks fail; log: {out / "log.txt"}')
         return 1

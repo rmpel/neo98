@@ -10,7 +10,7 @@ SE under QEMU (WINDOWS98): the first thread's window is active in its thread
 but not the foreground, the third thread's window comes to the front. The
 first use of a thread's queue renews the start permission (User::
 InitThreadInput, docs/ACTIVATION-QUEUES.md), but the first thread's queue is
-there from the start. NeoNT35 set it up at the first message read and brought
+there from the start. NeoNT4 set it up at the first message read and brought
 the first thread's window to the front.
 
     build/analysis-venv/bin/python tools/test_queue_start_host.py [--no-build]

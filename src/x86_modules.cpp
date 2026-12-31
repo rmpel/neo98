@@ -131,7 +131,7 @@ unsigned Application::SearchModuleFile(const char *name, char (&path)[260], char
         locations[count++] = directory;
         locations[count++] = files.current;
         locations[count++] = WindowsVersion::SystemDirectory();
-        locations[count++] = "C:\\WINNT35\\SYSTEM";
+        locations[count++] = "C:\\WINNT\\SYSTEM";
         locations[count++] = WindowsVersion::Directory();
         locations[count++] = "C:\\WINDOWS\\SYSTEM";
     }
@@ -756,7 +756,7 @@ unsigned Application::ModuleProcedure(unsigned index, const char *name, unsigned
     if (index >= ModuleCapacity || !modules[index].kind || modules[index].unloading || recursion >= 16)
         return 0;
     auto &m = modules[index];
-    // On Windows NT a function of NEONT35.DLL stands before the one of the same
+    // On Windows NT a function of NEONT4.DLL stands before the one of the same
     // name in the core's DLLs and in NTDLL; the layer itself gets the core's.
     if (WindowsVersion::Nt && name && (m.kind == 2 || Same(Leaf(m.path), "NTDLL.DLL")) && binding_module != nt_layer)
     {
@@ -764,11 +764,11 @@ unsigned Application::ModuleProcedure(unsigned index, const char *name, unsigned
         {
             nt_layer = Missing; // while it loads, nothing goes through it
             const unsigned saved = binding_module, error = last_error;
-            nt_layer = LoadModule("C:\\WINNT35\\SYSTEM32\\NEONT35.DLL", index);
+            nt_layer = LoadModule("C:\\WINNT\\SYSTEM32\\NEONT4.DLL", index);
             if (nt_layer == Missing)
             {
                 char text[80];
-                snprintf(text, sizeof text, "NEONT35.DLL did not load, error=%u", last_error);
+                snprintf(text, sizeof text, "NEONT4.DLL did not load, error=%u", last_error);
                 if (log) log(text);
             }
             binding_module = saved;

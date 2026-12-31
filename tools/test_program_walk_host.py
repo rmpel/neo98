@@ -3,9 +3,9 @@
 """What going through Windows 98's own programs found, against Windows 98 SE.
 
 tools/program_walk_fixture.c, run once in the real Windows 98 SE under QEMU
-(30 November 2026) and here in NeoNT35 on a
+(30 November 2026) and here in NeoNT4 on a
 copy of setup's drive C:. EXPECTED holds the lines of the real Windows; each
-line of NeoNT35's run must be the same.
+line of NeoNT4's run must be the same.
 
 - list: Disk Cleanup's list (an owner-drawn list box of fixed height in a
   dialog) and list boxes with WS_HSCROLL and no horizontal extent.

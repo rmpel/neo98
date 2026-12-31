@@ -1514,6 +1514,7 @@ static const struct { const char *dll, *name; unsigned ordinal; } NativeExportAl
     {"USER32.DLL", "RegisterDeviceNotificationA", 478},
     {"USER32.DLL", "RegisterHotKey", 480},
     {"USER32.DLL", "RegisterNetworkCapabilities", 482},
+    {"USER32.DLL", "RegisterShellHook", 0},
     {"USER32.DLL", "RegisterSystemThread", 483},
     {"USER32.DLL", "RegisterWindowMessageA", 485},
     {"USER32.DLL", "ReleaseCapture", 487},

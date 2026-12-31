@@ -36,7 +36,7 @@
         "USER.EXE": {
           "size": 557536,
           "sha256": "90c27817c279144097524a8663745ccacbdc88eb400abd24851dc21407747812",
-          "note": "Setup personalizes USER.EXE with the registered name NeoNT35. sha256 pins the original cabinet bytes."
+          "note": "Setup personalizes USER.EXE with the registered name NeoNT4. sha256 pins the original cabinet bytes."
         },
         "DIBENG.DLL": {
           "size": 203168,

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build build/NeoNT35.app and build/NeoNT35.dmg (docs/BUILDING.md).
+"""Build build/NeoNT4.app and build/NeoNT4.dmg (docs/BUILDING.md).
 
     python3 neo98.py app # the bundle
     python3 neo98.py dmg # the bundle in a disk image with a link to /Applications
@@ -8,8 +8,8 @@
 The bundle carries everything the host reads at run time, so it starts on a
 Mac without this checkout, without Homebrew and without Python:
 
-    Contents/MacOS/NeoNT35 build/native-app/neo98-host, symbols stripped
-    Contents/Resources/NeoNT35.layout the fields of a saved state of this very program (tools/state_layout.py)
+    Contents/MacOS/NeoNT4 build/native-app/neo98-host, symbols stripped
+    Contents/Resources/NeoNT4.layout the fields of a saved state of this very program (tools/state_layout.py)
     Contents/MacOS/neo98-dock-helper the Dock icon of a guest program (tools/host_dock.h)
     Contents/Frameworks/ every library `otool -L` names outside the
                                        system (SDL2, the SDL3 it opens, Unicorn)
@@ -24,7 +24,7 @@ Mac without this checkout, without Homebrew and without Python:
     Contents/Resources/toolkit/ QEMU, mtools, cabextract, tesseract and Python for setup
                                        (tools/setup_toolkit.py)
     Contents/Resources/soundfonts/ the free SoundFont of Machine > MIDI instruments (tools/included_soundfont.py)
-    Contents/Resources/NeoNT35.icns the icon, drawn by this file
+    Contents/Resources/NeoNT4.icns the icon, drawn by this file
     Contents/Resources/release.json only in the packages of the release workflow: this app updates itself
                                        (write_release, docs/UPDATES.md)
     Contents/Info.plist names the app as opener of.exe,.com,.bat,.pif,.lnk,.scr and viewer of.iso,.nrg and.cue,
@@ -51,12 +51,12 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tools'))
 
 BUILD = ROOT / 'build'
-APP = BUILD / 'NeoNT35.app'
-DMG = BUILD / 'NeoNT35.dmg'
-IDENTIFIER = 'local.neont35'
+APP = BUILD / 'NeoNT4.app'
+DMG = BUILD / 'NeoNT4.dmg'
+IDENTIFIER = 'local.neont4'
 # The Python files of the assistant, relative to tools/. setup_winnt.py with
 # --user and win98_import.py import nothing else.
-SETUP_FILES = ('setup_winnt.py', 'nt_groups.py', 'win98_import.py', 'win98_c.py', 'win98_folder.py', 'win98_short_names.py',
+SETUP_FILES = ('setup_winnt.py', 'nt_inf.py', 'win98_import.py', 'win98_c.py', 'win98_folder.py', 'win98_short_names.py',
                'win98_time_zone.py', 'win98_glide_driver.py', 'win98_first_boot.py', 'win98_cabs.py', 'win98_iso.py', 'win98_source.py', 'win98_boot.py',
                'import_registry.py', 'provenance.py', 'win98_isos.json', 'update_app.py')
 SYSTEM_PREFIXES = ('/usr/lib/', '/System/')
@@ -227,7 +227,7 @@ def build_icon(target, work=None):
     # Two builds at once (two tests) each need their own work folder.
     work = Path(work) if work else BUILD / 'app-icon'
     shutil.rmtree(work, ignore_errors=True)
-    iconset = work / 'NeoNT35.iconset'
+    iconset = work / 'NeoNT4.iconset'
     iconset.mkdir(parents=True)
     master = work / 'icon-2048.png'
     draw_icon(master)
@@ -355,7 +355,7 @@ def fix_install_names(program, frameworks, renames):
 
 def document_type(name, extensions, role, types, rank='Alternate'):
     return {'CFBundleTypeName': name, 'CFBundleTypeExtensions': list(extensions), 'CFBundleTypeRole': role,
-            'LSItemContentTypes': list(types), 'LSHandlerRank': rank, 'CFBundleTypeIconFile': 'NeoNT35'}
+            'LSItemContentTypes': list(types), 'LSHandlerRank': rank, 'CFBundleTypeIconFile': 'NeoNT4'}
 
 
 def imported_type(identifier, description, extensions, conforms=('public.data',)):
@@ -375,7 +375,7 @@ GAME_SERVICE_TYPES = ('com.microsoft.windows-executable', 'at.andreas-horvath.ne
 GAME_SERVICE = {
     'NSMenuItem': {'default': 'Open as game machine'},
     'NSMessage': 'openAsGameMachine',
-    'NSPortName': 'NeoNT35',
+    'NSPortName': 'NeoNT4',
     'NSSendFileTypes': list(GAME_SERVICE_TYPES),
     'NSRequiredContext': {'NSApplicationIdentifier': 'com.apple.finder'},
     # The app may have to start first; the provider only queues the files.
@@ -464,17 +464,17 @@ def release_version():
 
 def info_plist(version, revision, minimum):
     return {
-        'CFBundleName': 'NeoNT35', 'CFBundleDisplayName': 'NeoNT35', 'CFBundleIdentifier': IDENTIFIER,
-        'CFBundleExecutable': 'NeoNT35', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
-        'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'NeoNT35',
+        'CFBundleName': 'NeoNT4', 'CFBundleDisplayName': 'NeoNT4', 'CFBundleIdentifier': IDENTIFIER,
+        'CFBundleExecutable': 'NeoNT4', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
+        'CFBundleShortVersionString': version, 'CFBundleVersion': revision, 'CFBundleIconFile': 'NeoNT4',
         'CFBundleDevelopmentRegion': 'en', 'LSMinimumSystemVersion': minimum,
         'LSApplicationCategoryType': 'public.app-category.utilities', 'NSHighResolutionCapable': True,
-        'NSCameraUsageDescription': 'NeoNT35 shares the camera with Windows NT when requested.',
-        'NSMicrophoneUsageDescription': 'NeoNT35 shares the microphone with Windows NT when a program records audio.',
-        'NSLocationWhenInUseUsageDescription': 'NeoNT35 needs location permission to display Wi-Fi network names.',
-        'NSLocationUsageDescription': 'NeoNT35 needs location permission to display Wi-Fi network names.',
+        'NSCameraUsageDescription': 'NeoNT4 shares the camera with Windows NT when requested.',
+        'NSMicrophoneUsageDescription': 'NeoNT4 shares the microphone with Windows NT when a program records audio.',
+        'NSLocationWhenInUseUsageDescription': 'NeoNT4 needs location permission to display Wi-Fi network names.',
+        'NSLocationUsageDescription': 'NeoNT4 needs location permission to display Wi-Fi network names.',
         'NSPrincipalClass': 'NSApplication', 'NSSupportsAutomaticGraphicsSwitching': True,
-        'NSHumanReadableCopyright': 'NeoNT35, GPL-2.0-or-later. Windows NT is not included.',
+        'NSHumanReadableCopyright': 'NeoNT4, GPL-2.0-or-later. Windows NT is not included.',
         'NSServices': [GAME_SERVICE],
         'CFBundleDocumentTypes': [
             document_type('Windows program', ('exe', 'com', 'scr'), 'Shell',
@@ -563,7 +563,7 @@ def build_app(build=True, target=APP):
     macos, frameworks, resources = contents / 'MacOS', contents / 'Frameworks', contents / 'Resources'
     for directory in (macos, frameworks, resources / 'setup/tools'):
         directory.mkdir(parents=True)
-    program = macos / 'NeoNT35'
+    program = macos / 'NeoNT4'
     shutil.copyfile(binary, program)
     program.chmod(0o755)
     # The DOS machine is opened with dlopen, so otool does not name it.
@@ -577,9 +577,9 @@ def build_app(build=True, target=APP):
     # Windows games and says so (tools/native_app.py, state_layout).
     layout = Path(str(binary) + '.layout')
     if layout.is_file():
-        shutil.copyfile(layout, resources / 'NeoNT35.layout')
+        shutil.copyfile(layout, resources / 'NeoNT4.layout')
     else:
-        (resources / 'NeoNT35.layout').unlink(missing_ok=True)
+        (resources / 'NeoNT4.layout').unlink(missing_ok=True)
         print(f'warning: {layout} is missing; this app saves no states of Windows programs', file=sys.stderr)
     # The Dock icon of a guest program (tools/host_dock.h): the host copies it
     # into a bundle per program at run time.
@@ -592,15 +592,15 @@ def build_app(build=True, target=APP):
     subprocess.run(['codesign', '--force', '--sign', identity, *signing_options, str(helper)], check=True, capture_output=True)
     for name in SETUP_FILES:
         shutil.copyfile(ROOT / 'tools' / name, resources / 'setup/tools' / name)
-    # What setup adds to Windows NT (guest/neont35).
+    # What setup adds to Windows NT (guest/neont4).
     (resources / 'setup/guest-programs').mkdir()
-    for name in ('NEONT35.DLL', 'GROUPS.EXE'):
-        shutil.copyfile(ROOT / 'build/neont35-dll' / name, resources / 'setup/guest-programs' / name)
+    for name in ('NEONT4.DLL', 'LINKS.EXE'):
+        shutil.copyfile(ROOT / 'build/neont4-dll' / name, resources / 'setup/guest-programs' / name)
     shutil.copyfile(ROOT / 'COPYING', resources / 'COPYING')
     shutil.copyfile(ROOT / 'THIRD_PARTY.md', resources / 'THIRD_PARTY.md')
     shutil.copytree(ROOT / 'LICENSES', resources / 'LICENSES')
     install_soundfont(resources, bool(published_version()))
-    build_icon(resources / 'NeoNT35.icns', target.with_name(target.name + '.icon'))
+    build_icon(resources / 'NeoNT4.icns', target.with_name(target.name + '.icon'))
     write_release(resources, 'macos-arm64')
     commit = revision()
     for name in ('NEO98HW.EXE', 'NEO98CAP.DRV', 'NEO98FF.DLL', 'CAMERA.EXE', 'CAMERA.LNK'):
@@ -630,7 +630,7 @@ def build_app(build=True, target=APP):
     seal(staging)
     shutil.rmtree(target, ignore_errors=True)
     staging.rename(target)
-    leftover = [name for name in dependencies(target / 'Contents/MacOS/NeoNT35')
+    leftover = [name for name in dependencies(target / 'Contents/MacOS/NeoNT4')
                 if not name.startswith(SYSTEM_PREFIXES) and not name.startswith('@rpath/')]
     for library in (target / 'Contents/Frameworks').iterdir():
         leftover += [f'{library.name}: {name}' for name in dependencies(library)
@@ -651,10 +651,10 @@ def build_dmg(build=True, app=None, target=DMG):
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
     try:
-        subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(app), str(stage / 'NeoNT35.app')], check=True)
+        subprocess.run(['cp', *(['-c'] if __import__('sys').platform == 'darwin' else ['--reflink=auto']), '-R', str(app), str(stage / 'NeoNT4.app')], check=True)
         # The window with background, arrow and icon places (tools/dmg_layout.py).
         subprocess.run([str(neo98.analysis_python()), str(ROOT / 'tools/dmg_layout.py'),
-                        str(stage / 'NeoNT35.app'), str(target)], check=True)
+                        str(stage / 'NeoNT4.app'), str(target)], check=True)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
         shutil.rmtree(target.with_name(target.name + '.layout'), ignore_errors=True)
@@ -666,10 +666,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=('app', 'dmg', 'icon'))
     parser.add_argument('--no-build', action='store_true', help='use the existing build/native-app/neo98-host')
-    parser.add_argument('--output', type=Path, help='another place for the bundle than build/NeoNT35.app')
+    parser.add_argument('--output', type=Path, help='another place for the bundle than build/NeoNT4.app')
     args = parser.parse_args(argv)
     if args.command == 'icon':
-        print(build_icon(BUILD / 'NeoNT35.icns'))
+        print(build_icon(BUILD / 'NeoNT4.icns'))
     elif args.command == 'app':
         build_app(not args.no_build, args.output or APP)
     else:

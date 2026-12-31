@@ -10,7 +10,7 @@ and LISTBOX answer 0 to WM_SETTEXT, an EDIT and a combo box with an edit 1,
 a drop-down list CB_ERR without a change; WM_GETTEXT from another process
 reads what the control shows (the selection of a drop-down list), and
 GetWindowText of another process's window the window's own text, which an
-EDIT and a combo box do not change. KNOWN lists where NeoNT35 is not Windows
+EDIT and a combo box do not change. KNOWN lists where NeoNT4 is not Windows
 98 SE.
 
     build/analysis-venv/bin/python tools/test_window_text_host.py [--no-build]
@@ -142,7 +142,7 @@ def main():
         if not okay:
             print(f'     Neo98: {mine}')
     if len(got) != len(want):
-        print(f'FAIL NeoNT35 wrote {len(got)} lines, Windows {len(want)}')
+        print(f'FAIL NeoNT4 wrote {len(got)} lines, Windows {len(want)}')
         failed += 1
     if failed:
         print(f'window text host: {failed} checks fail; log: {out / "log.txt"}')

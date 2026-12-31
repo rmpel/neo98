@@ -11,7 +11,7 @@ its ID (COMCTL32 sends the page DM_SETDEFID, and the page passes it on to
 the sheet), so Enter on the check box presses the page's button again; Enter
 sends WM_COMMAND with the default ID also for no control (lParam 0) and a
 hidden one, and nothing for a disabled one (docs/PROPERTY-SHEET-KEYS.md).
-NeoNT35's sheet kept IDOK as its default and pressed OK, and Enter sent
+NeoNT4's sheet kept IDOK as its default and pressed OK, and Enter sent
 nothing for a missing or hidden control.
 
     build/analysis-venv/bin/python tools/test_dialog_enter_host.py [--no-build]

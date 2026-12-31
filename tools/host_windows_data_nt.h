@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
-// The tables of the core out of the files of Windows NT 3.51. The core is that
+// The tables of the core out of the files of Windows NT 4.0. The core is that
 // of Windows 98, whose files hold them in its own shapes; NT has the same
 // facts in other files: the code pages (C_*.NLS), CTYPE.NLS, L_INTL.NLS,
 // SORTKEY.NLS and UNICODE.NLS, and the pictures and menus of the window manager
-// in WINSRV.DLL. Included by host_windows_data.h.
+// in USER32.DLL. Included by host_windows_data.h.
 namespace HostWindowsData {
 struct NtNls {
     Bytes ctype, casing, sortkey, sorttables, unicode;
@@ -23,7 +23,7 @@ struct NtNls {
         return (c + half(casing, base + (second + (c & 15)) * 2)) & 0xffff;
     }
     // Where table `number` of UNICODE.NLS starts, in bytes; each begins with
-    // its length in words.
+    // its length in words. NT 4.0 has two for the kinds of Chinese before the last.
     size_t table(unsigned number) const {
         size_t at = 0;
         while (number-- && half(unicode, at)) at += half(unicode, at) * 2;
@@ -31,7 +31,7 @@ struct NtNls {
     }
     // The character without its mark, for one that can be taken apart.
     unsigned plain(unsigned c) const {
-        const size_t base = table(6) + 2;
+        const size_t base = table(8) + 2;
         const unsigned first = half(unicode, base + (c >> 8) * 2), second = half(unicode, base + (first + ((c >> 4) & 15)) * 2);
         const size_t leaf = base + (second + (c & 15) * 2) * 2;
         return half(unicode, leaf) ? half(unicode, leaf + 2) : 0;
@@ -42,7 +42,7 @@ struct NtNls {
         Bytes out(8192);
         for (unsigned c = 0; c < 65536; ++c)
             if ((type(c, 2) & 1) && !plain(c)) out[c >> 3] |= 1u << (c & 7);
-        const size_t from = table(6);
+        const size_t from = table(8);
         if (from < unicode.size()) out.insert(out.end(), unicode.begin() + from, unicode.end());
         out.resize(sizeof OriginalUnicodeComposition);
         return out;
@@ -159,9 +159,10 @@ inline void ntConstants() {
     for (unsigned grey = 8; next < 246; grey += 8) HalftoneColors[next++] = 0x4000000 | grey * 0x10101;
 }
 
-// The cursors, icons and menus of WINSRV.DLL under the numbers the core knows
+// The cursors, icons and menus of USER32.DLL, and the colours of a display
+// driver, under the numbers the core knows
 // from USER.EXE (win98_image_resource.h).
-inline bool ntPictures(const Bytes &data) {
+inline bool ntPictures(const Bytes &data, const Bytes &display) {
     Reader server{data};
     unsigned language = 0x409;
     const auto put = [](unsigned type, unsigned id, const Bytes &bytes) {
@@ -180,22 +181,18 @@ inline bool ntPictures(const Bytes &data) {
         Reader r{list};
         if (!probe.ok || !r.get(4, 2)) return false;
         unsigned best = 0;
-        for (unsigned i = 1; i < r.get(4, 2); ++i) if (type == 14 && r.get(12 + i * 14, 2) >= r.get(12 + best * 14, 2)) best = i;
+        for (unsigned i = 1; i < r.get(4, 2); ++i) if (type == 14 && r.get(12 + i * 14, 2) > r.get(12 + best * 14, 2)) best = i;
         Bytes one = r.slice(0, 4), entry = r.slice(6 + best * 14, 12);
         word(one, 1); one.insert(one.end(), entry.begin(), entry.end()); word(one, picture);
         const Bytes image = probe.peResource(type == 14 ? 3 : 1, r.get(18 + best * 14, 2), language);
         return r.ok && probe.ok && put(type, to, one) && put(type == 14 ? 3 : 1, picture, image);
     };
-    static const unsigned cursors[] = {32512, 32513, 32514, 32515, 32516, 32642, 32643, 32644, 32645, 32646, 32648, 32650, 32651, 32650, 32512, 32641};
-    for (unsigned i = 0; i < 16; ++i) if (!group(12, cursors[i], 100 + i, 20 + i)) return false;
+    // NT 4 counts them as Windows 98 does. The last one, 115, came later.
+    for (unsigned i = 0; i < 16; ++i) if (!group(12, i < 15 ? 100 + i : 100, 100 + i, 20 + i)) return false;
     // The cursors of a mouse wheel came with Windows 98; here the plain ones.
-    for (unsigned i = 0; i < 11; ++i) if (!group(12, i < 3 ? 32646 : 32516, 32652 + i, 36 + i)) return false;
-    static const unsigned icons[][3] = {{32512, 100, 1}, {32515, 101, 7}, {32514, 102, 9}, {32513, 103, 11}, {32516, 104, 13}, {32517, 105, 15}, {32512, 1000, 18}};
-    for (const auto &i : icons)
-        if (!group(14, i[0], i[1], i[2])) {
-            // The icon of an application has two colours only and is larger.
-            if (i[0] != 32512 || !group(14, 32517, i[1], i[2])) return false;
-        }
+    for (unsigned i = 0; i < 11; ++i) if (!group(12, i < 3 ? 109 : 104, 32652 + i, 36 + i)) return false;
+    static const unsigned icons[][3] = {{100, 100, 1}, {101, 101, 7}, {102, 102, 9}, {103, 103, 11}, {104, 104, 13}, {105, 105, 15}, {100, 1000, 18}};
+    for (const auto &i : icons) if (!group(14, i[0], i[1], i[2])) return false;
     unsigned large[32 * 32];
     for (const auto &r : OriginalImageResources)
         if (r.type == 3 && r.id == 15 && !icon(Bytes(r.data, r.data + r.size), large, 32)) return false;
@@ -206,89 +203,69 @@ inline bool ntPictures(const Bytes &data) {
     using namespace Win98UserResources;
     shrink(DefaultIcon10, 10); shrink(DefaultIcon12, 12); shrink(DefaultIcon14, 14);
     shrink(DefaultIcon16, 16); shrink(DefaultIcon22, 22); shrink(DefaultIcon32, 32);
-    if (!copy(OriginalSystemMenu1, server.peResource(4, 1, language)) || !copy(OriginalSystemMenu2, server.peResource(4, 2, language))) return false;
-    // An edit field of NT 3.51 has no menu of its own: one line, a separator.
-    Bytes edit(4); word(edit, 0x880); word(edit, 0); word(edit, 0);
-    if (!copy(OriginalEditMenu, edit)) return false;
+    if (!copy(OriginalSystemMenu1, server.peResource(4, 16, language)) || !copy(OriginalSystemMenu2, server.peResource(4, 32, language))) return false;
+    if (!copy(OriginalEditMenu, server.peResource(4, 1, language))) return false;
     // The twenty colours of the system palette, red in the low byte.
     static const unsigned char head[] = {0, 0, 0, 0, 128, 0, 0, 0, 0, 128, 0, 0, 128, 128, 0, 0, 0, 0, 128, 0};
-    for (auto at = data.begin(); (at = std::search(at, data.end(), head, head + sizeof head)) != data.end(); ++at) {
-        const Bytes colours = server.slice(size_t(at - data.begin()), 80);
+    Reader driver{display};
+    for (auto at = display.begin(); (at = std::search(at, display.end(), head, head + sizeof head)) != display.end(); ++at) {
+        const Bytes colours = driver.slice(size_t(at - display.begin()), 80);
         Reader r{colours};
         if (r.get(28, 4) == 0xc0c0c0 && r.get(76, 4) == 0xffffff && copy(Win98GdiPalette::DefaultColors, colours)) return server.ok;
     }
     return false;
 }
 
-// LOCALE.NLS in the shape of Windows 98, whose records have some values more
-// than those of NT 3.51: the two-letter names of ISO, the names of the money, a
-// month with its year, the pages of the Macintosh and of EBCDIC and the paper.
+// LOCALE.NLS in the shape of Windows 98. The records of NT 4.0 lack a few of
+// its texts: the names of the money, a month with its year, the EBCDIC page and
+// the paper. Everything else is the same, some places earlier.
 inline Bytes ntLocales(const Bytes &data) {
     Reader r{data};
-    const unsigned count = r.get(0, 4), calendars = r.get(8, 4) * 2;
-    if (!r.ok || count > 1024 || calendars > data.size()) return {};
+    const unsigned count = r.get(0, 4), kinds = r.get(4, 4), calendars = r.get(8, 4) * 2;
+    if (!r.ok || count > 1024 || kinds > 256 || calendars > data.size()) return {};
     Bytes out(data.begin(), data.begin() + std::min(data.size(), size_t(12 + count * 8)));
     const auto set = [&](size_t at, unsigned value) { for (unsigned i = 0; i < 4; ++i) out[at + i] = value >> (8 * i); };
+    const auto plainText = [](const char *t) { Bytes b; do word(b, (unsigned char)*t); while (*t++); return b; };
     for (unsigned i = 0; i < count && r.ok; ++i) {
         const unsigned from = r.get(16 + i * 8, 4) * 2;
-        // The words where the 66 texts start; the last is empty.
+        // The words of a record say where its 70 texts start.
         const auto text = [&](unsigned n) {
             const unsigned a = from + r.get(from + n * 2, 2) * 2, b = from + r.get(from + n * 2 + 2, 2) * 2;
             return b > a ? r.slice(a, b - a) : Bytes{0, 0};
         };
-        const auto plainText = [](const char *t) { Bytes b; do word(b, (unsigned char)*t); while (*t++); return b; };
-        const auto iso = [&](unsigned n, bool small) {
-            Bytes b = text(n);
-            b.resize(4);
-            if (small) for (unsigned k = 0; k < 4; k += 2) if (b[k] >= 'A' && b[k] <= 'Z') b[k] += 32;
-            word(b, 0);
-            return b;
-        };
         std::vector<Bytes> texts;
-        for (unsigned n = 0; n < 65; ++n) {
+        for (unsigned n = 0; n < 69; ++n) {
             texts.push_back(text(n));
-            if (n == 1) texts.push_back(iso(1, true));
-            if (n == 4) texts.push_back(iso(4, false));
-            if (n == 12) { texts.push_back(text(12)); texts.push_back(text(12)); }
-            if (n == 23) texts.push_back(plainText("MMMM yyyy"));
+            if (n == 14) { texts.push_back(text(14)); texts.push_back(text(14)); }
+            if (n == 25) texts.push_back(plainText("MMMM yyyy"));
         }
-        texts.push_back(Bytes{0, 0});
-        Bytes record(146), values = r.slice(from + 134, 68);
+        // The fixed values: up to the Macintosh page, then the two of 98.
+        Bytes record(146), values = r.slice(from + 140, 80);
         record.insert(record.end(), values.begin(), values.end());
         const auto value = [&](const char *t, size_t end) { const Bytes b = plainText(t); record.insert(record.end(), b.begin(), b.end()); record.resize(end); };
-        value("10000", 226); value("500", 238);
-        values = r.slice(from + 202, 4); record.insert(record.end(), values.begin(), values.end());
+        value("500", 238);
+        values = r.slice(from + 220, 4); record.insert(record.end(), values.begin(), values.end());
         value(!values.empty() && values[0] == '1' ? "1" : "9", 246);
-        values = r.slice(from + 206, 104); record.insert(record.end(), values.begin(), values.end());
-        for (unsigned n = 0; n < texts.size() && n < 71; ++n) {
+        values = r.slice(from + 224, 104); record.insert(record.end(), values.begin(), values.end());
+        for (unsigned n = 0; n < 73; ++n) {
             const unsigned at = unsigned(record.size() / 2);
             record[n * 2] = at; record[n * 2 + 1] = at >> 8;
-            record.insert(record.end(), texts[n].begin(), texts[n].end());
+            if (n < texts.size()) record.insert(record.end(), texts[n].begin(), texts[n].end());
         }
         set(16 + i * 8, unsigned(out.size() / 2));
         out.insert(out.end(), record.begin(), record.end());
     }
     set(8, unsigned(out.size() / 2));
-    // The calendars: NT 3.51 knows the first year of an era but not its day, and
-    // no year up to which two digits belong to this century.
-    const unsigned kinds = r.get(4, 4);
-    if (kinds > 256) return {};
+    // The calendars have no year up to which two digits belong to this century.
     Bytes list, bodies;
     for (unsigned i = 0; i < kinds && r.ok; ++i) {
-        const unsigned number = r.get(calendars + i * 4, 2), from = r.get(calendars + i * 4 + 2, 2) * 2, eras = r.get(from, 2);
-        if (eras > 1024) return {};
-        Bytes body, items;
-        unsigned at = from + r.get(from + 6, 2) * 2;
-        for (unsigned k = 0; k < eras && r.ok; ++k) {
-            const unsigned step = r.get(at + 2, 2);
-            if (step < 3) return {};
-            const Bytes rest = r.slice(at + 4, step * 2 - 4);
-            word(items, 1); word(items, 1); word(items, r.get(at, 2)); word(items, step + 2);
-            items.insert(items.end(), rest.begin(), rest.end());
-            at += step * 2;
-        }
+        const unsigned number = r.get(calendars + i * 4, 2), from = calendars + r.get(calendars + i * 4 + 2, 2) * 2, eras = r.get(from, 2);
+        const unsigned start = r.get(from + 6, 2), stop = r.get(from + 8, 2);
+        if (eras > 1024 || stop < start) return {};
+        const Bytes items = eras ? r.slice(from + start * 2, (stop - start) * 2) : Bytes{};
         const char *last = number < 3 ? "2029" : "99";
         const unsigned text = 6, first = text + unsigned(std::strlen(last)) + 1;
+        Bytes body;
         for (unsigned value : {eras, 0u, 0u, text, first, first + unsigned(items.size() / 2)}) word(body, value);
         do word(body, (unsigned char)*last); while (*last++);
         body.insert(body.end(), items.begin(), items.end());
@@ -300,7 +277,6 @@ inline Bytes ntLocales(const Bytes &data) {
     word(out, 0);
     return r.ok ? out : Bytes{};
 }
-
 template<class Read> bool LoadNt(Read read, std::string &error) {
     const std::string system = std::string(WindowsVersion::SystemDirectory()) + "\\";
     const auto file = [&](const std::string &path, Bytes &data) {
@@ -342,8 +318,9 @@ template<class Read> bool LoadNt(Read read, std::string &error) {
         if (i < 32) OriginalComputerOemBytes[i] = i;
     }
     for (unsigned i = 0; i < 256; ++i) OriginalGdiAnsiCharset[i] = i == 31 ? 0 : i == 183 ? 0x2219 : character(ansi, i);
-    if (!file(system + "WINSRV.DLL", data)) return false;
-    if (!ntPictures(data)) return invalid("WINSRV.DLL");
+    Bytes display;
+    if (!file(system + "USER32.DLL", data) || !file(system + "VGA256.DLL", display)) return false;
+    if (!ntPictures(data, display)) return invalid("USER32.DLL");
     ntConstants();
     if (!file(system + "WINMM.DLL", data)) return false;
     Reader sound{data};
@@ -374,7 +351,7 @@ template<class Read> bool LoadNt(Read read, std::string &error) {
     };
     if (!loadLocale(ntLocales(locale), crt, page, "_pctype_dll")) return invalid("LOCALE.NLS / CRTDLL.DLL");
     for (const char *name : {"VGAFIX.FON", "SSERIFE.FON"})
-        if (!file(std::string(WindowsVersion::Directory()) + "\\SYSTEM\\" + name, data)) return false;
+        if (!file(std::string(WindowsVersion::Directory()) + "\\FONTS\\" + name, data)) return false;
     return true;
 }
 } // namespace HostWindowsData

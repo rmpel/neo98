@@ -20,7 +20,7 @@ to the system and back.
 
 Not compared: the BIOS shift flags between the keys. Windows gives the
 machine each key with the shift state it was typed with, and the flags did
-not change where the program could see them; NeoNT35 gives it the shift keys
+not change where the program could see them; NeoNT4 gives it the shift keys
 as they go down and up.
 
     build/analysis-venv/bin/python tools/test_dos_menu_keys_host.py [--no-build]

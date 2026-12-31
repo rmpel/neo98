@@ -161,15 +161,15 @@ bool Occupied(const std::string &folder)
         {
             // The app itself and its source may live in the folder of the drive.
             const std::string name = entry->d_name;
-            if (name[0] != '.' && name != "source" && name != "NeoNT35.app")
+            if (name[0] != '.' && name != "source" && name != "NeoNT4.app")
                 taken = true;
         }
         closedir(directory);
     }
     return taken;
 }
-// ~/NeoNT35, or ~/Windows NT where that name is taken by something else (on a
-// Mac ~/NeoNT35 is also ~/neont35, which may be a checkout of this project).
+// ~/NeoNT4, or ~/Windows NT where that name is taken by something else (on a
+// Mac ~/NeoNT4 is also ~/neont4, which may be a checkout of this project).
 std::string FreeDefaultMachine()
 {
     const std::string folder = HostSettings::DefaultMachine();
@@ -247,10 +247,10 @@ NSMenuItem *MenuItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 // fields need for Cmd+V.
 void AssistantMenu()
 {
-    NSMenu *bar = [[NSMenu alloc] initWithTitle:@"NeoNT35"];
-    NSMenuItem *app = [[NSMenuItem alloc] initWithTitle:@"NeoNT35" action:nil keyEquivalent:@""];
-    app.submenu = [[NSMenu alloc] initWithTitle:@"NeoNT35"];
-    MenuItem(app.submenu, @"Quit NeoNT35", @selector(terminate:), @"q");
+    NSMenu *bar = [[NSMenu alloc] initWithTitle:@"NeoNT4"];
+    NSMenuItem *app = [[NSMenuItem alloc] initWithTitle:@"NeoNT4" action:nil keyEquivalent:@""];
+    app.submenu = [[NSMenu alloc] initWithTitle:@"NeoNT4"];
+    MenuItem(app.submenu, @"Quit NeoNT4", @selector(terminate:), @"q");
     [bar addItem:app];
     NSMenuItem *edit = [[NSMenuItem alloc] initWithTitle:Tr(@"Edit") action:nil keyEquivalent:@""];
     edit.submenu = [[NSMenu alloc] initWithTitle:Tr(@"Edit")];
@@ -323,7 +323,7 @@ void AssistantMenu()
                                                    NSWindowStyleMaskMiniaturizable
                                            backing:NSBackingStoreBuffered
                                              defer:NO];
-    window.title = Tr(@"Set up NeoNT35");
+    window.title = Tr(@"Set up NeoNT4");
     window.delegate = self;
     window.releasedWhenClosed = NO;
     NEO98DropView *view = [[NEO98DropView alloc] initWithFrame:NSMakeRect(0, 0, w, h)];
@@ -360,7 +360,7 @@ void AssistantMenu()
     y -= 62;
     toolsLabel = Label(view, @"", NSMakeRect(24, y - 22, w - 48 - 150, 40), 12);
     recheckButton = Button(view, Tr(@"Check again"), self, @selector(recheck:), NSMakeRect(w - 24 - 140, y - 18, 140, 32));
-    claimBox = [NSButton checkboxWithTitle:Tr(@"Open Windows programs with NeoNT35")
+    claimBox = [NSButton checkboxWithTitle:Tr(@"Open Windows programs with NeoNT4")
                                     target:nil
                                     action:nil];
     claimBox.frame = NSMakeRect(22, 116, w - 48, 20);
@@ -429,7 +429,7 @@ void AssistantMenu()
     descriptionLabel.stringValue = Tr(form
         ? @"Install from an image of the original Windows NT Workstation 3.51 CD: ISO, ZIP or 7z. "
           @"No product key is needed."
-        : importing ? @"NeoNT35 copies the installation. The original stays as it is."
+        : importing ? @"NeoNT4 copies the installation. The original stays as it is."
                     : @"Windows Setup will restart several times.");
     for (NSView *view in formViews) view.hidden = !form;
     recheckButton.hidden = !form || MissingTools().empty();
@@ -567,7 +567,7 @@ void AssistantMenu()
     {
         Say("existing " + folder + " refused");
         [self message:"No Windows NT installation found in: " + folder +
-                      ". Choose the folder that contains the WINNT35 folder."];
+                      ". Choose the folder that contains the WINNT folder."];
         return;
     }
     if (!HostSettings::Ready(found))
@@ -587,7 +587,7 @@ void AssistantMenu()
         NSAlert *alert = [NSAlert new];
         alert.messageText = Tr(@"Import this Windows NT installation?");
         alert.informativeText =
-            [NSString stringWithFormat:Tr(@"NeoNT35 copies %@ to %@ and starts Windows from the copy. The original stays as it is."),
+            [NSString stringWithFormat:Tr(@"NeoNT4 copies %@ to %@ and starts Windows from the copy. The original stays as it is."),
                                        Text(source), Text(folder)];
         [alert addButtonWithTitle:Tr(@"Import")];
         [alert addButtonWithTitle:Tr(@"Cancel")];

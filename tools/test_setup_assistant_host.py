@@ -154,7 +154,7 @@ def main():
     code, log = run_host([str(binary)],
                          environment(settings, HOME=str(home), NEO98_HOST_WIZARD=';'.join(steps),
                                      NEO98_HOST_INPUT='0:wait=Progman;1:menu=quit'), out / 'import.log')
-    lines, machine = wizard(log), home / 'NeoNT35'
+    lines, machine = wizard(log), home / 'NeoNT4'
     check('the Windows of a real PC is imported',
           f'import started source={foreign} folder={machine}' in lines and f'ready machine={machine}' in lines
           and (machine / 'C' / win98_c.MARKER).is_file())
@@ -216,7 +216,7 @@ def main():
         shutil.rmtree(settings, ignore_errors=True)
 
         # 3: the bundle, sandboxed, through to the desktop.
-        app = mac_app.build_app(build=False, target=out / 'NeoNT35.app')
+        app = mac_app.build_app(build=False, target=out / 'NeoNT4.app')
         settings = out / 'settings-3'
         work = stage(settings)
         target = out / 'machine-3'
@@ -227,7 +227,7 @@ def main():
                                      for path in sorted({str(ROOT), str(main_checkout), '/opt/homebrew', '/usr/local'}))
                            + f'(allow file-read-data (subpath "{out}"))\n')
         steps = [f'iso={iso}', f'key={KEY}', f'folder={target}', 'install']
-        code, log = run_host(['/usr/bin/sandbox-exec', '-f', str(profile), str(app / 'Contents/MacOS/NeoNT35')],
+        code, log = run_host(['/usr/bin/sandbox-exec', '-f', str(profile), str(app / 'Contents/MacOS/NeoNT4')],
                              environment(settings, NEO98_HOST_WIZARD=';'.join(steps),
                                          NEO98_HOST_INPUT='0:wait=Shell_TrayWnd;1:idle=1000;1:menu=quit'),
                              out / 'install.log')
@@ -256,7 +256,7 @@ def main():
         check('no __pycache__ in the bundle', not list(app.rglob('__pycache__')))
         subprocess.run(['/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/'
                         'Support/lsregister', '-u', str(app)], capture_output=True)
-        for name in ('machine-3', 'NeoNT35.app', 'settings-3'):
+        for name in ('machine-3', 'NeoNT4.app', 'settings-3'):
             shutil.rmtree(out / name, ignore_errors=True)
     shutil.rmtree(out / 'logs', ignore_errors=True)
 

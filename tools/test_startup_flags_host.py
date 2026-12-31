@@ -10,7 +10,7 @@ its STARTUPINFO and, as a console program, its console. Windows 98 SE under
 QEMU: every start succeeds, GetStartupInfo answers the flags and fields as
 given, and none of them changes anything: the console has 80 columns and 24
 rows, its window all of them, and the attribute 7 (src/x86_process_children.inc,
-src/x86_console.inc). NeoNT35 refused the five flags with error 50 and gave the
+src/x86_console.inc). NeoNT4 refused the five flags with error 50 and gave the
 console 25 rows. The size of the largest window (102 by 37 at 640 by 480 in
 Windows) and the console's own window are not compared.
 

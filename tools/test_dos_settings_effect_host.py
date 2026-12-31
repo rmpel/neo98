@@ -21,7 +21,7 @@ virtual machine (docs/DOS-WINDOW-START.md):
 - from a PIF before the start: 256 KB of conventional memory leave the
   program a block of 11771 to 11773 paragraphs.
 
-Not compared: how a full screen shows (Windows hides the window, NeoNT35's
+Not compared: how a full screen shows (Windows hides the window, NeoNT4's
 covers the screen), the font list of the Font page, the bits of memory the
 two DOS machines differ in (INT 12h, the sizes of XMS and EMS, DPMI and
 the environment; docs/DOS-WINDOW-START.md), and the title of a program

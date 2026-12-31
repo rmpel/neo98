@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // OEMLOGO.BMP: the picture the original System Properties control panel shows
 // on its General page under "Manufactured and supported by:", clipped to 180
-// by 114 pixels (SYSDM does not scale it). It is the icon of NeoNT35.app (tools/mac_app.py, draw_icon):
+// by 114 pixels (SYSDM does not scale it). It is the icon of NeoNT4.app (tools/mac_app.py, draw_icon):
 // a window with "NT" on a rounded square with a glow of four colours,
 // here on the grey of a dialog instead of transparency. Drawn with rectangles
 // at four times the size and averaged down, so the thin edges stay visible.

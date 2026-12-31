@@ -102,7 +102,7 @@ void Tell(unsigned value)
     if (value == InputDenied && !told_denied)
     {
         told_denied = true;
-        fprintf(stderr, "NEO98 MICROPHONE NeoNT35 does not have microphone permission; "
+        fprintf(stderr, "NEO98 MICROPHONE NeoNT4 does not have microphone permission; "
                         "Windows records silence.\n");
     }
     if (value == InputFailed && !told_failed)

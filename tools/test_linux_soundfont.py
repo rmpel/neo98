@@ -160,7 +160,7 @@ def main():
         checks.append(('the next start plays with it', pitches == [880]))
         log, pitches = run('included-gone', ['7:menu=soundfont-included', '10:menu=quit'], *note, settings_file=settings, included=gone)
         checks += [('a build without one plays the built-in tones', pitches == [440] and
-                    log.count('NEO98 HOST soundfont included: This build of NeoNT35 comes without a SoundFont.') == 2),
+                    log.count('NEO98 HOST soundfont included: This build of NeoNT4 comes without a SoundFont.') == 2),
                    ('and the setting stays', setting() == 'included')]
     if 'state' in selected:
         source = out / 'create.cpp'

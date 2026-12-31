@@ -128,13 +128,13 @@ def main():
     if '--privacy-only' in sys.argv:
         wanted = installation_values(win98_c.use_pristine())
         assert any(label.startswith('registry image') for label, _ in wanted)
-        found = files_holding(ROOT / 'build/NeoNT35.app', wanted)
-        assert (ROOT / 'build/NeoNT35.app/Contents/MacOS/NeoNT35').is_file()
+        found = files_holding(ROOT / 'build/NeoNT4.app', wanted)
+        assert (ROOT / 'build/NeoNT4.app/Contents/MacOS/NeoNT4').is_file()
         assert not found, found
         print(f'MAC APP PRIVACY PASS: {len(wanted)} nontrivial probes')
         return 0
     out = neo98.output_directory('mac-app')
-    for name in ('settings', 'logs', 'outside', 'drive-d', 'iso-source', 'copy', 'tmp', 'NeoNT35.app', 'dmg-mount'):
+    for name in ('settings', 'logs', 'outside', 'drive-d', 'iso-source', 'copy', 'tmp', 'NeoNT4.app', 'dmg-mount'):
         shutil.rmtree(out / name, ignore_errors=True)
     binary = ROOT / 'build/native-app/neo98-host'
     if '--no-build' not in sys.argv:
@@ -199,7 +199,7 @@ def main():
     waits = re.findall(r'^NEO98 HOST input wait=(.*) (reached|timed out)', log, re.M)
     check('every wait was reached', waits and all(state == 'reached' for _, state in waits) and len(waits) == 7)
     items = [line for line in log.splitlines() if line.startswith('NEO98 HOST menu-item ')]
-    check('menu has Settings', any('NeoNT35 > Settings … [settings] cmd+,' in line for line in items))
+    check('menu has Settings', any('NeoNT4 > Settings … [settings] cmd+,' in line for line in items))
     check('menu has Open program', any('File > Open program … [open-program] cmd+o' in line for line in items))
     opened = re.findall(r'^HOST OPEN (.*) started error=0$', log, re.M)
     check('program on C: started by its guest path', 'C:\\WINDOWS\\NOTEPAD.EXE' in opened)
@@ -230,8 +230,8 @@ def main():
     check('no host failure', 'NEO98 HOST failed' not in log and 'libc++abi' not in log)
 
     # --- 2. The bundle ------------------------------------------------------
-    app = mac_app.build_app(build=False, target=out / 'NeoNT35.app')
-    program = app / 'Contents/MacOS/NeoNT35'
+    app = mac_app.build_app(build=False, target=out / 'NeoNT4.app')
+    program = app / 'Contents/MacOS/NeoNT4'
     info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
     declared = {ext for kind in info['CFBundleDocumentTypes'] for ext in kind['CFBundleTypeExtensions']}
     check('Info.plist names the eight extensions', declared == EXTENSIONS)
@@ -254,7 +254,7 @@ def main():
                        for n in names) or 'libSDL3.dylib' in names))
     resources = app / 'Contents/Resources'
     check('icon and setup files in Resources, no font of Win98',
-          not (resources / 'notepad-fixedsys.fnt').exists() and (resources / 'NeoNT35.icns').stat().st_size > 10000
+          not (resources / 'notepad-fixedsys.fnt').exists() and (resources / 'NeoNT4.icns').stat().st_size > 10000
           and all((resources / 'setup/tools' / name).is_file() for name in mac_app.SETUP_FILES))
     check('ad hoc signature verifies',
           subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], capture_output=True).returncode == 0)
@@ -279,7 +279,7 @@ def main():
     check('the search finds such a value where it is',
           files_holding(machine / 'C' / 'WINDOWS', [w for w in wanted if w[0] == 'ProductId'])
           or any(value in (machine / 'C.registry').read_bytes() for label, value in wanted if label == 'ProductId'))
-    copy = out / 'copy' / 'NeoNT35.app'
+    copy = out / 'copy' / 'NeoNT4.app'
     copy.parent.mkdir()
     subprocess.run(['cp', '-R', str(app), str(copy)], check=True)
     main_checkout = (ROOT / 'build/analysis-venv').resolve().parents[1]
@@ -294,7 +294,7 @@ def main():
     settings.write_text(f'machine = {machine}\nscale = 1\n')
     steps = ['0:wait=Shell_TrayWnd', '1:idle=1500', f'1:open={edit}', '0:wait=|EDIT', '1:idle=1000',
              '1:menu=report', '1:menu=reboot', '0:wait=Shell_TrayWnd', '1:idle=1000', '1:menu=quit']
-    code, log = run_host([*sandbox, str(copy / 'Contents/MacOS/NeoNT35')],
+    code, log = run_host([*sandbox, str(copy / 'Contents/MacOS/NeoNT4')],
                          dict(base, NEO98_HOST_INPUT=';'.join(steps)), out / 'bundle.log')
     waits = re.findall(r'^NEO98 HOST input wait=(.*) (reached|timed out)', log, re.M)
     check('bundle: Explorer and the DOS program appear', len(waits) == 3 and all(s == 'reached' for _, s in waits))
@@ -310,17 +310,17 @@ def main():
           log.count('NEO98 HOST system font C:\\WINDOWS\\FONTS\\VGAFIX.FON read from the drive') == 2)
     check('bundle: exit code 0', code == 0)
     # --- 3. The disk image ----------------------------------------------------
-    dmg = mac_app.build_dmg(app=app, target=out / 'NeoNT35.dmg')
+    dmg = mac_app.build_dmg(app=app, target=out / 'NeoNT4.dmg')
     mount = out / 'dmg-mount'
     mount.mkdir(exist_ok=True)
     attached = subprocess.run(['hdiutil', 'attach', '-readonly', '-nobrowse', '-noverify', '-mountpoint', str(mount),
                                str(dmg)], capture_output=True).returncode == 0
     try:
         check('disk image holds the app and the link to /Applications',
-              attached and (mount / 'NeoNT35.app/Contents/MacOS/NeoNT35').is_file()
+              attached and (mount / 'NeoNT4.app/Contents/MacOS/NeoNT4').is_file()
               and (mount / 'Applications').is_symlink() and str((mount / 'Applications').readlink()) == '/Applications')
         check('app in the disk image keeps its signature', attached and subprocess.run(
-            ['codesign', '--verify', '--deep', '--strict', str(mount / 'NeoNT35.app')], capture_output=True).returncode == 0)
+            ['codesign', '--verify', '--deep', '--strict', str(mount / 'NeoNT4.app')], capture_output=True).returncode == 0)
     finally:
         if attached:
             subprocess.run(['hdiutil', 'detach', '-force', str(mount)], capture_output=True)

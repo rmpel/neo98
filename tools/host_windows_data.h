@@ -296,7 +296,7 @@ template<class Read> bool Load(Read read, std::string &error) {
     importIdentity = 14695981039346656037ull;
     Bytes probe;
     // A drive with Windows NT and no Windows 98 or Me beside it.
-    if (!read("C:\\WINDOWS\\SYSTEM.DAT", probe) && read("C:\\WINNT35\\SYSTEM32\\WINSRV.DLL", probe)) {
+    if (!read("C:\\WINDOWS\\SYSTEM.DAT", probe) && read("C:\\WINNT\\SYSTEM32\\WINSRV.DLL", probe)) {
         WindowsVersion::Nt = true;
         return LoadNt(read, error);
     }

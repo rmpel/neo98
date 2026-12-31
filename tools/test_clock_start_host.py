@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The clocks of Windows count from the start of NeoNT35, not of the host.
+"""The clocks of Windows count from the start of NeoNT4, not of the host.
 
 On Windows, GetTickCount, timeGetTime, the time of a message and
 QueryPerformanceCounter count from the start of Windows, and programs compare

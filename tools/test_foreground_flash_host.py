@@ -15,7 +15,7 @@ out (6) and lights again on each tick of the caret blink time, the flash
 count times, and stays lit; another refusal while it is lit starts nothing;
 when the program has the foreground the next tick puts the button back (6)
 and sends WM_NCACTIVATE(TRUE). Windows ticks every 550 ms (500 in ticks of
-55 ms), NeoNT35 every 500: the times are only checked loosely, the first
+55 ms), NeoNT4 every 500: the times are only checked loosely, the first
 flash within a second and each step between 300 and 1000 ms
 (docs/ACTIVATION-QUEUES.md).
 

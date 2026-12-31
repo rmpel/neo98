@@ -10,11 +10,11 @@ OSR2 and Windows 98 SE, which answer alike:
   USER posts the window WM_SYNCPAINT (88h), whose DefWindowProc sends
   WM_NCPAINT with the uncovered region and WM_ERASEBKGND; WM_PAINT comes
   after. sync.same: the window's own thread moves its popup; SetWindowPos
-  sends WM_NCPAINT and WM_ERASEBKGND itself. NeoNT35 left both to BeginPaint:
+  sends WM_NCPAINT and WM_ERASEBKGND itself. NeoNT4 left both to BeginPaint:
   WM_PAINT first, then WM_NCPAINT and WM_ERASEBKGND inside it.
 - caption: the close button pressed with mouse_event, the pointer moved off
   and let go. The window gets WM_NCLBUTTONDOWN with HTCLOSE, no WM_NCPAINT,
-  and what it drew into its caption stays. NeoNT35 sent no WM_NCLBUTTONDOWN
+  and what it drew into its caption stays. NeoNT4 sent no WM_NCLBUTTONDOWN
   and three WM_NCPAINT for the whole frame (press, leave, release).
 - menu: the menu bar clicked, the menu closed with Esc twice: no
   WM_NCPAINT (Neo98: two).
@@ -24,15 +24,15 @@ OSR2 and Windows 98 SE, which answer alike:
   when SetScrollPos is told not to redraw; a held arrow is pushed at every
   SB_LINEDOWN and as before at SB_ENDSCROLL; a dragged thumb is drawn at its
   new place after the SB_THUMBTRACK that reports it. The window gets no
-  WM_NCPAINT for any of it and keeps its caption. NeoNT35 owed the window a
+  WM_NCPAINT for any of it and keeps its caption. NeoNT4 owed the window a
   WM_NCPAINT for its whole frame at each change and painted nothing until
   the window's thread painted (the held arrow was never seen pushed).
 - sbctl: a SCROLLBAR control with WS_BORDER, first painted at its range of 0
   to 0: its arrows and the thumb at the start of the track, inside the
-  border. NeoNT35 laid the bar under the border. Then SetScrollPos and
+  border. NeoNT4 laid the bar under the border. Then SetScrollPos and
   SetScrollRange with redraw: the track and the thumb alone, drawn through
   the window DC at the coordinates of the client area, a pixel up and left
-  over the border, until the next paint. NeoNT35 drew the whole bar in place.
+  over the border, until the next paint. NeoNT4 drew the whole bar in place.
 
 Printed, not compared: the page of the track held above the thumb, and the
 pattern of the track. On the display of Windows 98 and 95 under QEMU (Cirrus
@@ -40,7 +40,7 @@ at 16 bits per pixel) a pattern brush fills in one colour on the screen,
 also a checkered brush of the program's own that fills a DIB section
 checkered (display.pattern), and PatBlt with DSTINVERT changes nothing on
 the screen (display.invert): the checkered track and USER's inverted page
-cannot be seen there, and NeoNT35 keeps both.
+cannot be seen there, and NeoNT4 keeps both.
 
     build/analysis-venv/bin/python tools/test_frame_direct_host.py [--no-build]
 """

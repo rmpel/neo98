@@ -11,7 +11,7 @@ the desktop's view has done so before any program runs, and the type comes
 out. Without a shell nothing has loaded the texts and SHELL32 answers an
 empty type for such a name, in every process (read in SHELL32.DLL 4.72.3110:
 only those two ways load them). EXPECTED is the fixture under Explorer in
-Windows 98 SE under QEMU (29 November 2026); NeoNT35 runs the original SHELL32
+Windows 98 SE under QEMU (29 November 2026); NeoNT4 runs the original SHELL32
 and its shared section, and answers the same under Explorer, and empty
 types without the shell.
 
@@ -112,7 +112,7 @@ def main():
             if not okay:
                 print(f'     Neo98: {mine}')
         if len(got) != len(expected):
-            print(f'FAIL {label}: NeoNT35 wrote {len(got)} lines, expected {len(expected)} (log: {where / "log.txt"})')
+            print(f'FAIL {label}: NeoNT4 wrote {len(got)} lines, expected {len(expected)} (log: {where / "log.txt"})')
             failed += 1
     if failed:
         print(f'shell type name: {failed} checks fail')

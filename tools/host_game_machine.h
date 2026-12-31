@@ -461,7 +461,7 @@ inline bool WriteText(const std::string &path, const std::string &text, mode_t m
 // one of NEO98 until the game's own is known (LauncherIcon).
 inline std::string LauncherScript(const std::string &folder)
 {
-    return "#!/bin/sh\n# NeoNT35 game machine\nexec " + ShellQuoted(LauncherProgram(folder)) +
+    return "#!/bin/sh\n# NeoNT4 game machine\nexec " + ShellQuoted(LauncherProgram(folder)) +
            " --game-machine " + ShellQuoted(folder) + "\n";
 }
 inline bool WriteLauncher(const std::string &folder, const std::string &executable)
@@ -499,7 +499,7 @@ inline bool WriteLauncher(const std::string &folder, const std::string &executab
     for (unsigned char c : folder)
         hash = (hash ^ c) * 16777619u;
     char identifier[96];
-    snprintf(identifier, sizeof identifier, "local.neont35.spielmaschine.%08x", hash);
+    snprintf(identifier, sizeof identifier, "local.neont4.spielmaschine.%08x", hash);
     const std::string plist =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
@@ -520,7 +520,7 @@ inline bool WriteLauncher(const std::string &folder, const std::string &executab
         !WriteText(bundle + "/Contents/Info.plist", plist, 0644))
         return false;
     // The icon of NEO98 until the game's own is known.
-    const std::string icon = LauncherIcon(folder), fallback = HostSettings::Resource("NeoNT35.icns");
+    const std::string icon = LauncherIcon(folder), fallback = HostSettings::Resource("NeoNT4.icns");
     if (!HostSettings::Exists(icon) && HostSettings::Exists(fallback))
         HostVolume::CopyFile(fallback, icon);
     return true;

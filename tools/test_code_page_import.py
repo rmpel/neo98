@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""NeoNT35 takes a CP_*.NLS file by its tables and not by its length.
+"""NeoNT4 takes a CP_*.NLS file by its tables and not by its length.
 
 Setup programs replace these files with their own edition: Office XP puts a
 CP_1252.NLS of 9938 bytes in the place of Windows 98 SE's 9866, and Windows

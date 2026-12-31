@@ -13,7 +13,7 @@ disabled button) and is drawn pushed (BM_SETSTATE, the parent's
 WM_CTLCOLORSTATIC), the release draws it released, changes an automatic
 check (BM_SETCHECK, drawn at once), lets the capture go (WM_CAPTURECHANGED)
 and then tells the parent BN_CLICKED; a disabled one changes its check and
-tells the parent too. NeoNT35 changed the check without drawing it, without
+tells the parent too. NeoNT4 changed the check without drawing it, without
 the focus, the pushed state and the messages, so an unchecked box stayed
 drawn checked, also after UpdateWindow (System Properties > Hardware
 Profiles, tools/test_hardware_profile_remove_host.py).

@@ -1596,7 +1596,7 @@ static void StartStates(int argc, char **argv)
         std::string bytes;
         unsigned long long size = 0;
         if (!HostMachineState::ByKind(wanted.game))
-            start.error = "This NeoNT35 build does not recognize the state's program type (" + wanted.game + ").";
+            start.error = "This NeoNT4 build does not recognize the state's program type (" + wanted.game + ").";
         else if (HostSaveState::FileSum(HostSaveState::MachineFile(wanted.folder), size) != wanted.machine_sum || size != wanted.machine_size ||
                  !HostSaveState::ReadFile(HostSaveState::MachineFile(wanted.folder), bytes))
             start.error = "The state is damaged: its machine data (Maschine.bin) has changed since it was saved.";
@@ -2164,9 +2164,9 @@ int main(int real_argc, char **real_argv)
     // place of the shell) is the start of that program and has none.
     const bool windows_start =
         tree_options.exe && !command && !strcasecmp(tree_options.exe, "C:\\WINDOWS\\EXPLORER.EXE");
-    // Windows NT names its shell in the registry; that of 3.51 is Program Manager.
+    // Windows NT names its shell in the registry; that of 4.0 is Explorer.
     if (windows_start && WindowsVersion::Nt) {
-        machine_shell = "C:\\WINNT35\\SYSTEM32\\PROGMAN.EXE";
+        machine_shell = "C:\\WINNT\\EXPLORER.EXE";
         tree_options.exe = machine_shell.c_str();
         printf("NEO98 HOST shell %s (Windows NT)\n", machine_shell.c_str());
     }
@@ -2359,7 +2359,7 @@ int main(int real_argc, char **real_argv)
         }
     };
     // The window of a game machine carries the name of its game.
-    static const std::string window_name = game_machine_folder.empty() ? std::string("NeoNT35 - Windows Me on ARM64")
+    static const std::string window_name = game_machine_folder.empty() ? std::string("NeoNT4 - Windows Me on ARM64")
                                                                        : HostGameMachine::Leaf(game_machine_folder);
     SDL_Window *window = SDL_CreateWindow(window_name.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                           800 * scale, 600 * scale,
@@ -3449,7 +3449,7 @@ int main(int real_argc, char **real_argv)
         if (User::ExclusiveMode() || User::ScreenModeActive() || zoomed) {
             pending_opens.clear();
             HostMenu::Notice("Another fullscreen app is not supported",
-                             "NeoNT35 does not currently support multiple fullscreen games. "
+                             "NeoNT4 does not currently support multiple fullscreen games. "
                              "Exit fullscreen in the running game, then open the other app again.");
             return;
         }
@@ -3464,11 +3464,6 @@ int main(int real_argc, char **real_argv)
     // out of SDL's queue).
     for (const auto &file : launch_opens) open_path(file, false, true);
     launch_opens.clear();
-    // The first start of a new Windows NT: GROUPS.EXE fills Program Manager as
-    // Setup would, and removes its list when it is done.
-    if (std::vector<unsigned char> list; windows_start && WindowsVersion::Nt &&
-        SystemTreeHost::ReadGuest("C:\\WINNT35\\SYSTEM32\\GROUPS.TXT", list))
-        X86::Application::RequestOpen("C:\\WINNT35\\SYSTEM32\\GROUPS.EXE");
     if (const char *kept = getenv("NEO98_HOST_OPEN_AFTER_SETUP")) {
         const std::string text = kept;
         unsetenv("NEO98_HOST_OPEN_AFTER_SETUP");
@@ -5006,7 +5001,7 @@ int main(int real_argc, char **real_argv)
     }
     const std::string dock_directory = HostSettings::Directory() + "/Programme";
     const std::string dock_helper = HostSettings::Parent(HostSettings::Executable()) + "/neo98-dock-helper";
-    const std::string dock_fallback = HostSettings::Exists(HostSettings::Resource("NeoNT35.icns")) ? HostSettings::Resource("NeoNT35.icns") : std::string();
+    const std::string dock_fallback = HostSettings::Exists(HostSettings::Resource("NeoNT4.icns")) ? HostSettings::Resource("NeoNT4.icns") : std::string();
     bool dock_running = false;
     auto last_dock = std::chrono::steady_clock::now();
     // When the host last took the front by itself (its start, a second

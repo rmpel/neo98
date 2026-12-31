@@ -47,7 +47,7 @@ def main():
     binary = ROOT / 'build/native-app/neo98-host'
     if '--no-build' not in sys.argv:
         binary = build_host()
-    others = subprocess.run(['pgrep', '-f', 'neo98-host|NeoNT35.app/Contents/MacOS'], capture_output=True, text=True).stdout.split()
+    others = subprocess.run(['pgrep', '-f', 'neo98-host|NeoNT4.app/Contents/MacOS'], capture_output=True, text=True).stdout.split()
     if others:
         print(f'PAUSE ARM64 SKIP: another NEO98 host is alive (pid {", ".join(others)}); two hosts with a '
               'virtual processor at once are not started')
