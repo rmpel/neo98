@@ -1994,6 +1994,8 @@ int main(int real_argc, char **real_argv)
     // [Rename] lines setup programs left in C:\WINDOWS\WININIT.INI (DXSETUP
     // replacing the DirectX 6.1 files). src/win98_wininit.h.
     Win98Wininit::Run(Files::System(), logger);
+    if (HostDeviceService::Service::SeedLayer())
+        printf("NEO98 HOST NEONT4.DLL on the drive is that of this program now\n");
     if (HostRegistry::SyncDirectXVersion())
         printf("NEO98 HOST DirectX version repaired from installed 9.0c runtime files\n");
     // SYSTEM.INI still names the display adapter of the machine Win98 was

@@ -724,9 +724,10 @@ U WINAPI N_GetOutlineTextMetricsW(HDC d, U n, OUTLINETEXTMETRICW *w)
     GetOutlineTextMetricsA(d, size, a);
     U *name = (U *)&a->otmpFamilyName, need = sizeof *w;
     for (U i = 0; i < 4; ++i) need += Len((char *)a + name[i]) * 2 + 2;
-    if (w && n >= need)
+    // A shorter buffer gets the part that fits (3D Text gives none for the names).
+    void *to = w;
+    if (w && n && (w = (OUTLINETEXTMETRICW *)Take(need)))
     {
-        memset(w, 0, need);
         MetricsW(&w->otmTextMetrics, &a->otmTextMetrics);
         memcpy((char *)w + head, (char *)a + from, (U)name - (U)a - from);
         w->otmSize = need;
@@ -739,7 +740,12 @@ U WINAPI N_GetOutlineTextMetricsW(HDC d, U n, OUTLINETEXTMETRICW *w)
             at += l * 2;
         }
     }
-    else if (w) need = 0;
+    if (to)
+    {
+        if (n < need) need = w ? n : 0;
+        if (need) memcpy(to, w, need);
+        Drop(w);
+    }
     Drop(a);
     return need;
 }
@@ -1386,6 +1392,45 @@ U WINAPI N_NtQueryInformationProcess(HANDLE p, U what, void *b, U n, DWORD *got)
     memset(b, 0, n);
     if (got) *got = n;
     return 0;
+}
+// OPENGL32 of NT asks GDI for the formats of the card's OpenGL driver, where
+// that of Windows 98 asks the driver. This is the core's driver.
+static FARPROC Card(HDC d, const char *name)
+{
+    static HMODULE m;
+    const int escape = 0x1101;
+    if (ExtEscape(d, QUERYESCSUPPORT, 4, (LPCSTR)&escape, 0, 0) <= 0) return 0;
+    if (!m) m = LoadLibraryA("NEO98GL32.DLL");
+    return m ? GetProcAddress(m, name) : 0;
+}
+U WINAPI N_GdiDescribePixelFormat(HDC d, U format, U n, void *p)
+{
+    U (WINAPI *f)(HDC, U, U, void *) = (void *)Card(d, "DrvDescribePixelFormat");
+    return f ? f(d, format, n, p) : 0;
+}
+U WINAPI N_GdiSetPixelFormat(HDC d, U format)
+{
+    U (WINAPI *f)(HDC, U) = (void *)Card(d, "DrvSetPixelFormat");
+    return f ? f(d, format) : 0;
+}
+U WINAPI N_GdiSwapBuffers(HDC d)
+{
+    U (WINAPI *f)(HDC) = (void *)Card(d, "DrvSwapBuffers");
+    return f ? f(d) : 0;
+}
+// OPENGL_GETINFO names the driver, in Unicode on NT.
+int WINAPI N_ExtEscape(HDC d, int what, int in, LPCSTR i, int out, LPSTR o)
+{
+    const int r = ExtEscape(d, what, in, i, out, o);
+    if (what == 0x1101 && r > 0 && o && out >= 0x214)
+    {
+        char name[32];
+        U n = 0;
+        while (n < 31 && o[8 + n]) { name[n] = o[8 + n]; ++n; }
+        name[n] = 0;
+        WideCopy((W *)(o + 8), name, 262);
+    }
+    return r;
 }
 // What Task Manager asks of the kernel. The core does not measure the time of
 // a processor or a process, so the processor is always idle here.

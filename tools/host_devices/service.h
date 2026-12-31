@@ -367,6 +367,36 @@ public:
         }
         return false;
     }
+    // NEONT4.DLL and LINKS.EXE (guest/neont4) belong to the version of the
+    // program, so a drive that an older one installed gets the current ones.
+    // Before the first program starts: every program loads the DLL.
+    static bool SeedLayer()
+    {
+        const auto exe=std::filesystem::path(HostSettings::Executable()).parent_path();
+        bool changed=false;
+        for(const auto &folder:{exe/"../Resources/setup/guest-programs",exe/"../share/neo98/setup/guest-programs",exe/"../neont4-dll"})
+        {
+            std::ifstream probe(folder/"NEONT4.DLL",std::ios::binary);if(!probe)continue;
+            for(const char *file:{"NEONT4.DLL","LINKS.EXE"})
+            {
+                const std::string target=std::string("C:\\WINNT\\SYSTEM32\\")+file;
+                unsigned node=0,size=0;if(Files::System().Lookup(target.c_str(),node))continue;
+                std::ifstream input(folder/file,std::ios::binary);if(!input)continue;
+                const std::vector<unsigned char> bytes{std::istreambuf_iterator<char>(input),std::istreambuf_iterator<char>()};
+                if(bytes.empty())continue;
+                std::vector<unsigned char> old(bytes.size()+1);
+                {
+                    Files::Session session(Files::System());unsigned handle=0,status=0;
+                    if(session.Open(target.c_str(),1,1,3,0,handle,status))continue;
+                    session.Read(handle,old.data(),unsigned(old.size()),size);
+                }
+                if(size==bytes.size()&&!memcmp(old.data(),bytes.data(),size))continue;
+                changed|=!Files::System().Seed(target.c_str(),bytes.data(),unsigned(bytes.size()));
+            }
+            break;
+        }
+        return changed;
+    }
     void Pump(X86::Application &app,bool desktop=true)
     {
         // The worker still refreshes host status, but a paused guest keeps

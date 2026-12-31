@@ -40,8 +40,12 @@ libraries come from the CD of Windows NT. What differs for 4.0:
 - [x] Task Manager opens; its processes and memory show
 - [ ] Task Manager: Applications stays empty, and the processor time and the
   memory of each process are 0, as the core does not measure them
-- [ ] The app does not refresh NEONT4.DLL and the registry of a drive that an
-  older build made
+- [ ] The app renews NEONT4.DLL on a drive that an older build made, but not the
+  registry values Setup writes
+- [ ] No TrueType font works: the core runs the font driver in GDI32.DLL of
+  Windows 98 and NT has its own in WIN32K.SYS. Arial, Times New Roman and
+  Courier New become bitmap fonts, and the 3D Text screen saver stays black
+- [x] The other 3D screen savers, on the OpenGL driver of the core
 - [ ] The picture in System Properties has a pink background
 - [ ] `RTUTILS.DLL` (dial-up networking) and `MOUSE.DLL` (Control Panel) are not found
 - [ ] Sound and media
