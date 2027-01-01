@@ -18,7 +18,8 @@ IMPORTS = {
                'InvalidateRect': 12, 'UpdateWindow': 4, 'PeekMessageA': 20, 'DispatchMessageA': 4,
                'GetDC': 4, 'ReleaseDC': 8, 'GetSysColor': 4, 'SendMessageA': 16, 'IsWindowVisible': 4,
                'GetWindowTextA': 12, 'BeginPaint': 8, 'EndPaint': 8, 'FillRect': 12},
-    'GDI32': {'GetPixel': 12, 'SetBkMode': 8, 'GetStockObject': 4, 'CreateSolidBrush': 4, 'TextOutA': 20},
+    'GDI32': {'GetPixel': 12, 'SetBkMode': 8, 'GetStockObject': 4, 'CreateSolidBrush': 4, 'TextOutA': 20,
+              'CreateCompatibleBitmap': 12, 'CreateCompatibleDC': 4, 'SelectObject': 8, 'DeleteDC': 4},
 }
 
 def main():

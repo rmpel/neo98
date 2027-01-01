@@ -29,6 +29,7 @@
 #include "win98_default_locale.h"
 #include "win98_crt_multibyte.h"
 #include "win98_system_locale.h"
+#include "win98_dos_country.h"
 #include "win98_path_family.h"
 #include "win98_shell_dragdrop.h"
 #include "win98_shell_pif.h"
@@ -146,7 +147,10 @@ class Application final : private Pe32::AddressSpace
     static void KeepGuestClock();
     static ClockStorage *guest_clock_storage;
     static bool guest_clock_frozen;
-    bool ConfigureKeyboardLayout(const char *map); // Installed physical provider: DE, US, ES or LA, before Start.
+    // The layouts of the machine, before Start: "DE", "US", "ES", "LA", "NO",
+    // "FR", "RU" or the eight digits of any other one, "0000041D"; several
+    // with commas between them.
+    bool ConfigureKeyboardLayout(const char *map);
     // VkKeyScan of the installed layout: shift state (1 SHIFT, 2 CTRL, 4 ALT)
     // over the virtual key, FFFFh when the layout has no key for it.
     unsigned KeyScan(unsigned character);
@@ -254,9 +258,16 @@ class Application final : private Pe32::AddressSpace
     {
         return api_calls;
     }
-    // Pictures the display driver put on the screen: flips, and blits into
-    // the primary surface (a game in a window). A frame counter for tests.
+    // Pictures the program put on the screen: flips, blits into the primary
+    // surface (a game in a window), and those of Glide and OpenGL.
     unsigned HalPresents() const { return hal_presents; }
+    void CountHalPresent()
+    {
+        ++hal_presents;
+        ++session_presents;
+    }
+    // The same of all programs of the machine, for the host's window.
+    static unsigned SessionPresents() { return session_presents; }
     // A host may present a synchronized flip immediately. The display's
     // retrace clock is shared by all programs, including shell children.
     static unsigned PacedFrameSerial() { return paced_frame_serial; }
@@ -518,6 +529,7 @@ private:
     unsigned NewHookHandle();
     unsigned LinkHook(HookEnvironment &, unsigned handle, int type, unsigned thread, unsigned procedure);
     static Application *HookThreadOwner(unsigned thread);
+    void ShareKeyboardLayouts();
     unsigned SetForeignThreadHook(int type, unsigned procedure, unsigned module, unsigned thread);
     struct CbtDestroyEnvironment;
     unsigned CbtDestroyWindow(unsigned,bool);
@@ -1693,6 +1705,7 @@ private:
     bool dci_frame_access = false;
     unsigned long long dci_frame_time = 0;   // one clock for the whole display
     static inline unsigned paced_frame_serial = 0;
+    static inline unsigned session_presents = 0;   // SessionPresents
     void PaceFrame(unsigned periods = 1);    // src/x86_ddraw_driver.cpp
     unsigned DciEndAccess(unsigned surface);
     unsigned DciDestroySurface(unsigned surface);
@@ -1748,6 +1761,8 @@ private:
     bool ShrinkerVxdOpen(const char *name);
     unsigned ShrinkerVxdControl(const unsigned *);
     unsigned ShrinkerUnpack(const char *path, unsigned block, unsigned base);
+    // src/x86_memory.cpp: \\.\VFIXMEM.VXD, the memory of CyberFlix' games.
+    unsigned FixedMemoryVxdControl(const unsigned *);
     // src/x86_memory.cpp: \\.\QUARTZ.VXD, DirectShow's ring buffers.
     struct QuartzRing { unsigned base = 0, pages = 0; void *host = nullptr; };
     QuartzRing quartz_rings[8];
@@ -1846,8 +1861,11 @@ private:
     unsigned OpenGLApi(unsigned entry, const unsigned *args);
     OpenGL::Context *OpenGLContext(unsigned dhglrc);
     void OpenGLPresent(unsigned hwnd, const OpenGL::Picture &picture);
+    void OpenGLReadScreen();
+    void OpenGLSettle();
     void OpenGLRelease();
     void OpenGLStateSync();   // before a saved state: src/x86_opengl.cpp
+    void OpenGLStateLoaded(); // and after one was loaded
     // src/x86_glide.cpp: GLIDE2X.DLL, the Glide 2 driver of a 3dfx card, on
     // the same rasterizer.
     struct GlideState;
@@ -1864,7 +1882,7 @@ private:
     void GlideStateSync();   // before a saved state: src/x86_glide.cpp
     void GlideReadScreen();  // writes the bytes of a picture shown without a copy
     bool GlideRegistryString(const char *value, char *out, unsigned capacity);
-    // src/x86_glide_page.inc: GLIDEPAG.DLL, the page "Glide" of the display
+    // src/x86_glide_page.inc: GLIDEPAG.DLL, the page "3D Tools" of the display
     // properties, a shell extension of DESK.CPL. Its entries take the route
     // of the driver with numbers from 0x1000.
     static const char *GlidePageModule();
@@ -1872,7 +1890,10 @@ private:
     static unsigned GlidePageArgumentCount(const char *name);   // stack words, or ~0u
     unsigned GlidePageApi(unsigned entry, const unsigned *args);
     unsigned GlidePageTables();
-    bool GlidePageStore(int scale, bool smooth);
+    bool GlidePageStore(const char *const *names, const int *values, unsigned count);
+    void GlidePageBanner(unsigned item);
+    void GlidePageInfo(unsigned card, unsigned label);
+    static void Load3DSettings();
     HalSurface *HalSurfaceByLcl(unsigned lcl);
     HalSurface *HalSurfaceByHandle(unsigned handle, bool buffer = false, unsigned local = 0);
     bool HalBufferBytes(unsigned lcl, unsigned &address, unsigned &size);
@@ -2348,12 +2369,26 @@ private:
     // DOS's country tables in the first megabyte (src/ne_loader.cpp).
     enum : unsigned { DosCollateAddress = 0x0600, DosUpperAddress = 0x0710, DosCaseMapAddress = 0x07a0 };
     bool Win16DosCountry();
+    // The country and the code page of DOS, COUNTRY= of CONFIG.SYS: 1 and 437
+    // without it (src/win98_dos_country.h).
+    const Win98DosCountry::Table &DosCountry();
+    unsigned DosCountryPage();
+    unsigned DosCountryNumber();
     bool Win16DosCaseMap(unsigned segment, unsigned offset, unsigned &ax);
     unsigned Win16FindLibrary(const char *module, char (&full)[260], unsigned char *&bytes,
                               unsigned &length);
     Win16Module *Win16Place(const char *path, unsigned char *bytes, unsigned length, bool library,
                             unsigned &error);
+    Win16Module *Win16Library(const char *module, unsigned &error);
     bool Win16ModuleDatabase(Win16Module &);
+    // Programs that load themselves; src/win16_self_load.cpp.
+    bool Win16SelfLoadDatabase(Win16Module &);
+    bool Win16SelfLoadPrepare(Win16Module &, unsigned &error);
+    bool Win16SelfLoadTask();
+    bool Win16SelfLoadStart();
+    unsigned Win16SelfLoadEntry(unsigned handle, unsigned ordinal);
+    bool Win16SelfLoadCall(unsigned ordinal, const Win16Frame &, unsigned &result, unsigned &words);
+    void Win16EntryRegisters(const Win16Module &);
     bool Win16LoadSegments(Win16Module &, unsigned &error);
     void Win16PatchEntries(Win16Module &);
     bool Win16Relocate(Win16Module &, unsigned number, unsigned &error);
@@ -3251,6 +3286,8 @@ private:
     // directory, and IsValidCodePage.
     bool CodePageFile(unsigned page, char *out, unsigned capacity);
     const Win98Nls::Table *DriveCodePage(unsigned page);
+    // The table of any single-byte code page of the installation, or null.
+    const Win98Nls::Table *CodePageTable(unsigned page);
     bool ValidCodePage(unsigned page);
     const char *LocaleValue(unsigned,unsigned);
     const char *LocaleOverride(unsigned,unsigned);
@@ -3708,7 +3745,7 @@ private:
     void ProcessSentMessages(bool activations = true);
     unsigned SendCrossThread(unsigned,unsigned,unsigned,unsigned,unsigned timeout=0,unsigned flags=0,bool *completed=nullptr);
     // SendNotifyMessage to a window of another thread: queued, no wait.
-    unsigned SendNotify(unsigned hwnd,unsigned message,unsigned wp,unsigned lp);
+    unsigned SendNotify(unsigned hwnd,unsigned message,unsigned wp,unsigned lp,unsigned callback=0,unsigned data=0);
     bool CopyMessageString(Application&receiver,unsigned string,unsigned&block);
     unsigned SentMessageApi(ApiName,const unsigned *);
     void FreeSentMessages();
@@ -3720,6 +3757,7 @@ private:
     bool DeliverApcs();
     unsigned KeyboardLayoutApi(ApiName, const unsigned *);
     struct KeyboardLayoutEnvironment;
+    static unsigned KeyboardAnswer(unsigned thread, User::KeyboardQuestion, unsigned language);
     Win98KeyboardLayout::State keyboard_layout_state{1,1,0,0,{{0x04090409,1,0}}};
     struct ThreadControlEnvironment;
     unsigned ThreadControlApi(ApiName, const unsigned *);
@@ -4906,6 +4944,7 @@ private:
     // there after the clipboard closed.
     void ServeHostClipboard();
     void PublishClipboard();
+    Win98Nls::Table ClipboardPage(bool oem);
     void RenderHostClipboard(unsigned format);
     unsigned ClipboardAtom(unsigned, unsigned, unsigned char *, unsigned);
     static unsigned system_brushes[32];

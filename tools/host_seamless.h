@@ -11,6 +11,7 @@
 // picture with its alpha. tools/host_seamless.mm does what needs the NSWindow.
 #pragma once
 #include "../src/user.h"
+#include "host_text.h"
 #include "../src/win98_frame_control.h"
 #include <cstring>
 #include <string>
@@ -333,18 +334,11 @@ struct Item
     bool desktop = false;      // the icons of the shell's desktop: behind the Mac's windows
     bool minimized = false;    // minimized in the guest: its Mac window is in the Dock, the frame is empty
 };
-// The guest's text is Windows-1252; the Mac wants UTF-8.
 inline std::string WindowTitle(unsigned handle)
 {
     char text[256] = {};
     User::GetWindowText(handle, text, sizeof text);
-    std::string title;
-    for (const unsigned char *p = reinterpret_cast<const unsigned char *>(text); *p; ++p)
-    {
-        if (*p < 0x80) title += char(*p);
-        else { title += char(0xc0 | (*p >> 6)); title += char(0x80 | (*p & 0x3f)); }
-    }
-    return title;
+    return HostText::ToUtf8(text);
 }
 // A window of the guest that would have a button on the Win98 taskbar.
 inline bool TaskbarWindow(unsigned handle)
@@ -567,6 +561,9 @@ bool NextMouse(MouseEvent &event);
 // transparent to the mouse, at the places of the guest's screen (`anchor`
 // lies over it); an empty list hides them.
 void Trail(SDL_Window *anchor, const std::vector<TrailPicture> &pictures);
+// The Mac goes on sending scroll events after the fingers left the trackpad,
+// whatever SDL tells AppKit. AppKit reads it while SDL starts: call it before.
+void KeepMomentum();
 // Watches the scrollWheel events of the application for the SDL window:
 // HostScrollSeen of tools/host_wheel.h.
 void WatchScroll();

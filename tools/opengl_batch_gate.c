@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Position-independent x86 stdcall helper. The ICD emits a small per-entry
    thunk passing this helper the original arguments and its thread's queue.
-   No pointers in API arguments are dereferenced here. Only scalar setters
-   and client-array pointer declarations may use this queue. */
+   For a function that takes a pointer to a vertex, a colour or the like the
+   thunk passes that pointer as the arguments, so the values of now are kept.
+   Every other pointer stays as it is: only setters, immediate vertices and
+   client-array pointer declarations may use this queue (src/opengl_batch.h). */
 typedef unsigned U;
 struct Command { U slot, args[4]; };
 struct Queue { U count, flush, reserved[2]; struct Command commands[512]; };

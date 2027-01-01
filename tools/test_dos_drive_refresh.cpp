@@ -149,6 +149,26 @@ int main(int argc, char **argv)
     for (unsigned i = 0; i < 26; ++i) drives[i] = {char('A' + i), argv[2], false};
     HostDosVm::Install(nullptr, drives, 26);
     ended(start("Y:\\", "DONE.COM"), 43);
+    // A shared folder of the network is a drive of DOS when it is one of
+    // Windows, or was lent its letter; not while Windows only knows its name.
+    HostDosVm::Install(nullptr, drives, 7); // to G:
+    Volume::Mount('S', &writable, 4, true);
+    Volume::SetRemote('S', "\\\\SERVER\\GAMES", true);
+    Volume::SharesChanged();
+    ended(start("G:\\", "S:\\DONE.COM"), 0);
+    Volume::Lend('S');
+    ended(start("S:\\", "DONE.COM"), 43);
+    ended(start("S:\\", "CREATE.COM"), 0);
+    assert(remove(marker.c_str()) == 0);
+    Volume::SetRemote('S', "", false);
+    Volume::Mount('S', nullptr, 4);
+    Volume::SharesChanged();
+    ended(start("G:\\", "S:\\DONE.COM"), 0);
+    Volume::Mount('T', &writable, 4, true);
+    Volume::SetRemote('T', "\\\\SERVER\\GAMES", false);
+    ended(start("T:\\", "DONE.COM"), 43); // the start asks for itself
+    Volume::SetRemote('T', "", false);
+    Volume::Mount('T', nullptr, 4);
     // Updating later sessions did not disturb the first session's machine.
     p->Key(p->owner, waiting, 0x0d, 0x1c, false, true);
     p->Key(p->owner, waiting, 0x0d, 0x1c, false, false);

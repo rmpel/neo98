@@ -18,5 +18,11 @@
   "url": "https://codeload.github.com/nothings/stb/tar.gz/2c980bb59875b0d32144a71867fbdebb2f77cd20",
   "sha256": "9a955b1b49a4410088a2e0ee2a9c057c3c907d0c1d75454144cb980aca0ba515",
   "license": "MIT or Unlicense (public domain), the choice of LICENSE"
+ },
+ "libsmb2": {
+  "version": "7.0.0",
+  "url": "https://codeload.github.com/sahlberg/libsmb2/tar.gz/refs/tags/libsmb2-7.0.0",
+  "sha256": "494c238c7b067781d5ceaa89bb588add88d3e6ad3733fb1f65d296ac23fc5590",
+  "license": "LGPL-2.1-or-later"
  }
 }

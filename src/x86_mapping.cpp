@@ -154,7 +154,7 @@ struct Application::MappingSystem
     Application &app;
     Win98Mapping::State state{};
     Object *active = nullptr;
-    U create_protection = 0, view_count = 0;
+    U view_count = 0;
     // The mapping objects themselves stay with their process, because a view
     // and its pages are an address in that process. What is session-wide is
     // the name and the block of bytes behind it: a second CreateFileMappingA
@@ -165,14 +165,6 @@ struct Application::MappingSystem
         bool used = false;
         char name[Application::KernelObjectNameBytes]{};
         U size = 0, protection = 0, references = 0;
-        // The entry belongs to the session, not to a process. The bytes behind
-        // it are a session block whose guest address is the same in every
-        // process, so a program may store pointers inside its own shared block
-        // and read them back in another one; MPR and OLE32 both do. Before the
-        // session arena existed the name was pinned to its creating process,
-        // which is what reported.
-        bool session = false;
-        Record::Section *section = nullptr;
     };
     static Named named[Capacity];
     // Every live mapping system of the session, so a write-back can reach the
@@ -186,11 +178,10 @@ struct Application::MappingSystem
                 return &entry;
         return nullptr;
     }
-    Named *FindOwnNamed(const char *name) { return FindNamed(name); }
-    void ReleaseNamed(const char *name, Record::Section *section)
+    void ReleaseNamed(const char *name)
     {
         auto *entry = FindNamed(name);
-        if (!entry || (!entry->session && entry->section != section)) return;
+        if (!entry) return;
         if (entry->references && !--entry->references) *entry = {};
     }
     explicit MappingSystem(Application &a) : app(a) { next_system = systems; systems = this; }
@@ -256,6 +247,10 @@ struct Application::MappingSystem
             Error(6);
             return 0;
         }
+        return OpenNamedRecord(name, flags);
+    }
+    U OpenNamedRecord(const char *name, U flags)
+    {
         // A name this process already owns answers with that very object, as
         // the original does: one record, one view address, one block of bytes.
         // OLE32 opens its own section a second time this way (30039EA8) and
@@ -273,10 +268,7 @@ struct Application::MappingSystem
         // bound to the session's section.
         // The recursion carries no name; the binding happens below, so the
         // session entry keeps exactly one record per process reference.
-        const U saved = create_protection;
-        create_protection = entry->protection;
         const U handle = Win98Mapping::Create(*this, state, ~0u, 0, entry->protection, 0, entry->size, 0);
-        create_protection = saved;
         if (!handle)
             return 0;
         auto *slot = app.FindKernelHandle(handle);
@@ -287,12 +279,7 @@ struct Application::MappingSystem
         record.snapshot = nullptr;
         record.snapshot_size = 0;
         ReleaseSection(record);
-        record.session = entry->session;
-        if (!record.session)
-        {
-            record.section = entry->section;
-            ++record.section->references;
-        }
+        record.session = true;
         record.named = true;
         strcpy(record.name, name);
         record.data.name = slot->object + 1;   // ReleaseName's handle on this record
@@ -343,7 +330,7 @@ struct Application::MappingSystem
             auto &record = objects[id - 1];
             strcpy(released, record.name);
             if (record.named)
-                ReleaseNamed(record.name, record.section);
+                ReleaseNamed(record.name);
             record.named = false;
             record.name[0] = 0;
         }
@@ -356,20 +343,15 @@ struct Application::MappingSystem
         if (!slot || slot->kind != 5 || slot->object >= Capacity)
             return true;
         auto &record = objects[slot->object];
-        // Either flag says the record already holds a reference on the name. A
+        // A session record already holds a reference on the name. A
         // second CreateFileMappingA with the same name answers with this very
         // record, and its reference must not be counted twice.
-        if (!record.named || record.section || record.session)
+        if (!record.named || record.session)
             return true;
         auto *entry = FindNamed(record.name);
         if (entry)
         {
-            record.session = entry->session;
-            if (!record.session)
-            {
-                record.section = entry->section;
-                ++record.section->references;
-            }
+            record.session = true;
             ++entry->references;
             return true;
         }
@@ -383,7 +365,6 @@ struct Application::MappingSystem
                 // address, because only then is the address handed out.
                 record.session = true;
                 free_entry.used = true;
-                free_entry.session = true;
                 strcpy(free_entry.name, record.name);
                 free_entry.size = size;
                 free_entry.protection = protection;
@@ -689,61 +670,77 @@ unsigned Application::DuplicateMappingFrom(Application &source, unsigned object)
     auto &record = source.mapping_system->objects[object];
     const unsigned size = record.data.size;
     if (!size) return 0;
-    // An object without a name: this process's record is bound to the same
-    // block of the session, and its views lie where the source's lie.
-    if (!record.data.base) MappingSystem::AnonymousSession(record);
-    if (record.anonymous && record.session)
-    {
-        if (!mapping_system)
-        {
-            mapping_system = new MappingSystem(*this);
-            if (!mapping_system) return 0;
-        }
-        auto &e = *mapping_system;
-        e.create_protection = record.data.protection ? record.data.protection : 4;
-        const unsigned handle = Win98Mapping::Create(e, e.state, ~0u, 0, e.create_protection, 0, size, 0);
-        if (!handle) return 0;
-        if (auto *entry = FindKernelHandle(handle); entry && entry->kind == 5 && entry->object < MappingSystem::Capacity)
-        {
-            auto &mine = e.objects[entry->object];
-            MappingSystem::ReleaseSection(mine);
-            mine.session = mine.anonymous = true;
-            strcpy(mine.name, record.name);
-        }
-        if (log) { char line[160]; snprintf(line, sizeof line, "Mapping shared with process %u: size=%u, in the session", source.ProcessId(), size); log(line); }
-        return handle;
-    }
-    if (!record.section)
-    {
-        auto *section = new MappingSystem::Record::Section;
-        section->bytes = static_cast<unsigned char *>(malloc(size));
-        if (!section->bytes) { delete section; return 0; }
-        memset(section->bytes, 0, size);
-        section->size = size;
-        section->references = 1;
-        if (record.snapshot) memcpy(section->bytes, record.snapshot, record.snapshot_size < size ? record.snapshot_size : size);
-        record.section = section;
-    }
-    // The source's current bytes are the section's; a view it still holds
-    // may have been written since the last unmap.
-    if (record.data.base) source.Read(record.data.base, record.section->bytes, size);
-    if (!mapping_system)
-    {
-        mapping_system = new MappingSystem(*this);
-        if (!mapping_system) return 0;
-    }
+    if (!mapping_system) mapping_system = new MappingSystem(*this);
+    if (!mapping_system) return 0;
     auto &e = *mapping_system;
-    e.create_protection = 4;
-    const unsigned handle = Win98Mapping::Create(e, e.state, ~0u, 0, 4, 0, size, 0);
+
+    // Reuse the named section without reading uncommitted SEC_RESERVE pages.
+    // The bytes of a file come into it with the first view of the process that
+    // opened the file; before that the copy below brings them.
+    if (record.named && (record.data.base || !record.snapshot))
+    {
+        const unsigned handle = e.OpenNamedRecord(record.name, 0);
+        return handle == ~0u ? 0 : handle;
+    }
+
+    if (!record.data.base) MappingSystem::AnonymousSession(record);
+    const bool session = record.anonymous && record.session;
+    unsigned protection = 4;
+    if (session)
+    {
+        // Object::protection only stores the low byte. The pager carries SEC_RESERVE.
+        if (record.data.protection) protection = record.data.protection;
+        if (record.data.pager == 0xff) protection |= 0x04000000;
+    }
+    else
+    {
+        if (!record.section)
+        {
+            auto *section = new MappingSystem::Record::Section;
+            section->bytes = static_cast<unsigned char *>(malloc(size));
+            if (!section->bytes) { delete section; return 0; }
+            memset(section->bytes, 0, size);
+            section->size = size;
+            section->references = 1;
+            if (record.snapshot) memcpy(section->bytes, record.snapshot, record.snapshot_size < size ? record.snapshot_size : size);
+            record.section = section;
+        }
+        // The source's current bytes are the section's; a view it still holds
+        // may have been written since the last unmap.
+        // Pages of a SEC_RESERVE object that nobody committed hold nothing to copy
+        // (Office 97's Find Fast hands such an object to its second process).
+        for (unsigned at = 0; record.data.base && at < size; at += 4096)
+        {
+            const unsigned bytes = size - at < 4096 ? size - at : 4096;
+            if (source.virtual_memory.Access(record.data.base + at, bytes, false))
+                source.Read(record.data.base + at, record.section->bytes + at, bytes);
+        }
+    }
+
+    const unsigned handle = Win98Mapping::Create(e, e.state, ~0u, 0, protection, 0, size, 0);
     if (!handle) return 0;
     if (auto *entry = FindKernelHandle(handle); entry && entry->kind == 5 && entry->object < MappingSystem::Capacity)
     {
         auto &mine = e.objects[entry->object];
         MappingSystem::ReleaseSection(mine);
-        mine.section = record.section;
-        ++mine.section->references;
+        if (session)
+        {
+            mine.session = mine.anonymous = true;
+            strcpy(mine.name, record.name);
+        }
+        else
+        {
+            mine.section = record.section;
+            ++mine.section->references;
+        }
     }
-    if (log) { char line[160]; snprintf(line, sizeof line, "Mapping shared with process %u: size=%u", source.ProcessId(), size); log(line); }
+    if (log)
+    {
+        char line[160];
+        snprintf(line, sizeof line, "Mapping shared with process %u: size=%u%s",
+                 source.ProcessId(), size, session ? ", in the session" : "");
+        log(line);
+    }
     return handle;
 }
 Application::MappingSystem::Named Application::MappingSystem::named[Application::MappingSystem::Capacity];
@@ -849,7 +846,6 @@ unsigned Application::MappingApi(ApiName name, const unsigned *a)
             files.Read(a[0], snapshot, size < wanted ? size : wanted, done);
             unsigned restored = 0;
             files.Seek(a[0], position, 0, restored);
-            e.create_protection = a[2];
             const unsigned handle = Win98Mapping::Create(e, e.state, ~0u, a[1], a[2], 0, wanted, a[5]);
             if (!handle) { free(snapshot); if (file) files.Close(file); return 0; }
             if (auto *entry = FindKernelHandle(handle); entry && entry->kind == 5 && entry->object < MappingSystem::Capacity)
@@ -871,7 +867,6 @@ unsigned Application::MappingApi(ApiName name, const unsigned *a)
             if (a[5] && !e.PublishNamed(handle, a[2])) { const unsigned close[1] = {handle}; ThreadApi("CloseHandle", close); return 0; }
             return handle;
         }
-        e.create_protection = a[2];
         const unsigned handle = Win98Mapping::Create(e, e.state, a[0], a[1], a[2], a[3], a[4], a[5]);
         if (handle && a[5] && !e.PublishNamed(handle, a[2]))
         { const unsigned close[1] = {handle}; ThreadApi("CloseHandle", close); return 0; }

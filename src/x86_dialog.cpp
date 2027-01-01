@@ -3,6 +3,7 @@
 #include "win98_indirect_dialog.h"
 #include "win98_dialog_dispatch.h"
 #include "x86_app.h"
+#include "user_modal_paint.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -109,7 +110,7 @@ Application::Dialog *Application::FindDialog(unsigned hwnd)
 void Application::DrawControl(unsigned parent, unsigned control, unsigned dc, const Gdi::RECT &rect,
                               unsigned state)
 {
-    unsigned data[] = {4,
+    unsigned data[] = {User::IsLabel(control) ? 5u : 4u, // ODT_STATIC, ODT_BUTTON
                        User::ControlID(control),
                        0,
                        1,
@@ -922,6 +923,7 @@ unsigned Application::ResumeHostCall()
 }
 unsigned Application::RunModal(unsigned hwnd, bool recorded)
 {
+    User::ModalPaintScope modal_paint;
     auto *dialog = FindDialog(hwnd);
     if (!dialog)
         return 0xffffffff;

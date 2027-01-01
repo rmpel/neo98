@@ -24,8 +24,6 @@ struct Application::ShellFileInfoEnvironment:ShellIconCacheEnvironment {
  void Class(){klass[0]=0;if(attributes&16){strcpy(klass,"Folder");return;}const char*dot=strrchr(path,'.'),*slash=strrchr(path,'\\');if(dot&&(!slash||dot>slash))Query(dot,"",klass,sizeof klass);}
  U Parse(U p,bool make){char input[260]{};if(!p||!ReadPath(p,input))return 0;
   U error=app.files.FullPath(input,path);if(error){app.last_error=error;return 0;}
-  // Files has no UNC provider; never manufacture a network namespace item.
-  if(path[0]=='\\'&&path[1]=='\\'){app.Fail("SHGetFileInfo network namespace has no native file provider");return 0;}
   synthetic=make;error=app.files.store.Lookup(path,node);
   if(!make&&error){app.last_error=error;return 0;}
   attributes=make?0:app.files.store.Get(node)->attributes;type=(attributes&16)?0x31:0x32;

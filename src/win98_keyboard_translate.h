@@ -19,18 +19,24 @@
 // +20 composition table +22 ligature table
 // +24 the bitmap of the keys caps lock shifts
 //
-// `Layout` below is that record in native form. The two installed layouts are
-// in x86_keyboard_translate.cpp, the entry counts and shift states of the
-// original.
+// `Layout` below is that record in native form. The layouts of the runtime
+// itself are in win98_keyboard_layouts.h, the entry counts and shift states of
+// the original; the others come from the files of the installation
+// (win98_keyboard_file.h).
 namespace Win98KeyboardTranslate
 {
 // The modifier table of every Win98 layout: three keys, bit 80h of the key
 // state each. KEYBOARD.DRV Windows 98 walks it and builds the shift mask from the
 // bottom bit up, so bit 0 is ALT, bit 1 is SHIFT and bit 2 is CONTROL.
-constexpr unsigned ModifierAlt = 1, ModifierShift = 2, ModifierControl = 4;
+// The Swiss and the Czech files have a fourth, Caps Lock by its toggle bit,
+// which selects states of its own (KBDSG.KBD: Caps Lock gives a capital U
+// umlaut where SHIFT gives E grave).
+constexpr unsigned ModifierAlt = 1, ModifierShift = 2, ModifierControl = 4, ModifierCapsLock = 8;
 // Record flags. Bit 02h lets the caps-lock bitmap shift a key, bit 40h makes
 // caps lock shift every key and brings in the numeric-pad exception.
-constexpr unsigned FlagCapsBitmap = 0x02, FlagCapsAll = 0x40;
+// Bit 08h is set in every layout whose right ALT key is ALT GR, CONTROL and
+// ALT at once.
+constexpr unsigned FlagCapsBitmap = 0x02, FlagAltGr = 0x08, FlagCapsAll = 0x40;
 // The dead key list holds four bytes per entry when bit 20h is set: the
 // character in the low byte and the shift mask above it.
 constexpr unsigned FlagWideDeadKeys = 0x20;
@@ -59,7 +65,12 @@ struct Layout
     const unsigned char *dead;
     unsigned char deads;
     const Compose *compose;
-    unsigned char composes;
+    unsigned short composes;
+    // Of a layout from a file: the virtual key of each of the 128 scan codes
+    // (src/usb_keys.h has them for the others), and whether Caps Lock is a
+    // modifier.
+    const unsigned char *scans = nullptr;
+    bool caps_state = false;
 };
 
 // The three globals of the driver's data segment: the scan code of the numeric
@@ -151,6 +162,7 @@ inline unsigned ShiftMask(const Layout &layout, unsigned vk, const unsigned char
     static const unsigned char modifier[3] = {0x12, 0x10, 0x11};
     for (unsigned i = 0; i < 3; ++i)
         if (keystate[modifier[i]] & 0x80) mask |= 1u << i;
+    if (layout.caps_state && (keystate[0x14] & 1)) mask |= ModifierCapsLock;
     // the bitmap decides for this key, the toggle bit of caps lock
     // decides for this moment, and flag 02h lets the pair through.
     const unsigned capsbit = layout.caps[(vk & 255) >> 3] & (1u << (vk & 7)) ? 1u : 0u;
@@ -237,7 +249,7 @@ inline int ToAscii(const Layout &layout, Pending &pending, unsigned vk, unsigned
     const unsigned mask = ShiftMask(layout, vk & 255, keystate);
     unsigned selector = mask;
     // ALT alone, no menu, and a numeric-pad scan code accumulates.
-    if (mask == ModifierAlt && !(menu_flags & 1))
+    if ((mask & ~ModifierCapsLock) == ModifierAlt && !(menu_flags & 1))
     {
         const int digit = Find(Driver::NumericScans(), 10, scan & 255);
         if (digit >= 0)
@@ -251,7 +263,7 @@ inline int ToAscii(const Layout &layout, Pending &pending, unsigned vk, unsigned
             return 0;
         }
         // ALT over any other key translates as if it were not held.
-        selector = 0;
+        selector = mask & ModifierCapsLock;
     }
     unsigned character = 0;
     const Shift *state = State(layout, selector);

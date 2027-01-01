@@ -9,8 +9,12 @@ of L, and Return. With German and Austrian the program gets z, sharp s and o
 umlaut, Windows names the layout 00000407 and HKCU\\Keyboard Layout\\Preload\\1
 says the same; with US English y, minus and semicolon and 00000409. The
 drive is setup's English installation, whose registry says 00000409.
-With Norwegian y, plus and o stroke. With Spanish and Latin American y, apostrophe and n tilde.
-NEO98_KEYMAP=US still overrides a German session. docs/KEYBOARD-MAP.md.
+With Norwegian y, plus and o stroke. With French y, a closing parenthesis and m. With Spanish and Latin American y, apostrophe and n tilde.
+NEO98_KEYMAP=US still overrides a German session.
+With the layout files of Windows on the drive (out of the installation's
+cabinets, with cabextract or 7z) a Swedish keyboard gives y, plus and o
+umlaut, a Swiss one z, an apostrophe and o umlaut, a British one the
+characters of a US one and the layout 00000809. docs/KEYBOARD-MAP.md.
 
     xvfb-run -a python3 tools/test_keyboard_map_host.py
 """
@@ -22,6 +26,8 @@ import time
 from linux_x11_test import X11
 from ui_clipboard_test_support import ROOT, fixture, machine
 from test_support import skip
+from test_keyboard_file import layout_files
+import win98_c
 
 # Keycodes of the evdev rules (the kernel's key code plus 8): the physical
 # keys, whatever the layout puts on them.
@@ -31,7 +37,13 @@ ENGLISH = dict(layout='00000409', preload='00000409', sharp='ffff', chars='792d3
 SPANISH = dict(layout='0000040a', preload='0000040A', sharp='ffff', chars='7927f1')
 LATIN_AMERICAN = dict(layout='0000080a', preload='0000080A', sharp='ffff', chars='7927f1')
 NORWEGIAN = dict(layout='00000414', preload='00000414', sharp='ffff', chars='792bf8')
-CASES = (('no', None, NORWEGIAN, 'session'),
+FRENCH = dict(layout='0000040c', preload='0000040C', sharp='ffff', chars='79296d')
+SWEDISH = dict(layout='0000041d', preload='0000041D', sharp='ffff', chars='792bf6')
+SWISS = dict(layout='00000807', preload='00000807', sharp='ffff', chars='7a27f6')
+BRITISH = dict(layout='00000809', preload='00000809', sharp='ffff', chars='792d3b')
+FILES = {'se': 'kbdsw.kbd', 'ch': 'kbdsg.kbd', 'gb': 'kbduk.kbd'}
+CASES = (('se', None, SWEDISH, 'session'), ('ch', None, SWISS, 'session'), ('gb', None, BRITISH, 'session'),
+         ('no', None, NORWEGIAN, 'session'), ('fr', None, FRENCH, 'session'),
          ('es', None, SPANISH, 'session'), ('latam', None, LATIN_AMERICAN, 'session'),
          ('de', None, GERMAN, 'session'), ('at', None, GERMAN, 'session'),
          ('us', None, ENGLISH, 'session'), ('de', 'US', ENGLISH, 'NEO98_KEYMAP'))
@@ -64,14 +76,24 @@ def main():
     query = subprocess.run(['setxkbmap', '-query'], capture_output=True, text=True, check=True).stdout
     before = dict(line.split(':', 1) for line in query.splitlines() if ':' in line)
     results = {}
+    (out / 'layouts').exists() and shutil.rmtree(out / 'layouts')
+    files = layout_files(out)
     try:
         for layout, named, expected, source in CASES:
             name = layout + ('-' + named.lower() if named else '')
+            if layout in FILES and not files:
+                print(name, 'skipped: no layout files', flush=True)
+                continue
             folder = out / name
             if folder.exists():
                 shutil.rmtree(folder)
             subprocess.run(['setxkbmap', layout], check=True)
             with machine(folder) as drive:
+                if layout in FILES:
+                    system = win98_c.path('C:\\WINDOWS\\SYSTEM', drive)
+                    # All of them: the host has to choose.
+                    for path in files.iterdir():
+                        shutil.copy2(path, system / path.name.upper())
                 env = dict(os.environ, SDL_VIDEODRIVER='x11', GDK_BACKEND='x11', SDL_AUDIODRIVER='dummy',
                            NEO98_HOST_DEADLINE='200', NEO98_SETTINGS_DIR=str(folder / 'settings'),
                            NEO98_LOG_DIR=str(folder / 'logs'), GDK_SCALE='1', GDK_DPI_SCALE='1')
@@ -111,7 +133,7 @@ def main():
                 line = (drive / 'KEYMAP.TXT').read_text().strip()
             text = (folder / 'host.log').read_text(errors='replace')
             got = dict(part.split('=', 1) for part in line.split())
-            mapped = {'00000407': 'DE', '0000040A': 'ES', '0000080A': 'LA', '00000414': 'NO'}.get(expected['preload'], 'US')
+            mapped = {'00000407': 'DE', '0000040A': 'ES', '0000080A': 'LA', '00000414': 'NO', '0000040C': 'FR', '00000409': 'US'}.get(expected['preload'], expected['preload'])
             announced = f'NEO98 HOST keyboard map {mapped} from {source}'
             okay = got == expected and announced in text
             results[name] = {'report': line, 'announced': announced in text, 'pass': okay}

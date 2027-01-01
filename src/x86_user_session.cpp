@@ -7,6 +7,7 @@
 #include "win98_display_modes.h"
 #include "win98_display_reposition.h"
 #include "user_settings.h"
+#include "network_shares.h"
 #include <stdlib.h>
 #ifdef NEO98_RUNTIME_CONTENT
 #include "windows_runtime_data.h"
@@ -1377,13 +1378,21 @@ unsigned Application::UserSessionApi(ApiName name, const unsigned *a)
         return 0;
     }
     // USER merges the caller's bits into USER's capability word and
-    // refills the WNetGetCaps cache from it. NEO98 has no network provider, so
-    // the word stays what the caller made of it and every WNet entry keeps
-    // answering WN_NOT_SUPPORTED, which is what a zero word produces. Only the low sixteen bits of either argument are read.
+    // refills the WNetGetCaps cache from it. Without a network provider
+    // (src/network_shares.h) the word stays what the caller made of it and
+    // every WNet entry keeps answering WN_NOT_SUPPORTED, which is what a zero
+    // word produces. Only the low sixteen bits of either argument are read.
+    // Bit 0 is the one of SM_NETWORK: MPREXE sets it at start when it finds a
+    // provider, and Explorer then has the Network Neighborhood.
     API_CASE("RegisterNetworkCapabilities")
     {
         const unsigned mask = a[0] & 65535, value = a[1] & 65535;
         network_capabilities = (value & mask) | (network_capabilities & ~mask);
+        if (mask & 1 && NetworkShares::Current())
+        {
+            auto &metric = User::SystemSettings().metrics[63];
+            metric = (unsigned short)((metric & ~1u) | (value & 1));
+        }
         return 0;
     }
     // USER over. The mode list of the original comes from the

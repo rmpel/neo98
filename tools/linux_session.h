@@ -17,6 +17,7 @@
 #include "system_tree_host.h"
 #include "host_comm.h"
 #include "host_net.h"
+#include "host_network/service.h"
 #include "printer_port_host.h"
 #include "host_refresh.h"
 #include "host_single.h"
@@ -233,6 +234,7 @@ class Session
   public:
     Options options;
     HostNet::PosixSockets network;
+    HostNetwork::Service shares;
     HostComm::Ports serial;
     std::unique_ptr<PrinterPortHost::Directory> printer;
     std::unique_ptr<X86::Application> app;
@@ -248,11 +250,11 @@ class Session
         if (auto *layer = HostVolume::Layer('C'); layer && Volume::Mounted('C') == layer)
             dos.push_back({'C', layer->BelowRoot().c_str(), false, layer->Root().c_str(), layer->Foreign()});
         else if (SystemTree::Mounted()) dos.push_back({'C', SystemTreeHost::MountedRoot(), true, mounted.ram ? nullptr : root});
-        else dos.push_back({'C', root, false});
+        else dos.push_back({'C', root, false, nullptr, HostVolume::DosNames('C')});
         auto add = [&](char letter, const char *path, bool readonly) {
             if (auto *layer = HostVolume::Layer(letter); layer && Volume::Mounted(letter) == layer)
                 dos.push_back({letter, layer->BelowRoot().c_str(), false, layer->Root().c_str(), layer->Foreign()});
-            else dos.push_back({letter, path, readonly});
+            else dos.push_back({letter, path, readonly, nullptr, HostVolume::DosNames(letter)});
         };
         if (roots)
         {
@@ -378,6 +380,7 @@ class Session
         FILE *status_stream = allow_forward ? stdout : stderr;
         if (HostRegistry::FinishImportedSetup(Registry::System(), drives.ram ? nullptr : drives.drive_c ? drives.drive_c : root))
             fprintf(status_stream, "NEO98 HOST imported Windows setup completed\n");
+        HostRegistry::NoteCodePages(Registry::System(), drives.ram ? nullptr : drives.drive_c ? drives.drive_c : root);
         Win98Wininit::Run(Files::System(), Log);
         if (HostRegistry::SyncDirectXVersion())
             fprintf(status_stream, "NEO98 HOST DirectX version repaired from installed 9.0c runtime files\n");
@@ -399,6 +402,7 @@ class Session
         // The safe mode starts without the drivers of the network.
         NetHost::Install(options.safe_mode ? nullptr : &network);
         if (options.safe_mode) User::SetSafeMode();
+        else shares.Install([this] { return network.Online(); });
         serial.Install();
         printer = std::make_unique<PrinterPortHost::Directory>(options.printer); PrinterPort::Install(printer.get());
         // With its milliseconds: a clock set in Windows is kept as its
@@ -420,7 +424,8 @@ class Session
         // host calls it right after making the application).
         // The map follows the keyboard of the host (tools/host_keymap_machine.h).
         // The standard output of the command-line host is the program's alone.
-        app->ConfigureKeyboardLayout(HostKeymap::Machine(status_stream).map);
+        HostKeymap::Machine(status_stream);
+        app->ConfigureKeyboardLayout(HostKeymap::Installed().c_str());
         for (const auto &name : options.native_modules)
             if (!app->AddNativeModule(name.c_str())) { fprintf(stderr, "Cannot override %s\n", name.c_str()); return false; }
         if (before_start) { const int result = before_start(*app, fields); if (result) return result > 0; }

@@ -15,6 +15,11 @@ using HostText::Tr;
 
 namespace
 {
+#ifdef __x86_64__
+constexpr bool IntelMac = true; // Unicorn runs Windows' own Setup engine there
+#else
+constexpr bool IntelMac = false;
+#endif
 NSString *Text(const std::string &text) { return [NSString stringWithUTF8String:text.c_str()] ?: @""; }
 std::string Utf8(NSString *text) { return text ? std::string(text.UTF8String) : std::string(); }
 void Say(const std::string &line)
@@ -408,7 +413,7 @@ void AssistantMenu()
                             NSMakeRect(18, 16, 210, 32));
     cancelButton = Button(view, Tr(@"Quit"), self, @selector(cancel:), NSMakeRect(w - 24 - 220, 16, 100, 32));
     installButton = Button(view, Tr(@"Install"), self, @selector(install:), NSMakeRect(w - 24 - 112, 16, 112, 32));
-    detailsButton = Button(view, Tr(@"Show details"), self, @selector(toggleDetails:), NSMakeRect(18, 16, 120, 32));
+    detailsButton = Button(view, Tr(@"Show details"), self, @selector(toggleDetails:), NSMakeRect(18, 16, 160, 32));
     cancelButton.keyEquivalent = @"\e";
     installButton.keyEquivalent = @"\r";
     [self showForm:YES];
@@ -1123,7 +1128,7 @@ void ShowPreferences(const Info &info)
             .textColor = NSColor.secondaryLabelColor;
         Button(view, Tr(@"Choose another machine folder …"), preferences_target, @selector(chooseMachine:),
                NSMakeRect(18, 12, 270, 32));
-        Button(view, Tr(@"Show in Finder"), preferences_target, @selector(reveal:), NSMakeRect(292, 12, 150, 32));
+        Button(view, Tr(@"Show in Finder"), preferences_target, @selector(reveal:), NSMakeRect(292, 12, 180, 32));
         Button(view, Tr(@"Close"), preferences_target, @selector(close:), NSMakeRect(w - 24 - 110, 12, 110, 32))
             .keyEquivalent = @"\r";
         [preferences center];

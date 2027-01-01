@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "win98_shell_window.h"
 #include "x86_app.h"
+#include "network_shares.h"
+#include "user_settings.h"
 #include <stdio.h>
 #include <string.h>
 namespace X86
@@ -80,6 +82,9 @@ const char *Application::ShellCommandLine(const char *program, const char *comma
     while (*arguments == ' ' || *arguments == '\t') ++arguments;
     if (!*arguments || strlen(command) >= sizeof pending_shell_command)
         return command;
+    // With a network provider there is a Network Neighborhood, also before
+    // MPREXE has looked for one (RegisterNetworkCapabilities).
+    if (NetworkShares::Current()) User::SystemSettings().metrics[63] |= 1;
     char shell[260] = {};
     ProfileString("boot", "shell", "", shell, sizeof shell, "SYSTEM.INI");
     if (char *space = strchr(shell, ' ')) *space = 0;
@@ -118,9 +123,13 @@ void Application::LogonAtStart()
     unsigned key = Registry::Missing;
     bool created = false;
     const Registry::Value *value = nullptr;
-    if (registry.Open(registry.roots[2], "System\\CurrentControlSet\\Control\\NetworkProvider\\Order", false, key,
-                      created) || registry.EnumValue(key, 0, value))
+    if (registry.Open(registry.roots[2], "System\\CurrentControlSet\\Control\\NetworkProvider\\Order", false, key, created))
         return;
+    // The provider of the port (src/network_shares.h) needs no logon, and is
+    // on every drive.
+    bool client = false;
+    for (unsigned i = 0; !client && !registry.EnumValue(key, i, value); ++i) client = !SameText(value->name, "NEO98NP");
+    if (!client) return;
     if (!registry.Query(key, "NWNP32", value))
     {
         if (log) log("LOGON none at the start of the shell: the NetWare client of this drive has no driver");

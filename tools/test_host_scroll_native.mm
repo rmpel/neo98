@@ -19,6 +19,7 @@
 
 namespace HostSeamless
 {
+void KeepMomentum();
 void WatchScroll();
 }
 
@@ -176,6 +177,7 @@ int main(int argc, char **argv)
         // AppKit keep every momentum event to itself; "--no-momentum" shows that.
         const bool momentum_wanted = !(argc > 1 && !strcmp(argv[1], "--no-momentum"));
         SDL_SetHint("SDL_MAC_SCROLL_MOMENTUM", momentum_wanted ? "1" : "0");
+        if (momentum_wanted) HostSeamless::KeepMomentum(); // for an SDL without the hint
         if (SDL_Init(SDL_INIT_VIDEO))
         {
             printf("skip: SDL has no video here (%s)\n", SDL_GetError());

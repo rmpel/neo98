@@ -49,7 +49,9 @@ struct Drive
 };
 // Registers the provider with src/dos_vm.h. `logger` takes the lines of the
 // core's log; null prints them to stderr. The drives are copied for future
-// sessions; updating them leaves running machines' mounts unchanged.
+// sessions; updating them leaves running machines' mounts unchanged. The
+// shared folders of the network that are drives (Volume::Remote) come by
+// themselves.
 void Install(Logger logger, const Drive *drives, unsigned count);
 void Uninstall();
 // Whether any machine runs right now.

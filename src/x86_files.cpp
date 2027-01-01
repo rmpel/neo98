@@ -2,6 +2,7 @@
 // New Win32/HFILE ABI adapter for NEO98's native RAM volume.
 #include "x86_app.h"
 #include "dos_vm.h"
+#include "volume.h"
 #include "win98_szdd.h"
 #include "win98_volume_information.h"
 #include "win98_drive_type.h"
@@ -408,6 +409,7 @@ unsigned Application::FileApi(ApiName name, const unsigned *a)
             last_error = e == 2 || e == 120 ? 3 : LookupNameError(input,e);
             return Files::Invalid;
         }
+        if ((e = files.store.Reach(id))) { last_error = e; return Files::Invalid; }
         // An existing drive/directory without a search pattern has no
         // matching entry, including a bare drive name such as "C:".
         if (!*pattern) { last_error=2; return Files::Invalid; }
@@ -572,14 +574,7 @@ unsigned Application::FileApi(ApiName name, const unsigned *a)
         // The process's current directory stays valid until it changes away.
         e = CurrentDirectory(files, absolute) ? 16 : files.store.Remove(absolute, true); break;
     API(DeleteFileA) e = files.store.Remove(absolute, false); break;
-    API(MoveFileA)
-    {
-        char destination[260];
-        e = files.FullPath(ReadString(a[1]), destination);
-        if (!e)
-            e = files.store.Rename(absolute, destination);
-        break;
-    }
+    API(MoveFileA) e = files.Move(absolute, ReadString(a[1])); break;
     default:
         break;
     }

@@ -6,7 +6,8 @@ tools/load_image_3d_fixture.c writes a bitmap of 4 by 2 pixels and loads it
 four times: plain, with LR_LOADTRANSPARENT (the entry of the first pixel
 becomes COLOR_WINDOW), with both flags (it becomes COLOR_3DFACE, as the
 background of System Properties' OEM logo) and with LR_LOADMAP3DCOLORS alone
-(the greys become the 3-D colours). Each engine runs on a private copy of
+(the greys become the 3-D colours). Two run-length encoded copies (BI_RLE4)
+follow with both flags. Each engine runs on a private copy of
 drive C:.
 
     build/analysis-venv/bin/python tools/test_load_image_3d_host.py [--no-build] [--binary HOST]
@@ -32,7 +33,7 @@ import neo98  # noqa: E402
 import native_app  # noqa: E402
 import win98_c  # noqa: E402
 
-CHECKS = 20
+CHECKS = 28
 
 
 def main():

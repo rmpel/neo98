@@ -9,7 +9,7 @@ workflow writes ([BUILDING.md](BUILDING.md#making-a-release)).
 Twenty seconds after the start, and then every six hours, Neo98 asks GitHub
 for the newest release, unless it did so in the last twenty hours. It
 downloads the `latest.json` of that release. That file names the version, the package for each
-platform with its size and SHA-256 checksum, and the layout of saved states.
+platform (Apple silicon, Intel Mac and Linux) with its size and SHA-256 checksum, and the layout of saved states.
 When the version is higher than the one that runs, Neo98 downloads the
 package in the background, checks it and keeps it ready.
 

@@ -483,3 +483,21 @@ Measured in Windows 98 SE and 95 OSR2 with `tools/windows_key_fixture.c`:
 Windows key + R with `keybd_event` opens the Run box with no window of the
 program there, and with the program's window in front while its thread
 sleeps. Test: `tools/test_windows_key_host.py`.
+
+## The foreground leaves the guest and comes back
+
+Another application of the host in front of NEO98 is for the guest a window
+of another program in the foreground (`Application::HostActivation`): the
+queue that had the foreground hears of it at its next message read
+(`Application::LeaveForeground`). When NEO98 is in front again, the window
+that was in front gets the foreground back. A thread that reads its
+messages does that (`Application::ServeHostRequests`), and so do the loops
+that read messages inside USER (`Application::ModalMessage`: message boxes,
+dialogs, menus, moving a window). They did not: a message box that was open
+when the focus went and came back had neither the foreground nor the focus,
+and no key reached it until a click. A saved state loaded with an open
+message box had the same when the host's new window got its focus a moment
+after the load.
+
+Both hosts wake the waiting threads with an empty message when something
+waits for them. Test: `tools/test_modal_return_host.py`.

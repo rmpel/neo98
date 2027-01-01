@@ -540,6 +540,9 @@ unsigned Application::LaunchChild(const unsigned *a,const char *override_applica
         if(error||done!=exe_size){free(image);last_error=error==3?2u:error?error:1117;return 0;}
     }
     struct OwnedImage{unsigned char*&bytes;~OwnedImage(){free(bytes);}} owned_image{image};
+    // A program of 16 bits on a share finds itself and its folder on a drive.
+    if (Win98Ne::IsImage(image, exe_size))
+        files.Letter(path), files.Letter(child_files.current);
     // Win98 CreateProcess accepts an NE DLL as a library load. It runs the
     // library initializer and leaves PROCESS_INFORMATION untouched;
     // OLE2 and DISPDIB were measured in a private original Win98 VM.
