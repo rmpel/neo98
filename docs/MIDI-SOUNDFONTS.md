@@ -30,7 +30,10 @@ Only SoundFont 2 is supported: the older `.sbk` (SoundFont 1)
 and the compressed `.sf3` are refused with a message, and so is a damaged file.
 The samples are held in memory as 32-bit numbers, twice the size of the file;
 the limit is 1 GB. Instruments that point to the ROM of an AWE32 are silent or
-wrong, because that ROM is not in the file. Reverb and chorus are not played.
+wrong, because that ROM is not in the file.
+Reverb and chorus follow controllers 91 and 93 of the music, and start as on a
+Roland GS module: a little reverb, no chorus. The amounts a SoundFont asks for
+by itself and the other types of reverb are not played.
 
 An instrument that the SoundFont does not have is played by the closest one: a
 variation by the instrument it varies, a drum kit by the standard kit, anything

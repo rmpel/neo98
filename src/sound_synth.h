@@ -80,6 +80,7 @@ class Synth
         unsigned bend = 8192;
         unsigned bend_range = 2;    // semitones, the General MIDI default
         bool sustain = false;
+        unsigned reverb = 40, chorus = 0; // controllers 91 and 93, for Instruments
         unsigned bank[2] = {128, 128}; // controllers 0 and 32, for Instruments; 128 is none yet
     };
     Voice voices[SynthVoices];

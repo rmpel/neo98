@@ -11,6 +11,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 static int failures;
@@ -57,6 +58,7 @@ int main(int argc, char **argv)
     const double tone = h.left;
     Program(synth, 1, 40);
     Control(synth, 1, 10, 127);
+    Control(synth, 1, 91, 0); // no reverb where a level or a pitch is measured
 
     Expect(HostSoundFont::Choose(good, error), "the SoundFont loads");
     On(synth, 1);
@@ -71,6 +73,7 @@ int main(int argc, char **argv)
     Expect(!synth.Sounding(), "a released note ends");
 
     synth.Reset();
+    Control(synth, 0, 91, 0);
     On(synth, 0);
     h = Listen(synth);
     Expect(Near(h.pitch, 440) && Near(h.left, h.right), "program 0", h.pitch);
@@ -89,6 +92,40 @@ int main(int argc, char **argv)
     synth.ShortMessage(0x90 | 69 << 8);
     Listen(synth);
     Expect(!synth.Sounding(), "a note on without velocity is a note off");
+
+    // The effects, on a note that has ended. Listen leaves out its release.
+    synth.Reset();
+    const auto echo = [&](unsigned reverb, unsigned chorus) {
+        Control(synth, 0, 91, reverb);
+        Control(synth, 0, 93, chorus);
+        On(synth, 0);
+        const Heard note = Listen(synth);
+        Off(synth, 0);
+        const Heard after = Listen(synth);
+        for (unsigned i = 0; i < 20; ++i) Listen(synth);
+        return std::pair<Heard, Heard>(note, after);
+    };
+    auto heard = echo(0, 0);
+    const double dry = heard.first.left;
+    Expect(heard.second.left == 0 && heard.second.right == 0, "without reverb nothing follows a note", heard.second.left);
+    heard = echo(127, 0);
+    const double most = heard.second.left;
+    Expect(most > dry / 200 && most < dry, "controller 91 is the reverb", most / dry);
+    Expect(heard.second.left != heard.second.right, "which is stereo");
+    heard = echo(40, 0);
+    Expect(Near(heard.second.left, most * 40 / 127, 0.1), "and as strong as its value", heard.second.left / most);
+    heard = echo(0, 127);
+    Expect(std::fabs(heard.first.left - heard.first.right) > dry / 50, "controller 93 is the chorus", heard.first.left - heard.first.right);
+    Expect(Listen(synth).left == 0, "the effects come to an end");
+    Control(synth, 0, 91, 127);
+    HostSoundFont::Choose("", error);
+    On(synth, 0);
+    HostSoundFont::Choose(good, error);
+    On(synth, 0);
+    Listen(synth);
+    Off(synth, 0);
+    Expect(Near(Listen(synth).left, most, 0.1), "a new player keeps the reverb of a channel");
+    synth.Reset();
 
     Control(synth, 0, 64, 127);
     On(synth, 0);

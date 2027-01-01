@@ -8,6 +8,7 @@
 // them first, so a damaged file is refused instead of read out of bounds.
 #include "host_soundfont.h"
 #include "host_settings.h"
+#include "soundfont_effects.h"
 #include "../src/sound.h"
 #include "../src/sound_synth.h"
 #include <cstdio>
@@ -42,6 +43,7 @@ using U = unsigned;
 // Enough for a dense piece on instruments of several layers. The voices are
 // made when the player is, so no note allocates memory.
 constexpr int Voices = 160;
+constexpr U Block = 256; // frames at a time, a multiple of TSF_RENDER_EFFECTSAMPLEBLOCK
 constexpr long Largest = 1024L * 1024 * 1024;
 
 std::mutex font_lock; // the fonts and the counts of their players
@@ -91,7 +93,9 @@ struct Player final : Sound::Instruments
     {
         int bank[2] = {0, 0}, program = 0; // the bank of controllers 0 and 32
         tsf *plays = nullptr;
+        float reverb = 40 / 127.0f, chorus = 0; // controllers 91 and 93, with the start of a Roland GS
     } parts[Sound::MidiChannels];
+    Effects effects;
     Player(tsf *of, tsf *more) : sound(of), extra(more) {}
     ~Player() override
     {
@@ -135,6 +139,8 @@ struct Player final : Sound::Instruments
             break;
         case 0xb0:
             both([&](tsf *to) { tsf_channel_midi_control(to, channel, int(data1), int(data2)); });
+            if (data1 == 91) part.reverb = float(data2) / 127.0f;
+            if (data1 == 93) part.chorus = float(data2) / 127.0f;
             if (data1 == 121) part.bank[0] = part.bank[1] = 0;
             if (data1 != 0 && data1 != 32) break;
             part.bank[data1 / 32] = int(data2);
@@ -149,11 +155,43 @@ struct Player final : Sound::Instruments
         }
     }
     void AllNotesOff() override { tsf_note_off_all(sound); if (extra) tsf_note_off_all(extra); }
+    // Adds the notes of a font, and what their channels send to the effects.
+    void Mix(tsf *from, float *dry, float *reverb, float *chorus, U frames)
+    {
+        for (tsf_voice *voice = from->voices, *end = voice + from->voiceNum; voice != end; ++voice)
+        {
+            if (voice->playingPreset == -1) continue;
+            const Part &part = parts[voice->playingChannel & 0xf];
+            float note[2 * Block] = {};
+            tsf_voice_render(from, voice, note, int(frames));
+            for (U i = 0; i < frames; ++i)
+            {
+                const float left = note[2 * i], right = note[2 * i + 1], both = (left + right) * 0.5f;
+                dry[2 * i] += left;
+                dry[2 * i + 1] += right;
+                reverb[i] += both * part.reverb;
+                chorus[i] += both * part.chorus;
+            }
+        }
+    }
     void Render(short *out, U frames) override
     {
-        tsf_render_short(sound, out, int(frames), 0);
-        if (extra) tsf_render_short(extra, out, int(frames), 1);
+        while (frames)
+        {
+            const U now = frames < Block ? frames : Block;
+            float sum[2 * Block] = {}, reverb[Block] = {}, chorus[Block] = {};
+            Mix(sound, sum, reverb, chorus, now);
+            if (extra) Mix(extra, sum, reverb, chorus, now);
+            effects.Render(sum, reverb, chorus, now);
+            for (U i = 0; i < 2 * now; ++i)
+            {
+                const float value = sum[i] * 32767.5f;
+                *out++ = short(value < -32768.0f ? -32768.0f : value > 32767.0f ? 32767.0f : value);
+            }
+            frames -= now;
+        }
     }
+    // The echo after the last note does not count: a piece ends with its notes.
     bool Sounding() const override { return tsf_active_voice_count(sound) || (extra && tsf_active_voice_count(extra)); }
 };
 // Under font_lock.

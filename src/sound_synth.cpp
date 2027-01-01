@@ -57,6 +57,8 @@ void Synth::Tell(unsigned channel, bool instrument)
     held.player->Message(controller, 7, state.volume);
     held.player->Message(controller, 11, state.expression);
     held.player->Message(controller, 10, state.pan);
+    held.player->Message(controller, 91, state.reverb);
+    held.player->Message(controller, 93, state.chorus);
     held.player->Message(controller, 64, state.sustain ? 127 : 0);
     held.player->Message(0xe0 | channel, state.bend & 0x7f, state.bend >> 7);
 }
@@ -290,6 +292,8 @@ void Synth::Controller(unsigned channel, unsigned number, unsigned value)
         state.sustain = value >= 64;
         if (!state.sustain) ReleaseHeld(channel);
         break;
+    case 91: state.reverb = value; break;
+    case 93: state.chorus = value; break;
     case 120: // all sound off: no release, the voices stop
         for (auto &voice : voices)
             if (voice.channel == channel) voice = Voice{};
