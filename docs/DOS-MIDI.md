@@ -7,8 +7,8 @@ music sounds as it did on the real thing.
 
 One SoundFont for everything, Windows programs as well, is chosen with
 **Machine > MIDI instruments** ([MIDI-SOUNDFONTS.md](MIDI-SOUNDFONTS.md)), where
-Neo98 also has a free one ready. This page is about a file for one DOS program, which goes before that choice, and
-the only way to an MT-32 or SC-55.
+Neo98 also has a free one ready. An SC-55 can be chosen there for everything too. This page is about a file for
+one DOS program, which goes before that choice, and the only way to an MT-32.
 
 You need the files yourself. The ROM files belong to Roland, so Neo98 cannot
 bring them along: take them from a module you own.

@@ -7,6 +7,7 @@
 #include "host_menu.h"
 #include "host_refresh.h"
 #include "host_send_key.h"
+#include "host_sc55.h"
 #include "host_soundfont.h"
 #include "../src/neo98_oem_logo.h"
 #include <SDL.h>
@@ -129,10 +130,11 @@ inline void Choose(const std::string &action)
     const char *title = action == "drive-d"                             ? "Mount a folder as drive D:"
                         : action == "cdrom" || action == "cdrom-folder" ? "Mount CD-ROM"
                         : action == "soundfont"                         ? "Choose a SoundFont (SF2) for MIDI music"
+                        : action == "sc55"                              ? "Choose the folder with the ROM files of your Roland SC-55"
                         : action == "extra-soundfont"                   ? "Choose a SoundFont (SF2) with extra sounds for a song"
                                                                         : "Open program";
     GtkFileChooserNative *dialog = gtk_file_chooser_native_new(title, shell ? GTK_WINDOW(shell) : nullptr,
-                                                               action == "drive-d" || action == "cdrom-folder"
+                                                               action == "drive-d" || action == "cdrom-folder" || action == "sc55"
                                                                    ? GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER
                                                                    : GTK_FILE_CHOOSER_ACTION_OPEN,
                                                                "Open", "Cancel");
@@ -265,7 +267,7 @@ inline void Activate(const std::string &action)
     if (updating)
         return;
     if (action == "open" || action == "game-create" || action == "drive-d" || action == "cdrom" ||
-        action == "cdrom-folder" || action == "soundfont" || action == "extra-soundfont")
+        action == "cdrom-folder" || action == "soundfont" || action == "sc55" || action == "extra-soundfont")
         Choose(action);
     else if (action == "preferences")
         Preferences();
@@ -390,6 +392,7 @@ inline GtkWidget *MenuBar()
     Item(instruments, "_Built-in tones", "soundfont-none", true);
     gtk_widget_set_no_show_all(Item(instruments, "_Included SoundFont (TimGM6mb)", "soundfont-included", true), TRUE);
     Item(instruments, "_Choose SoundFont…", "soundfont", true);
+    Item(instruments, "Choose _Roland SC-55…", "sc55", true);
     Separator(instruments);
     // User Bank 1 of a Sound Blaster AWE32.
     heading("Extra sounds for a song (optional)");
@@ -498,7 +501,8 @@ inline void Update(const HostMenu::State &state)
     Check("network-wifi", state.wifi);
     Check("microphone", state.microphone);
     Check("soundfont-none", state.soundfont.empty());
-    const bool included = state.soundfont == HostSoundFont::IncludedName, chosen = !state.soundfont.empty() && !included;
+    const bool included = state.soundfont == HostSoundFont::IncludedName, sc55 = !state.soundfont.empty() && !included && HostSc55::Means(state.soundfont),
+               chosen = !state.soundfont.empty() && !included && !sc55;
     Check("soundfont-included", included);
     if (auto found = checks.find("soundfont-included"); found != checks.end())
         gtk_widget_set_visible(found->second, state.soundfont_included);
@@ -506,11 +510,14 @@ inline void Update(const HostMenu::State &state)
     if (auto found = checks.find("soundfont"); found != checks.end())
         gtk_menu_item_set_label(GTK_MENU_ITEM(found->second), !chosen ? "Choose SoundFont…"
             : ("SoundFont: " + state.soundfont.substr(state.soundfont.rfind('/') + 1) + "…").c_str());
+    Check("sc55", sc55);
+    if (auto found = checks.find("sc55"); found != checks.end())
+        gtk_menu_item_set_label(GTK_MENU_ITEM(found->second), sc55 ? "Roland SC-55…" : "Choose Roland SC-55…");
     Check("extra-soundfont-none", state.extra_soundfont.empty());
     Check("extra-soundfont", !state.extra_soundfont.empty());
-    // The built-in tones have no banks.
+    // Neither the built-in tones nor the module have User Bank 1.
     for (const char *name : {"extra-soundfont-none", "extra-soundfont"})
-        if (checks.count(name)) gtk_widget_set_sensitive(checks[name], !state.soundfont.empty());
+        if (checks.count(name)) gtk_widget_set_sensitive(checks[name], !state.soundfont.empty() && !sc55);
     if (auto found = checks.find("extra-soundfont"); found != checks.end())
         gtk_menu_item_set_label(GTK_MENU_ITEM(found->second), state.extra_soundfont.empty() ? "Choose extra SoundFont…"
             : ("Extra: " + state.extra_soundfont.substr(state.extra_soundfont.rfind('/') + 1) + "…").c_str());

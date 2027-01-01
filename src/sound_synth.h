@@ -29,6 +29,10 @@ class Instruments
     virtual void AllNotesOff() = 0;
     virtual void Render(short *out, unsigned frames) = 0;
     virtual bool Sounding() const = 0;
+    // A whole sound module follows every message by itself, and takes system
+    // exclusive blocks; `reset` is that of General MIDI or a Roland GS.
+    virtual bool Module() const { return false; }
+    virtual void SystemExclusive(const unsigned char *, unsigned, bool /*reset*/) {}
 };
 // From now on every synthesizer of the process plays with what `create`
 // answers, one for each, beginning with its next message; null gives them
@@ -49,7 +53,7 @@ class Synth
     void ShortMessage(unsigned message);
     // A system exclusive block. Only the two messages that change the sound
     // are followed: the General MIDI reset and the master volume of the
-    // universal real time block.
+    // universal real time block. A Module gets all but that volume.
     void LongMessage(const unsigned char *bytes, unsigned length);
     // Silences everything and puts every channel back to its power-on state.
     void Reset();

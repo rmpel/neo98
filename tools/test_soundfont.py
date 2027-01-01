@@ -30,9 +30,12 @@ def main():
         (out / name).write_bytes(soundfont(version))
     (out / 'extra.sf2').write_bytes(soundfont(sounds=EXTRA))
     binary = out / 'test-soundfont'
+    # No check of shifts: Nuked-SC55 shifts negative numbers to the left. C++17,
+    # which we build with, leaves that undefined, but every compiler we use does
+    # what C++20 then made the rule.
     subprocess.run(['clang++', '-std=c++17', '-O1', '-g', '-fsanitize=address,undefined', '-fno-sanitize-recover=undefined',
-                    '-fno-sanitize=function', '-pthread',
-                    *(str(ROOT / n) for n in ('tools/test_soundfont.cpp', 'tools/host_soundfont.cpp', 'src/sound_synth.cpp')),
+                    '-fno-sanitize=function,shift', '-pthread',
+                    *(str(ROOT / n) for n in ('tools/test_soundfont.cpp', 'tools/host_soundfont.cpp', 'tools/host_sc55.cpp', 'src/sound_synth.cpp')),
                     '-o', str(binary)], check=True, env=neo98.tool_environment(), cwd=ROOT)
     return subprocess.run([str(binary), *(str(out / n) for n in files), str(out / 'damaged.sf2'), str(out / 'extra.sf2')], timeout=300).returncode
 

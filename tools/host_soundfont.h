@@ -11,9 +11,9 @@ namespace HostSoundFont
 inline constexpr const char *IncludedName = "included";
 // Its file, empty in a build that has none.
 std::string Included();
-// Plays all MIDI with the instruments of the SoundFont 2 file at `path`, or of
-// the included one by its name, from
-// now on, also in programs that are running; an empty path goes back to the
+// Plays all MIDI with the instruments of the SoundFont 2 file at `path`, of the
+// included one by its name, or of the SC-55 whose ROM files are in the folder
+// `path` (tools/host_sc55.h), from now on, also in programs that are running; an empty path goes back to the
 // tones of the synthesizer. False, with a sentence for the person in `error`
 // and nothing changed, when the file cannot be used.
 bool Choose(const std::string &path, std::string &error);

@@ -278,7 +278,8 @@ void Synth::Controller(unsigned channel, unsigned number, unsigned value)
     Channel &state = channels[channel];
     // The player has to know every controller, also those this file ignores;
     // 124 to 127 end the notes like 123.
-    if (held.player) held.player->Message(0xb0 | channel, number > 123 ? 123 : number, value);
+    const bool module = held.player && held.player->Module();
+    if (held.player) held.player->Message(0xb0 | channel, number > 123 && !module ? 123 : number, value);
     switch (number)
     {
     case 0: state.bank[0] = value; state.bank[1] = 128; break;
@@ -295,14 +296,19 @@ void Synth::Controller(unsigned channel, unsigned number, unsigned value)
             if (voice.channel == channel) voice = Voice{};
         break;
     case 121: // reset all controllers
-        state.volume = 100;
+        // A module keeps the volume, the pan and the bank, as General MIDI
+        // says in its recommended practice 15.
+        if (!module)
+        {
+            state.volume = 100;
+            state.pan = 64;
+            state.bank[0] = state.bank[1] = 128;
+        }
         state.expression = 127;
-        state.pan = 64;
         state.bend = 8192;
         state.sustain = false;
-        state.bank[0] = state.bank[1] = 128;
         Retune(channel);
-        if (held.player) Tell(channel, false);
+        if (held.player && !module) Tell(channel, false);
         break;
     case 123: // all notes off
     case 124:
@@ -333,13 +339,15 @@ void Synth::ShortMessage(unsigned message)
     {
     case 0x80: NoteOff(channel, data1); break;
     case 0x90: NoteOn(channel, data1, data2); break;
-    case 0xa0: break; // polyphonic aftertouch changes nothing in this synth
+    case 0xa0: // aftertouch changes nothing in this synth
+    case 0xd0:
+        if (held.player) held.player->Message(status, data1, data2);
+        break;
     case 0xb0: Controller(channel, data1, data2); break;
     case 0xc0:
         channels[channel].program = data1;
         if (held.player) held.player->Message(status, data1, 0);
         break;
-    case 0xd0: break; // channel aftertouch, likewise
     case 0xe0:
         channels[channel].bend = data1 | (data2 << 7);
         Retune(channel);
@@ -354,6 +362,19 @@ void Synth::ShortMessage(unsigned message)
 void Synth::LongMessage(const unsigned char *bytes, unsigned length)
 {
     if (!bytes || length < 4 || bytes[0] != 0xf0) return;
+    Follow();
+    if (held.player && held.player->Module() && !(bytes[1] == 0x7f && length >= 8 && bytes[3] == 0x04 && bytes[4] == 0x01))
+    {
+        const bool reset = (bytes[1] == 0x7e && length >= 6 && bytes[3] == 0x09) ||
+                           (bytes[1] == 0x41 && length >= 11 && bytes[3] == 0x42 && bytes[4] == 0x12 && bytes[5] == 0x40 && !bytes[6] && bytes[7] == 0x7f);
+        if (reset)
+        {
+            for (auto &channel : channels) channel = Channel{};
+            master = 0x4000;
+        }
+        held.player->SystemExclusive(bytes, length, reset);
+        return;
+    }
     // F0 7E <device> 09 01 F7, the General MIDI system on reset.
     if (bytes[1] == 0x7e && length >= 6 && bytes[3] == 0x09) { Reset(); return; }
     // F0 7F <device> 04 01 <lsb> <msb> F7, the universal master volume.

@@ -7,6 +7,7 @@
 // old file is gone. TinySoundFont believes the tables of a file; Check reads
 // them first, so a damaged file is refused instead of read out of bounds.
 #include "host_soundfont.h"
+#include "host_sc55.h"
 #include "host_settings.h"
 #include "../src/sound.h"
 #include "../src/sound_synth.h"
@@ -305,6 +306,14 @@ std::string Included()
 }
 bool Choose(const std::string &path, std::string &error)
 {
+    if (path != IncludedName && HostSc55::Means(path))
+    {
+        if (!HostSc55::Choose(path, error)) return false;
+        std::lock_guard<std::mutex> hold(font_lock);
+        tsf_close(font);
+        font = nullptr;
+        return true;
+    }
     if (path != IncludedName) return Put(font, path, error);
     const std::string included = Included();
     if (!included.empty()) return Put(font, included, error);

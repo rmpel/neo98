@@ -10,6 +10,10 @@ same notes sound with the instruments of that file.
   ([license](../LICENSES/TimGM6mb.txt)). The built-in tones stay the default.
 - **Choose another one:** Machine > MIDI instruments > Choose SoundFont…; Built-in
   tones goes back. The change also applies to music that is playing.
+- **A Roland SC-55:** Machine > MIDI instruments > Choose Roland SC-55… takes the
+  folder with the ROM files of a module you own, named as in
+  [DOS-MIDI.md](DOS-MIDI.md). Neo98 then runs the module itself, with its own
+  reverb and chorus.
 - **Setting:** `audio.soundfont = /path/to/file.sf2` in `settings.ini`, or
   `--soundfont FILE.SF2` on the command line; `included` in place of the path
   is the included one. A game machine takes the choice
@@ -64,8 +68,16 @@ belongs to the host (`src/state_rules/state.rules`). After the load the next
 message makes a new one, with the SoundFont chosen then, or the built-in tones
 play on.
 
+The SC-55 is `tools/host_sc55.cpp`, on the Nuked-SC55 of the same source. There
+is one module, as on a PC with a cable to it: programs that play at the same
+time share its channels, and it is heard through the one that plays. It gets
+every message as it comes, system exclusive blocks too (`Instruments::Module`);
+only the universal master volume stays with the synthesizer. In
+`audio.soundfont` stands its folder.
+
 Tests: `tools/test_included_soundfont.py` (the download),
-`tools/test_soundfont.py` (the player, damaged files, two threads),
+`tools/test_soundfont.py` (the player, damaged files, two threads; an SC-55 too when `NEO98_SC55_ROMS`
+names a folder with its files),
 `tools/test_soundfont_host.py` (menu, settings and sound of the Mac app) and
 `tools/test_linux_soundfont.py` (the same under Linux, saved states and MS-DOS
 programs). All use the small generated file of `tools/soundfont_fixture.py`.

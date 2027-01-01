@@ -109,6 +109,10 @@ inline NSDictionary<NSString *, NSString *> *SpanishTexts()
             @"SoundFont incluido (TimGM6mb)",
         @"Choose SoundFont …" :
             @"Elegir SoundFont…",
+        @"Choose Roland SC-55 …" :
+            @"Elegir Roland SC-55…",
+        @"Choose the folder with the ROM files of your Roland SC-55" :
+            @"Elija la carpeta con los archivos ROM de su Roland SC-55",
         @"Choose a SoundFont (SF2) for MIDI music" :
             @"Elija un SoundFont (SF2) para la música MIDI",
         @"Instruments" :
@@ -638,6 +642,10 @@ inline NSDictionary<NSString *, NSString *> *FrenchTexts()
             @"SoundFont fournie (TimGM6mb)",
         @"Choose SoundFont …" :
             @"Choisir une SoundFont…",
+        @"Choose Roland SC-55 …" :
+            @"Choisir un Roland SC-55…",
+        @"Choose the folder with the ROM files of your Roland SC-55" :
+            @"Choisissez le dossier des fichiers ROM de votre Roland SC-55",
         @"Choose a SoundFont (SF2) for MIDI music" :
             @"Choisissez une SoundFont (SF2) pour la musique MIDI",
         @"Instruments" :

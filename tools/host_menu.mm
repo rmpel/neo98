@@ -4,6 +4,7 @@
 #include "host_menu.h"
 #include "host_refresh.h"
 #include "host_send_key.h"
+#include "host_sc55.h"
 #include "host_soundfont.h"
 #include "host_text_mac.h"
 #import <AppKit/AppKit.h>
@@ -26,7 +27,7 @@ bool own_application = false;
 std::string panel_answer;
 bool panel_answered = false;
 NSMenuItem *com_items[4], *cdrom_info, *drive_info, *eject_item, *scale_items[2], *fullscreen_item, *notch_item, *reboot_item, *mouse_item, *online_item, *pause_item, *pause_unfocused_item, *state_line, *state_save_item, *state_load_item, *state_list_item, *state_info,
-    *network_info, *soundfont_none_item, *soundfont_included_item, *soundfont_item, *extra_soundfont_none_item, *extra_soundfont_item, *listen_item, *wifi_item, *microphone_item, *seamless_item, *seamless_taskbar_item, *seamless_windows_item,
+    *network_info, *soundfont_none_item, *soundfont_included_item, *soundfont_item, *sc55_item, *extra_soundfont_none_item, *extra_soundfont_item, *listen_item, *wifi_item, *microphone_item, *seamless_item, *seamless_taskbar_item, *seamless_windows_item,
     *seamless_icons_item, *seamless_dock_item, *wheel_focus_item, *update_item, *update_automatic_item;
 NSMenu *windows_menu, *refresh_menu;
 // The choice and the rate of the monitor the refresh rate menu was built for.
@@ -207,6 +208,12 @@ std::string com_endpoints[4];
     else if ([name isEqualToString:@"soundfont"])
     {
         const auto path = Choose(@"Choose a SoundFont (SF2) for MIDI music", true, false);
+        if (!path.empty())
+            Push(Action::SoundFont, 0, path);
+    }
+    else if ([name isEqualToString:@"sc55"])
+    {
+        const auto path = Choose(@"Choose the folder with the ROM files of your Roland SC-55", true);
         if (!path.empty())
             Push(Action::SoundFont, 0, path);
     }
@@ -614,6 +621,7 @@ bool Install()
         soundfont_none_item = Item(instruments, @"Built-in tones", @"soundfont-none", nil);
         soundfont_included_item = Item(instruments, @"Included SoundFont (TimGM6mb)", @"soundfont-included", nil);
         soundfont_item = Item(instruments, @"Choose SoundFont …", @"soundfont", nil);
+        sc55_item = Item(instruments, @"Choose Roland SC-55 …", @"sc55", nil);
         [instruments addItem:NSMenuItem.separatorItem];
         Info(instruments).title = Tr(@"Extra sounds for a song (optional)");
         extra_soundfont_none_item = Item(instruments, @"None", @"extra-soundfont-none", nil);
@@ -777,15 +785,17 @@ void Update(const State &state)
         }
         const bool soundfont = !state.soundfont.empty();
         soundfont_none_item.state = soundfont ? NSControlStateValueOff : NSControlStateValueOn;
-        const bool included = state.soundfont == HostSoundFont::IncludedName, chosen = soundfont && !included;
+        const bool included = state.soundfont == HostSoundFont::IncludedName, sc55 = soundfont && !included && HostSc55::Means(state.soundfont), chosen = soundfont && !included && !sc55;
         soundfont_included_item.hidden = !state.soundfont_included;
         soundfont_included_item.state = included ? NSControlStateValueOn : NSControlStateValueOff;
         soundfont_item.state = chosen ? NSControlStateValueOn : NSControlStateValueOff;
         soundfont_item.title = chosen ? ([NSString stringWithUTF8String:("SoundFont: " + Leaf(state.soundfont) + " …").c_str()] ?: @"SoundFont …")
                                          : Tr(@"Choose SoundFont …");
-        // The built-in tones have no banks.
+        sc55_item.state = sc55 ? NSControlStateValueOn : NSControlStateValueOff;
+        sc55_item.title = sc55 ? @"Roland SC-55 …" : Tr(@"Choose Roland SC-55 …");
+        // Neither the built-in tones nor the module have User Bank 1.
         const bool extra = !state.extra_soundfont.empty();
-        extra_soundfont_none_item.enabled = extra_soundfont_item.enabled = soundfont;
+        extra_soundfont_none_item.enabled = extra_soundfont_item.enabled = soundfont && !sc55;
         extra_soundfont_none_item.state = extra ? NSControlStateValueOff : NSControlStateValueOn;
         extra_soundfont_item.state = extra ? NSControlStateValueOn : NSControlStateValueOff;
         extra_soundfont_item.title = extra ? ([NSString stringWithUTF8String:("Extra: " + Leaf(state.extra_soundfont) + " …").c_str()] ?: @"Extra SoundFont …")

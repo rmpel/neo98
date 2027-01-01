@@ -4,6 +4,7 @@
 #include "../src/sound.h"
 #include "../src/sound_synth.h"
 #include "host_soundfont.h"
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -44,6 +45,19 @@ static void On(Sound::Synth &s, unsigned channel, unsigned key = 69, unsigned ve
 static void Off(Sound::Synth &s, unsigned channel, unsigned key = 69) { s.ShortMessage(0x80 | channel | key << 8); }
 static void Control(Sound::Synth &s, unsigned channel, unsigned number, unsigned value) { s.ShortMessage(0xb0 | channel | number << 8 | value << 16); }
 static void Program(Sound::Synth &s, unsigned channel, unsigned program) { s.ShortMessage(0xc0 | channel | program << 8); }
+
+// What a whole module gets to hear (Sound::Instruments::Module).
+static std::vector<unsigned> module_heard;
+static unsigned module_blocks, module_resets;
+struct FakeModule final : Sound::Instruments
+{
+    void Message(unsigned status, unsigned data1, unsigned data2) override { module_heard.push_back(status | data1 << 8 | data2 << 16); }
+    void AllNotesOff() override {}
+    void Render(short *out, unsigned frames) override { std::fill(out, out + 2 * frames, short(1000)); }
+    bool Sounding() const override { return false; }
+    bool Module() const override { return true; }
+    void SystemExclusive(const unsigned char *, unsigned, bool reset) override { ++module_blocks; module_resets += reset; }
+};
 
 int main(int argc, char **argv)
 {
@@ -202,6 +216,69 @@ int main(int argc, char **argv)
     h = Listen(synth);
     Expect(Near(h.pitch, 880), "after a refusal the old instruments go on", h.pitch);
     synth.Reset();
+
+    // A whole module: it follows the messages itself.
+    Sound::SetInstruments([]() -> Sound::Instruments * { return new FakeModule; });
+    Control(synth, 0, 7, 50);
+    module_heard.clear();
+    Control(synth, 0, 121, 0);
+    Control(synth, 0, 126, 1);
+    synth.ShortMessage(0xd0 | 64 << 8);
+    Expect(module_heard == std::vector<unsigned>{0xb0 | 121 << 8, 0xb0 | 126 << 8 | 1 << 16, 0xd0 | 64 << 8}, "a module gets its messages as they are", double(module_heard.size()));
+    const unsigned char hall[] = {0xf0, 0x41, 0x10, 0x42, 0x12, 0x40, 1, 0x30, 4, 0x0b, 0xf7};
+    const unsigned char gs[] = {0xf0, 0x41, 0x10, 0x42, 0x12, 0x40, 0, 0x7f, 0, 0x41, 0xf7};
+    const unsigned char gm[] = {0xf0, 0x7e, 0x7f, 9, 1, 0xf7};
+    synth.LongMessage(hall, sizeof hall);
+    Expect(module_blocks == 1 && !module_resets, "and the blocks of its maker");
+    synth.LongMessage(half, sizeof half);
+    h = Listen(synth);
+    Expect(module_blocks == 1 && Near(h.left, 500), "the master volume stays with the synthesizer", h.left);
+    synth.LongMessage(gs, sizeof gs);
+    synth.LongMessage(gm, sizeof gm);
+    Expect(module_resets == 2 && Near(Listen(synth).left, 1000), "a reset of either kind", module_resets);
+    Expect(HostSoundFont::Choose(good, error), "back to the SoundFont");
+    synth.Reset();
+    const std::string folder = good.substr(0, good.rfind('/'));
+    Expect(!HostSoundFont::Choose(folder, error) && error.find("SC55_ROM1.BIN") != std::string::npos, "a folder without the files of an SC-55 is refused");
+    On(synth, 0);
+    Expect(Near(Listen(synth).pitch, 440), "and the SoundFont plays on");
+    synth.Reset();
+    // The ROM files are Roland's, so this runs only where somebody has them.
+    if (const char *roms = getenv("NEO98_SC55_ROMS"))
+    {
+        Expect(HostSoundFont::Choose(roms, error), "the SC-55 starts");
+        Program(synth, 0, 80);
+        On(synth, 0);
+        h = Listen(synth);
+        Expect(h.left > 300, "and plays", h.left);
+        static Sound::Synth second;
+        On(second, 1, 69);
+        Expect(Listen(second).left == 0 && Listen(synth).left > 300, "a second program plays on the same module");
+        Off(second, 1);
+        Off(synth, 0);
+        for (int i = 0; i < 12; ++i) Listen(synth);
+        h = Listen(synth);
+        Expect(h.left < 20 && !synth.Sounding(), "its notes end", h.left);
+        On(synth, 0);
+        On(synth, 0);
+        Listen(synth);
+        synth.AllNotesOff();
+        for (int i = 0; i < 12; ++i) Listen(synth);
+        h = Listen(synth);
+        Expect(h.left < 20 && !synth.Sounding(), "also of a key that plays twice at once", h.left);
+        On(synth, 0);
+        synth.Reset();
+        second.Reset();
+        Program(synth, 0, 80);
+        Expect(Listen(synth).left < 20, "a reset is silent");
+        On(synth, 0);
+        Expect(Listen(synth).left > 300, "and the next program plays");
+        synth.Reset();
+        Expect(HostSoundFont::Choose(good, error), "the SoundFont again");
+        On(synth, 0);
+        Expect(Near(Listen(synth).pitch, 440), "which plays");
+        synth.Reset();
+    }
 
     // Damaged files: refused or playable, never a read outside of them.
     std::vector<unsigned char> file;
