@@ -41,6 +41,7 @@ import win98_glide_driver    # noqa: E402
 import win98_boot    # noqa: E402
 import win98_cabs    # noqa: E402
 import win98_iso    # noqa: E402
+import win98_names    # noqa: E402
 import win98_source    # noqa: E402
 SECTOR = 512
 DISK_BYTES = 2 * 1024 * 1024 * 1024
@@ -176,6 +177,11 @@ def iso_language(record):
         return record["language"]
     profiles = json.loads(win98_c.SUPPORTED_ISOS.read_text())["content_profiles"]
     return next((p["language"] for p in profiles if p["id"] == record.get("profile")), "EN")
+
+
+def code_pages(record):
+    """The ANSI and the OEM code page the Setup of a checked ISO chooses."""
+    return LANGUAGES[iso_language(record)].get("pages", win98_names.WESTERN)
 
 
 def answer_file(product_key):
@@ -754,7 +760,9 @@ def import_folder(disk, iso, folder=None, user=False, iso_path=None):
     journal = win98_c.journal(folder)
     journal.unlink(missing_ok=True)
     print(f"setup: copying the installation into {folder}", flush=True)
+    win98_names.use(code_pages(iso))
     report = win98_folder.copy_tree(disk, PARTITION_OFFSET, folder, quiet=True)
+    win98_names.mark(folder, code_pages(iso))
     if report["truncated"]:
         raise RuntimeError("Truncated files on the installed disk: " + ", ".join(report["truncated"][:10]))
     win98_folder.cleanup(folder, folder, journal)

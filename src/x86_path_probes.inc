@@ -14,7 +14,7 @@ unsigned Application::PathProbeApi(ApiName name,const unsigned*a){
   unsigned SetMode(unsigned value){return app.Api("SetErrorMode",&value);}
   const char*Ansi(const char*p){return p;}
   const char*Ansi(const unsigned short*p){if(!p)return nullptr;if(!Space())return nullptr;unsigned count=0;while(p[count])++count;app.Store(scratch,p,(count+1)*2);unsigned args[]={0,0,scratch,~0u,scratch+520,260,0,0};if(!app.NlsApi(811,args)){Unsupported();return nullptr;}return app.ReadString(scratch+520);}
-  unsigned Attributes(const char*p){if(!p||!*p){app.last_error=p?123:87;return ~0u;}if(p[0]=='\\'&&p[1]=='\\'){Unsupported();return ~0u;}char full[260];unsigned node=0,error=app.files.FullPath(p,full);if(!error)error=app.files.store.Lookup(full,node);if(error){app.last_error=error;return ~0u;}auto*n=app.files.store.Get(node);return n?n->attributes:~0u;}
+  unsigned Attributes(const char*p){if(!p||!*p){app.last_error=p?123:87;return ~0u;}if(p[0]=='\\'&&p[1]=='\\'&&!Volume::FindShare){Unsupported();return ~0u;}char full[260];unsigned node=0,error=app.files.FullPath(p,full);if(!error)error=app.files.store.Lookup(full,node);if(error){app.last_error=error;return ~0u;}auto*n=app.files.store.Get(node);return n?n->attributes:~0u;}
   unsigned Attributes(const unsigned short*p){return Attributes(Ansi(p));}
   unsigned Network(const char*,Win98PathProbes::Resource&,bool){Unsupported();return 50;}
   unsigned Network(const unsigned short*,Win98PathProbes::Resource&,bool){Unsupported();return 50;}

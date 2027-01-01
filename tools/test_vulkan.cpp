@@ -57,6 +57,44 @@ static void Test16(unsigned green_bits)
         assert(values[y * 257 + 256] == 0xa5a5);
     }
 }
+// The other formats of a texture, with and without a colour key, at the size
+// that takes tables and at one that does not.
+static void TestChannelsDecode()
+{
+    const unsigned formats[][5] = {{16, 0xf00, 0xf0, 0xf, 0xf000}, {16, 0x7c00, 0x3e0, 0x1f, 0x8000}, {16, 0xf800, 0x7e0, 0x1f, 0},
+                                   {16, 0xe0, 0x1c, 3, 0xff00}, {16, 0xffff, 0xffff, 0xffff, 0}, {8, 0xe0, 0x1c, 3, 0},
+                                   {8, 0, 0, 0, 0xff}, {24, 0xff0000, 0xff00, 0xff, 0}, {32, 0xff, 0xff00, 0xff0000, 0xff000000},
+                                   {32, 0x3ff00000, 0xffc00, 0x3ff, 0xc0000000}};
+    for (const auto &format : formats)
+        for (const bool key : {false, true})
+            for (const int size : {256, 8})
+            {
+                const unsigned bytes = format[0] / 8;
+                const int pitch = size * int(bytes) + 4;
+                std::vector<unsigned char> memory(size_t(pitch) * size_t(size) + 4, 0xa5), decoded;
+                const auto value = [&](int n) { return bytes > 2 ? (unsigned(n) * 2654435761u) >> (32 - format[0]) : unsigned(n) & ((1u << format[0]) - 1); };
+                for (int n = 0; n < size * size; ++n)
+                {
+                    const unsigned v = value(n);
+                    memcpy(&memory[size_t(n / size) * size_t(pitch) + size_t(n % size) * bytes], &v, bytes);
+                }
+                Gpu::Surface surface;
+                surface.bits = memory.data();
+                surface.width = surface.height = size;
+                surface.pitch = pitch;
+                surface.bit_count = format[0];
+                surface.r_mask = format[1]; surface.g_mask = format[2]; surface.b_mask = format[3]; surface.a_mask = format[4];
+                surface.color_key = key; surface.key_low = 0x10; surface.key_high = 0x40;
+                assert(HostVulkan::Texture::Decode(surface, decoded));
+                for (int n = 0; n < size * size; ++n)
+                {
+                    const unsigned v = value(n);
+                    for (unsigned c = 0; c < 3; ++c)
+                        assert(decoded[size_t(n) * 4 + c] == HostVulkan::Texture::Channel(v, format[1 + c]));
+                    assert(decoded[size_t(n) * 4 + 3] == (key && v >= 0x10 && v <= 0x40 ? 0 : HostVulkan::Texture::Channel(v, format[4], 255)));
+                }
+            }
+}
 // D3DFMT_Q8W8V8U8: four signed bytes u, v, w and q, each biased to 128 for
 // zero in the texture the GPU samples; -128 is -1 like -127.
 static void TestSignedBytesDecode()
@@ -454,6 +492,50 @@ static void TestResidentReads(Gpu::Backend &gpu)
     }
     for (auto &s : surfaces) gpu.Release(s.bits, 64 * 64 * 4);
 }
+// SwapBuffers: the front picture is the back one as it was, and neither goes
+// through the memory of the guest before somebody asks for it.
+static void TestCopyColor(Gpu::Backend &gpu)
+{
+    std::vector<unsigned> memory[3];
+    Gpu::Surface surfaces[3];
+    Gpu::State state; state.viewport_width = state.viewport_height = 64;
+    for (unsigned i = 0; i < 3; ++i)
+    {
+        memory[i].resize(64 * 64, 0xa5a5a5a5);
+        auto &s = surfaces[i]; s.bits = reinterpret_cast<unsigned char *>(memory[i].data());
+        s.width = s.height = 64; s.pitch = 256; s.bit_count = 32;
+        s.r_mask = 0xff0000; s.g_mask = 0xff00; s.b_mask = 0xff; s.handle = 200 + i;
+    }
+    auto &back = surfaces[0], &front = surfaces[1], &other = surfaces[2];
+    const auto paint = [&](const Gpu::Surface &s, unsigned color) {
+        assert(gpu.Begin(s, nullptr));
+        gpu.Clear(1, 0xff000000 | color, 1, 0, nullptr, 0, state);
+        gpu.End();
+    };
+    assert(!gpu.CopyColor(back, front));
+    for (unsigned color : {0x11u, 0x2200u, 0x330000u})
+    {
+        paint(back, color);
+        assert(gpu.CopyColor(back, front));
+        paint(back, 0x445566);
+    }
+    assert(memory[0][0] == 0xa5a5a5a5 && memory[1][0] == 0xa5a5a5a5);
+    gpu.Sync(front, false);
+    assert(memory[1][0] == 0x330000 && memory[1][64 * 64 - 1] == 0x330000);
+    gpu.Sync(back, false);
+    assert(memory[0][0] == 0x445566);
+    // Another picture in the place of the front one is not lost.
+    paint(other, 0x77);
+    paint(back, 0x88);
+    assert(gpu.CopyColor(back, front) && memory[2][0] == 0x77);
+    gpu.Sync(front, false);
+    assert(memory[1][0] == 0x88);
+    // What the processor wrote is newer than the GPU's picture.
+    gpu.Sync(back, true);
+    memory[0][0] = 0x99;
+    assert(!gpu.CopyColor(back, front));
+    for (auto &s : surfaces) gpu.Release(s.bits, 64 * 64 * 4);
+}
 static void TestPrimitiveRanges(Gpu::Backend &gpu)
 {
     std::vector<unsigned> pixels(64 * 64);
@@ -724,6 +806,7 @@ int main()
     Test16(5);
     Test16(6);
     TestSignedBytesDecode();
+    TestChannelsDecode();
     auto *gpu = HostVulkan::Install();
     if (!gpu)
     {
@@ -738,6 +821,7 @@ int main()
     TestDepthValues(*gpu);
     TestPackedClip(*gpu);
     TestResidentReads(*gpu);
+    TestCopyColor(*gpu);
     TestPrimitiveRanges(*gpu);
     if (!getenv("NEO98_D3D_DITHER")) TestDither(*gpu);
     std::vector<unsigned> pixels(64 * 64, 0x00ffffff);

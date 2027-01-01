@@ -2,6 +2,7 @@
 // Timed input through the same application input methods as the SDL host.
 #pragma once
 #include "linux_session.h"
+#include "host_text.h"
 #include "../src/usb_keys.h"
 #include "host_menu_linux.h"
 #include "guest_screen_scale.h"
@@ -35,6 +36,9 @@ inline std::function<void()> describe_menu;
 // focus=0 and focus=1: the window loses and gets the keyboard focus, as the
 // macOS host's script step has it.
 inline std::function<void(bool)> focus_input;
+// activation=0 and activation=1: another application of the host comes in front
+// of NEO98, and NEO98 is in front again (the macOS host has the same step).
+inline std::function<void(bool)> activation_input;
 // No step while a state is being taken or put in, or once the host is about
 // to start over: the next one meets the machine as it is afterwards.
 inline std::function<bool()> hold_steps;
@@ -291,6 +295,11 @@ class Script
                 SDL_PushEvent(&key);
                 Say("NEO98 HOST input sdlkey %d %s\n", step.x, step.y ? "down" : "up");
             }
+            else if (step.action == "activation" && activation_input)
+            {
+                activation_input(step.x != 0);
+                Say("NEO98 HOST input activation=%d\n", step.x ? 1 : 0);
+            }
             else if (step.action == "focus" && focus_input)
             {
                 focus_input(step.x != 0);
@@ -375,17 +384,8 @@ class Script
                     const unsigned key = strtoul(step.value.c_str(), nullptr, 16);
                     Press(app, key, key == 0x0d ? '\r' : 0, 0, language);
                 }
-                else for (size_t i = 0; i < step.value.size(); ++i)
+                else for (const unsigned char c : HostText::FromUtf8(step.value))
                 {
-                    // The script is UTF-8; the guest page is Windows-1252,
-                    // which agrees with Latin-1 above A0h and has the euro at 80h.
-                    unsigned c = (unsigned char)step.value[i];
-                    if (c >= 0xc0 && c < 0xe0 && i + 1 < step.value.size())
-                        c = ((c & 0x1f) << 6) | ((unsigned char)step.value[++i] & 0x3f);
-                    else if (c == 0xe2 && i + 2 < step.value.size() && (unsigned char)step.value[i + 1] == 0x82 &&
-                             (unsigned char)step.value[i + 2] == 0xac)
-                        c = 0x80, i += 2;
-                    if (c > 255) continue;
                     // VkKeyScan of the installed layout.
                     const unsigned scanned = app.KeyScan(c);
                     if (scanned != 0xffff) Press(app, scanned & 255, c, (scanned >> 8) & 7, language);

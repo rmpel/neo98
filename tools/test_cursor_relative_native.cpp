@@ -15,6 +15,7 @@
 #define private public
 #include "../src/x86_app.h"
 #undef private
+#include "host_kms/pointer.h"
 #include "system_tree_host.h"
 #ifdef NEO98_RUNTIME_CONTENT
 #include "runner_windows_data.h"
@@ -49,7 +50,8 @@ struct Run
 };
 
 static Run once(const std::vector<unsigned char> &exe, const std::vector<unsigned char> &font,
-                bool follow, int start_x = 400, int start_y = 300)
+                bool follow, int start_x = 400, int start_y = 300,
+                HostKms::Pointer *kms = nullptr)
 {
     pointer_x = start_x;
     pointer_y = start_y;
@@ -84,7 +86,11 @@ static Run once(const std::vector<unsigned char> &exe, const std::vector<unsigne
         unsigned before = 0;
         assert(app.Read(Records, &before, 4));
         pointer_x += 10;
-        app.MouseButtons(pointer_x, pointer_y, 0);
+        // neo98-kms has no window system: its movement goes by its own code.
+        // Half pixels count together, and four steps of 150 to the right are
+        // more than the screen has room for from its middle.
+        if (kms) { kms->Move(app, 0.5, 0, 0.5, 0); kms->Move(app, 149.5, 0, 149.5, 0); }
+        else app.MouseButtons(pointer_x, pointer_y, 0);
         for (unsigned n = 0, read = 0, settle = 0; n < 200000 && settle < 600; ++n)
         {
             app.Pump(8);
@@ -143,6 +149,16 @@ int main(int argc, char **argv)
     // fed in (40). It does not, so the constant offset is not this
     // mechanism (.
     const Run far = once(exe, font, true, 30, 570);
+    // neo98-kms: a longer way to one side than the screen has room for.
+    HostKms::Pointer kms_pointer;
+    const Run kms = once(exe, font, false, 400, 300, &kms_pointer);
+    printf("CURSOR kms");
+    for (int d : kms.dx) printf(" %d", d);
+    printf("\n");
+    fflush(stdout);
+    assert(kms.dx.size() == 4);
+    for (int d : kms.dx) assert(d == 150);
+    for (int d : kms.dy) assert(d == 0);
     printf("CURSOR following");
     for (int d : following.dx) printf(" %d", d);
     printf("\nCURSOR standing ");

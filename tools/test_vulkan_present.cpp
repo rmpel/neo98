@@ -71,7 +71,51 @@ int main()
         assert(!HostVulkan::CanPresent(memory.data()));
         gpu->Release(surface.bits, memory.size());
     }
+    // A flip chain faster than the GPU draws it: several pictures are on
+    // their way at once, and the window ends with the last one.
+    std::vector<unsigned> chain[2];
+    Gpu::Surface pictures[2];
+    for (unsigned i = 0; i < 2; ++i)
+    {
+        chain[i].assign(256 * 256, 0);
+        auto &p = pictures[i];
+        p.bits = reinterpret_cast<unsigned char *>(chain[i].data()); p.width = p.height = 256;
+        p.bit_count = 32; p.pitch = 1024; p.handle = i + 1;
+        p.r_mask = 0xff0000; p.g_mask = 0xff00; p.b_mask = 0xff;
+    }
+    Gpu::State state; state.viewport_width = state.viewport_height = 256;
+    state.render[22] = 1; state.render[27] = 1; state.render[19] = 5; state.render[20] = 6;
+    struct Corner { float x, y, z, w; unsigned color; };
+    const Corner cover[] = {{-600, -600, 0, 1, 0x02808080}, {900, -600, 0, 1, 0x02808080}, {-600, 900, 0, 1, 0x02808080}};
+    Gpu::Draw draw; draw.primitive = Gpu::TriangleList; draw.primitive_count = 1; draw.fvf = 0x44; draw.stride = sizeof(Corner);
+    draw.vertices = reinterpret_cast<const unsigned char *>(cover); draw.vertex_count = 3;
+    unsigned frame = 0;
+    for (unsigned length = 1; length <= 12; ++length)
+    {
+        unsigned color = 0;
+        for (unsigned i = 0; i < length; ++i, ++frame)
+        {
+            const auto &p = pictures[frame % 2];
+            color = 0xff000000 | (frame * 0x35 & 255) << 16 | (frame * 0x71 & 255) << 8 | (frame * 0x1d & 255);
+            assert(gpu->Begin(p, nullptr));
+            for (unsigned layer = 0; layer < 400; ++layer) gpu->Draw(draw, state);
+            const int left[] = {0, 0, 256, 256};
+            gpu->Clear(1, color, 1, 0, left, 1, state);
+            gpu->End();
+            assert(HostVulkan::Present(p.bits, 256, 256));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(40)); XSync(display, False);
+        XImage *image = XGetImage(display, window, 0, 0, 256, 256, AllPlanes, ZPixmap); assert(image);
+        for (int at : {0, 100, 255})
+        {
+            const auto shown = XGetPixel(image, at, at) & 0xffffff;
+            if (shown != (color & 0xffffff)) fprintf(stderr, "flip chain of %u: got=%06lx expected=%06x\n", length, shown, color & 0xffffff);
+            assert(shown == (color & 0xffffff));
+        }
+        XDestroyImage(image);
+    }
+    for (const auto &p : pictures) gpu->Release(p.bits, 256 * 1024);
     HostVulkan::Detach();
     XDestroyWindow(display, window); XCloseDisplay(display);
-    puts("VULKAN PRESENT PASS: exact RGB555/RGB888 pixels, no presentation readback, resize, CPU lock, detach");
+    puts("VULKAN PRESENT PASS: exact RGB555/RGB888 pixels, no presentation readback, resize, CPU lock, flip chain, detach");
 }

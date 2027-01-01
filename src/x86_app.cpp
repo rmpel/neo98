@@ -3776,6 +3776,7 @@ void Application::BindUserProviders()
     User::SetShellHooks([](void *p, unsigned code, unsigned hwnd, unsigned parameter) {
         static_cast<Application *>(p)->ShellHook(code, hwnd, parameter);
     });
+    User::SetKeyboardLayouts(KeyboardAnswer);
     User::SetCommonDraw(this,[](void *p,unsigned h,unsigned dc,const Gdi::RECT &r){static_cast<Application*>(p)->DrawCommon(h,dc,r);});
     User::SetControlCallbacks(
         this,
@@ -4678,8 +4679,10 @@ void Application::Suspend(State reason)
     // on the owning thread. Block codes 0/1 are GetMessage, 7 covers
     // WaitMessage/MsgWaitForMultipleObjects, and 16 is WaitForInputIdle.
     // Kernel-object, loader and section waits neither paint nor dispatch sent
-    // messages.
-    if (reason == Idle && state != Failed && state != Exited &&
+    // messages; the wait of KERNEL32 for several objects is block 7 without
+    // the messages (multiwait.message).
+    const bool kernel_multiwait = block == 7 && !multiwait.message;
+    if (reason == Idle && state != Failed && state != Exited && !kernel_multiwait &&
         (block == 0 || block == 1 || block == 7 || block == 16))
         User::ServeControlPaints(); // also inside an open paint,
     if (state == Failed || state == Exited)
@@ -4713,7 +4716,7 @@ void Application::Suspend(State reason)
     // USER.EXE under the Win16 scheduler, which gives the Win16Mutex up; a
     // holder that sends to a thread waiting for the screen would hang
     // otherwise.
-    const bool message_wait = reason == Idle && (block == 0 || block == 1 || block == 16 || block == 7 || block == 8);
+    const bool message_wait = reason == Idle && !kernel_multiwait && (block == 0 || block == 1 || block == 16 || block == 7 || block == 8);
     const bool parked = message_wait && User::ScreenLockActive() && User::ParkScreen(t.id, true);
     // A gate served from inside the engine may yield here with its Run open
     // (DirectGate); the engine keeps that frame for this fiber.
@@ -4733,10 +4736,13 @@ void Application::Suspend(State reason)
     // USER.EXE under the Win16 scheduler and the waiting task keeps its
     // queue. A task that waits there still answers an inter-task send
     // (USER). Kernel object, loader and
-    // critical-section waits intentionally do not dispatch them.
+    // critical-section waits intentionally do not dispatch them: Explorer's
+    // desktop asks MPR for the name of a drive, which waits with
+    // WaitForSingleObjectEx, and took a second message there that waited for
+    // the first one to be done.
     // A foreground activation of another queue waits for a message read
     // (ProcessSentMessages): the reply wait (8) passes it over.
-    if(reason==Idle&&(block==0||block==1||block==16||block==7||block==8))ProcessSentMessages(block!=8);
+    if(message_wait)ProcessSentMessages(block!=8);
 }
 // Win98 gives a runnable thread a quantum of time (VMM, 20 ms by default)
 // and switches when it is used up or the thread waits; an API call that
@@ -6440,7 +6446,7 @@ unsigned Application::ParseMenu(const unsigned char *data, unsigned length, unsi
             position += 2;
             if (!ch)
                 break;
-            label[n++] = ch < 256 ? ch : '?';
+            label[n++] = Win98CodePages::AnsiByte(ch);
         }
         label[n] = 0;
         if (!n && !(flags & 16))
@@ -9540,16 +9546,10 @@ unsigned Application::Api(ApiName name, const unsigned *a)
     API(CallMsgFilter) return HookApi(name, a);
     API(SendMessageCallbackA)
     {
-        // USER32 SendMessageCallback: the message is delivered, then the
-        // caller's SENDASYNCPROC(hwnd, msg, data, result) runs. The original
-        // answers a same-thread send synchronously and a cross-thread one from
-        // the reply; both end in the callback on the sender's thread, which is
-        // what happens here once the synchronous send returns.
-        if (!User::IsWindow(a[0])) { last_error = 1400; return 0; }
-        const unsigned result = Send(a[0], a[1], a[2], a[3]);
-        if (state == Failed || state == Exited) return 0;
-        if (a[4]) { unsigned arguments[] = {a[0], a[1], a[5], result}; Call(a[4], arguments, 4); }
-        return 1;
+        // The caller's SENDASYNCPROC(hwnd, msg, data, result) runs on its own
+        // thread: at once for a window of that thread, else with the answer,
+        // when the thread receives sent messages (SendNotify).
+        return SendNotify(a[0], a[1], a[2], a[3], a[4], a[5]);
     }
     API(WaitForInputIdle) return WaitForInputIdleApi(a);
     API(GetQueueStatus) return QueueStatusApi(name,a);

@@ -15,7 +15,10 @@ void run_keyboard_layout_test(void){
  SetLastError(99);check(!GetKeyboardLayoutNameW((void*)1)&&GetLastError()==120,10309);SetLastError(99);check(!LoadKeyboardLayoutW((void*)1,0xffffffff)&&GetLastError()==120,10310);
  check(!ActivateKeyboardLayout(initial,0),10311);
  check(LoadKeyboardLayoutA(expected,0)==initial&&LoadKeyboardLayoutA(expected,8)==initial&&GetKeyboardLayoutList(0,0)==1,10323);
- SetLastError(99);check(!LoadKeyboardLayoutA("0000040c",0)&&GetLastError()==50,10324);check(!UnloadKeyboardLayout(initial)&&!UnloadKeyboardLayout(0x99990409),10325);
+ /* A layout without a file of its own; one the runtime has loads and goes again. */
+ SetLastError(99);check(!LoadKeyboardLayoutA("00000411",0)&&GetLastError()==50&&GetKeyboardLayoutList(0,0)==1,10324);
+ check(LoadKeyboardLayoutA("0000040c",0)==0x040c040c&&GetKeyboardLayoutList(4,layouts)==2&&layouts[0]==initial&&layouts[1]==0x040c040c&&GetKeyboardLayout(0)==initial,10327);
+ check(UnloadKeyboardLayout(0x040c040c)&&GetKeyboardLayoutList(0,0)==1&&GetKeyboardLayout(0)==initial,10328);check(!UnloadKeyboardLayout(initial)&&!UnloadKeyboardLayout(0x99990409),10325);
  U klass[10]={0,(U)proc,0,0,0,0,0,0,0,(U)"KeyboardLayoutTest"};check(RegisterClassA(klass),10312);U h=CreateWindowExA(0,"KeyboardLayoutTest","Keyboard layout",0x08cf0000,10,10,240,120,0,0,0,0);check(h&&!ActivateKeyboardLayout(initial,0),10313);EnableWindow(h,1);
  check(ActivateKeyboardLayout(initial,0)==initial&&messages==1,10314);check(ActivateKeyboardLayout(initial&65535,8)==initial&&messages==2,10315);check(ActivateKeyboardLayout(1,0)==initial&&ActivateKeyboardLayout(0,8)==initial&&messages==4,10316);check(!ActivateKeyboardLayout(0x99990409,0)&&messages==4,10317);
  check(LoadKeyboardLayoutA(expected,1)==initial&&messages==5&&GetKeyboardLayout(0)==initial,10326);

@@ -4,6 +4,7 @@
 #include "truetype_machine.h"
 #include "truetype_freetype.h"
 #include "windows_version.h"
+#include "win98_code_pages.h"
 #include "x86_cpu.h"
 #include "jit_memory.h"
 #include <stdio.h>
@@ -373,7 +374,7 @@ U Serve(const char *name, U esp)
     if (is("GetSystemDefaultLCID"))
         return machine.locale;
     if (is("GetOEMCP"))
-        return 437;
+        return Win98CodePages::session.ansi->number == 1252 ? 437 : Win98CodePages::session.oem->number;
     if (is("GetCurrentProcessId"))
         return 1;
     if (is("lstrlenA"))

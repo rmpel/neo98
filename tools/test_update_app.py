@@ -31,6 +31,7 @@ import io
 import json
 import os
 from pathlib import Path
+import platform
 import plistlib
 import shutil
 import subprocess
@@ -48,7 +49,7 @@ import update_app  # noqa: E402
 from native_app import FLAGS, ROOT  # noqa: E402
 
 MACOS = sys.platform == 'darwin'
-PLATFORM = 'macos-arm64' if MACOS else 'linux-x64'
+PLATFORM = 'linux-x64' if not MACOS else 'macos-x64' if platform.machine() == 'x86_64' else 'macos-arm64'
 PACKAGE = update_app.PACKAGES[PLATFORM]
 ENGINES = {'dos': 'dos-3-core', 'windows': 'windows-1', 'dos-ui': 'dos-ui-1'}
 # The start of an AppImage: it goes on in the program of its mounted folder.

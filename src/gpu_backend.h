@@ -315,6 +315,28 @@ struct GlideState
     float scale = 1.0f;
 };
 
+// What a person chose on the page "3D Tools" of the display properties
+// (src/x86_glide_page.inc) beyond what the programs ask for. It counts for
+// every program of the session, from the next picture on.
+struct Preferences
+{
+    unsigned anisotropy = 0;       // 2 to 16; 0: as the program asks
+    bool fixed_function = false;   // no pixel and vertex shaders
+    bool frame_rate = false;       // the host shows the frame rate in its title
+};
+inline Preferences preferences;
+// The anisotropy of a Direct3D sampler with the filters D3DTSS_MAGFILTER,
+// _MINFILTER and _MIPFILTER; 1 is none. The program's own is D3DTFN_ANISOTROPIC
+// (3) or D3DTFG_ANISOTROPIC (5) with D3DTSS_MAXANISOTROPY. The preference
+// raises it only for a texture the program filters in every direction and
+// between its levels: pictures and letters that want their texels as they are
+// stay sharp.
+inline unsigned Anisotropy(unsigned mag, unsigned min, unsigned mip, unsigned asked)
+{
+    const unsigned own = mag == 5 || min == 3 ? (asked < 1 ? 1 : asked > 16 ? 16 : asked) : 1;
+    return mag >= 2 && min >= 2 && mip >= 2 && preferences.anisotropy > own ? preferences.anisotropy : own;
+}
+
 class Backend
 {
   public:

@@ -10,6 +10,8 @@ centre of the screen and calls SetCursorPos back to the centre, the way the
 mouse emulation of the original DINPUT does. The runner stands in for the host
 window and feeds movements of ten pixels; with the host pointer following
 SetCursorPos the guest reads ten pixels every time, without it the steps grow.
+The pointer of neo98-kms (tools/host_kms/pointer.h) moves further to one side
+than the screen has room for, and the guest reads every step in full.
 
     build/analysis-venv/bin/python tools/test_cursor_relative_native.py
 

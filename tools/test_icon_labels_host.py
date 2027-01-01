@@ -42,16 +42,17 @@ WORK = ROOT / 'build/icon-labels'
 WHITE, BLACK = b'\xff\xff\xff', b'\0\0\0'
 # The bands of the labels below the icons of the desktop of 1024x768 (white
 # text), and of the icons of My Computer at the top left of the screen
-# (black text), with the lines each takes.
-DESKTOP = {'Internet Explorer': ((0, 186, 76, 218), 2), 'Recycle Bin': ((0, 261, 76, 280), 1),
-           'Setup MSN Internet A...': ((0, 336, 76, 366), 2), 'Outlook Express': ((0, 486, 76, 518), 2),
-           'Connect to the Internet': ((0, 561, 76, 592), 2)}
+# (black text), with the lines each takes. Network Neighborhood lies between
+# Internet Explorer and the Recycle Bin.
+DESKTOP = {'Internet Explorer': ((0, 186, 76, 218), 2), 'Recycle Bin': ((0, 336, 76, 355), 1),
+           'Setup MSN Internet A...': ((0, 411, 76, 441), 2), 'Outlook Express': ((0, 561, 76, 593), 2),
+           'Connect to the Internet': ((0, 636, 76, 667), 2)}
 MY_COMPUTER = {'Printers': ((350, 212, 396, 245), 1), 'Dial-Up Networking': ((490, 212, 556, 245), 2),
                'Scheduled Tasks': ((568, 212, 630, 245), 2)}
 # A white point of the I of "Internet" in the label "Connect to the
 # Internet", the last icon the desktop shows. Its background has the colour of
 # the empty desktop.
-CONNECT = (20, 582, 'ffffff')
+CONNECT = (20, 657, 'ffffff')
 # The focus rectangle around "Neo98 (C:)", the first icon of My Computer.
 DRIVE_C = (272, 320, 213, 227)
 # Windows 95 has other icons, and its COMCTL32 gives a label as many lines

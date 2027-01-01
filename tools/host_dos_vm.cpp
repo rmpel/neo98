@@ -17,6 +17,7 @@
 // else. Everything the guest touches is a copy behind a mutex.
 #include "host_dos_vm.h"
 #include "host_cd_image.h"
+#include "../src/win98_code_pages.h"
 #include "../src/sound_synth.h"
 #include "../src/windows_version.h"
 #include "../src/sound.h"
@@ -507,6 +508,14 @@ class Machine
         snprintf(state->prelude, sizeof state->prelude, "%s", launch.prelude);
         snprintf(state->environment, sizeof state->environment, "%s", launch.environment);
         state->lines = launch.lines;
+        if (const auto *country = DosVm::Country())
+        {
+            state->country = country->number;
+            state->country_page = country->page;
+            memcpy(state->country_info, country->info, sizeof state->country_info);
+            memcpy(state->country_upper, country->upper, sizeof state->country_upper);
+            memcpy(state->country_order, country->order, sizeof state->country_order);
+        }
         state->dos_mode = launch.dos_mode;
         state->hide_windows = launch.hide_windows;
         state->windows_me = WindowsVersion::Me;
@@ -2368,6 +2377,8 @@ const SlotCallbacks slot_callbacks[MaxSessions] = {Slot<0>::callbacks, Slot<1>::
                                                    Slot<4>::callbacks, Slot<5>::callbacks, Slot<6>::callbacks, Slot<7>::callbacks};
 std::mutex slots_lock;
 Neo98DbpDrive configured_drives[Neo98DbpState::DriveCapacity];
+// How many of them the host gave (Install); the shares of the network follow.
+unsigned installed_drive_count = 0;
 unsigned configured_drive_count = 0, configured_generation = 0;
 // A CUE sheet or an NRG image as a CD-ROM of the DOS machines. The image is
 // opened apart from the one of the Windows side: it stays as long as a session
@@ -2414,17 +2425,21 @@ bool LatestDrives(unsigned seen, unsigned &generation, Neo98DbpDrive *out, unsig
 // A drive the Windows side keeps (HostDosVm::Drive::volume): the calls of the
 // DOS drive in the core (tools/dosbox_pure_files.inc) land here, on the DOS
 // thread, and go to the provider. DOS knows a file by its 8.3 name, which is
-// the alias of the volume or, for a name that is one already, the name.
+// the alias of the volume or, for a name that is one already, the name. Its
+// letters are of the OEM page, those of the volume of the ANSI page.
 struct KeptDrive
 {
-    Volume::Backend *volume = nullptr;
+    // A letter can stand for another share later, while a machine runs.
+    std::atomic<Volume::Backend *> volume{nullptr};
     char letter = 0;
     Neo98DbpFiles files;
 };
 KeptDrive kept_drives[26];
 std::string KeptPath(void *owner, const char *path)
 {
-    return std::string(1, static_cast<KeptDrive *>(owner)->letter) + ":\\" + (path ? path : "");
+    std::string out = std::string(1, static_cast<KeptDrive *>(owner)->letter) + ":\\" + (path ? path : "");
+    for (char &c : out) c = Win98CodePages::FromOemByte(c);
+    return out;
 }
 Volume::Backend *KeptVolume(void *owner) { return static_cast<KeptDrive *>(owner)->volume; }
 bool KeptEntry(const Volume::Entry &entry, Neo98DbpEntry &out)
@@ -2432,8 +2447,10 @@ bool KeptEntry(const Volume::Entry &entry, Neo98DbpEntry &out)
     out = Neo98DbpEntry();
     const char *name = entry.alias[0] ? entry.alias : entry.name;
     if (strlen(name) > 12) return false;
-    for (unsigned i = 0; name[i]; ++i) out.name[i] = char(name[i] >= 'a' && name[i] <= 'z' ? name[i] - 32 : name[i]);
+    for (unsigned i = 0; name[i]; ++i)
+        out.name[i] = Win98CodePages::OemByte(char(Win98CodePages::session.upper[static_cast<unsigned char>(name[i])]));
     snprintf(out.long_name, sizeof out.long_name, "%s", entry.name);
+    for (char &c : out.long_name) c = Win98CodePages::OemByte(c);
     out.attributes = entry.attributes & 0x3f;
     out.size = entry.size;
     out.date = entry.times[2].date;
@@ -2515,9 +2532,11 @@ void KeptSpace(void *owner, unsigned long long &total, unsigned long long &avail
     KeptVolume(owner)->Space(total, available);
 }
 
+void SharesChanged();
 DosVm::Session *ProviderStart(void *, const DosVm::Launch &launch, char *error, unsigned capacity)
 {
     Machine *free_machine = nullptr;
+    SharesChanged(); // a loaded state brings the shares it was saved with
     {
         std::lock_guard<std::mutex> guard(slots_lock);
         for (auto &m : machines)
@@ -2635,6 +2654,87 @@ bool ProviderTextCursor(void *, DosVm::Session *session, unsigned &column, unsig
 {
     return reinterpret_cast<Machine *>(session)->TextCursor(column, row, start, end, height);
 }
+// Under slots_lock.
+void AddDrive(const Drive &drive)
+{
+    if ((!drive.directory && !drive.volume) || !drive.letter || configured_drive_count == Neo98DbpState::DriveCapacity) return;
+    if (drive.cdrom && (!drive.directory || strlen(drive.directory) >= sizeof configured_drives[0].directory)) return;
+    std::shared_ptr<HostDisc> disc;
+    if (drive.cdrom && drive.tracks)
+    {
+        disc = std::make_shared<HostDisc>();
+        if (std::string error; !disc->Open(drive.directory, error))
+        {
+            Logf("DOSVM CD image %c: %s", drive.letter, error.c_str());
+            return;
+        }
+        configured_discs.push_back(disc);
+    }
+    auto &d = configured_drives[configured_drive_count++];
+    d = Neo98DbpDrive();
+    d.letter = drive.letter;
+    d.cdrom = drive.cdrom;
+    d.disc = disc ? &disc->disc : nullptr;
+    if (const unsigned index = unsigned((d.letter & 0x5f) - 'A'); drive.volume && index < 26)
+    {
+        // A machine that runs keeps the pointer to this record; the
+        // provider behind a letter stays the same for the process.
+        auto &kept = kept_drives[index];
+        kept.volume = drive.volume;
+        kept.letter = char('A' + index);
+        kept.files.owner = &kept;
+        kept.files.find = KeptFind;
+        kept.files.child = KeptChild;
+        kept.files.read = KeptRead;
+        kept.files.write = KeptWrite;
+        kept.files.resize = KeptResize;
+        kept.files.create = KeptCreate;
+        kept.files.remove = KeptRemove;
+        kept.files.rename = KeptRename;
+        kept.files.set_time = KeptSetTime;
+        kept.files.retain = KeptRetain;
+        kept.files.release = KeptRelease;
+        kept.files.space = KeptSpace;
+        snprintf(kept.files.label, sizeof kept.files.label, "%s", drive.volume->Label());
+        d.files = &kept.files;
+    }
+    snprintf(d.directory, sizeof d.directory, "%s", drive.directory ? drive.directory : "");
+    d.memory_overlay = drive.memory_overlay;
+    if (Volume::Backend *volume = drive.volume ? drive.volume : Volume::Mounted(char(d.letter & 0x5f)))
+    {
+        // A plain folder drive opens the directory directly in DOS.
+        // Keep writes off a read-only host folder, even after a remount.
+        const char letter = char(d.letter & 0x5f);
+        if (!drive.volume && !drive.overlay && letter >= 'D' &&
+            Volume::Type(letter) != Volume::Cdrom && !Volume::Writable(letter))
+            d.memory_overlay = true;
+        snprintf(d.label, sizeof d.label, "%s", volume->Label() ? volume->Label() : "");
+        d.serial = volume->Serial();
+    }
+    if (drive.overlay) snprintf(d.overlay_directory, sizeof d.overlay_directory, "%s", drive.overlay);
+}
+// The drives that are shared folders of the network, as Windows has them now.
+bool AddShares()
+{
+    const unsigned before = configured_drive_count;
+    for (char letter = 'D'; letter <= 'Z'; ++letter)
+        if (*Volume::Remote(letter) && Volume::Mounted(letter) && (!Volume::Hidden(letter) || Volume::Lent(letter)))
+        {
+            Drive share;
+            share.letter = letter;
+            share.volume = Volume::Mounted(letter);
+            AddDrive(share);
+        }
+    return configured_drive_count != before;
+}
+// Volume::SharesChanged.
+void SharesChanged()
+{
+    std::lock_guard<std::mutex> guard(slots_lock);
+    const bool had = configured_drive_count != installed_drive_count;
+    configured_drive_count = installed_drive_count;
+    if (AddShares() || had) ++configured_generation;
+}
 } // namespace
 
 void Install(Logger log, const Drive *drives, unsigned count)
@@ -2645,66 +2745,12 @@ void Install(Logger log, const Drive *drives, unsigned count)
         ++configured_generation;
         configured_drive_count = 0;
         configured_discs.clear();
-        for (unsigned i = 0; i < count && configured_drive_count < Neo98DbpState::DriveCapacity; ++i)
-        {
-            if ((!drives[i].directory && !drives[i].volume) || !drives[i].letter) continue;
-            if (drives[i].cdrom && (!drives[i].directory || strlen(drives[i].directory) >= sizeof configured_drives[0].directory))
-                continue;
-            std::shared_ptr<HostDisc> disc;
-            if (drives[i].cdrom && drives[i].tracks)
-            {
-                disc = std::make_shared<HostDisc>();
-                if (std::string error; !disc->Open(drives[i].directory, error))
-                {
-                    Logf("DOSVM CD image %c: %s", drives[i].letter, error.c_str());
-                    continue;
-                }
-                configured_discs.push_back(disc);
-            }
-            auto &d = configured_drives[configured_drive_count++];
-            d = Neo98DbpDrive();
-            d.letter = drives[i].letter;
-            d.cdrom = drives[i].cdrom;
-            d.disc = disc ? &disc->disc : nullptr;
-            if (const unsigned index = unsigned((d.letter & 0x5f) - 'A'); drives[i].volume && index < 26)
-            {
-                // A machine that runs keeps the pointer to this record; the
-                // provider behind a letter stays the same for the process.
-                auto &kept = kept_drives[index];
-                kept.volume = drives[i].volume;
-                kept.letter = char('A' + index);
-                kept.files.owner = &kept;
-                kept.files.find = KeptFind;
-                kept.files.child = KeptChild;
-                kept.files.read = KeptRead;
-                kept.files.write = KeptWrite;
-                kept.files.resize = KeptResize;
-                kept.files.create = KeptCreate;
-                kept.files.remove = KeptRemove;
-                kept.files.rename = KeptRename;
-                kept.files.set_time = KeptSetTime;
-                kept.files.retain = KeptRetain;
-                kept.files.release = KeptRelease;
-                kept.files.space = KeptSpace;
-                snprintf(kept.files.label, sizeof kept.files.label, "%s", drives[i].volume->Label());
-                d.files = &kept.files;
-            }
-            snprintf(d.directory, sizeof d.directory, "%s", drives[i].directory ? drives[i].directory : "");
-            d.memory_overlay = drives[i].memory_overlay;
-            if (Volume::Backend *volume = drives[i].volume ? drives[i].volume : Volume::Mounted(char(d.letter & 0x5f)))
-            {
-                // A plain folder drive opens the directory directly in DOS.
-                // Keep writes off a read-only host folder, even after a remount.
-                const char letter = char(d.letter & 0x5f);
-                if (!drives[i].volume && !drives[i].overlay && letter >= 'D' &&
-                    Volume::Type(letter) != Volume::Cdrom && !Volume::Writable(letter))
-                    d.memory_overlay = true;
-                snprintf(d.label, sizeof d.label, "%s", volume->Label() ? volume->Label() : "");
-                d.serial = volume->Serial();
-            }
-            if (drives[i].overlay) snprintf(d.overlay_directory, sizeof d.overlay_directory, "%s", drives[i].overlay);
-        }
+        for (unsigned i = 0; i < count; ++i)
+            if (!*Volume::Remote(drives[i].letter)) AddDrive(drives[i]);
+        installed_drive_count = configured_drive_count;
+        AddShares();
     }
+    Volume::SharesChanged = SharesChanged;
     DosVm::Provider provider;
     provider.owner = machines;
     provider.Start = ProviderStart;
@@ -2750,6 +2796,7 @@ void Uninstall()
             m.in_use = false;
         }
     DosVm::SetProvider(nullptr);
+    Volume::SharesChanged = nullptr;
 }
 bool Busy()
 {

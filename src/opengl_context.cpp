@@ -257,11 +257,7 @@ struct WindowBuffers
 
 // The handles of one process name its textures and buffers in the backend,
 // whichever context made them.
-U NextHandle()
-{
-    static U next = 1;
-    return next++;
-}
+U next_handle = 1;
 
 // A vertex after the vertex stage: clip coordinates with Z already moved to
 // 0..w, colours of both sides, texture coordinates and the fog factor.
@@ -644,7 +640,7 @@ struct Context::State
         if (shared.use_count() == 1)
             for (auto &t : shared->textures) backend.Forget(owner, t.second->handle);
     }
-    U NewHandle() { return NextHandle(); }
+    U NewHandle() { return next_handle++; }
     void Error(U code) { if (!error) error = code; }
     Matrix &Top(U mode_)
     {
@@ -1586,14 +1582,30 @@ Context::~Context() = default;
 
 void Context::Drawable(int width, int height) { state->Resize(width, height); }
 void Context::Flush() { state->Flush(); }
+bool Context::SameWindow(const Context &other) const { return state->window == other.state->window; }
 void Context::JoinWindow(Context *other)
 {
     auto &s = *state;
-    if (other ? other->state->window == s.window : s.window.use_count() == 1) return;
+    if (other && SameWindow(*other)) return;
     s.Flush();
     s.queue_target = nullptr;
     if (other) s.window = other->state->window;
     else s.NewWindow();
+}
+void Context::StateHandles() const
+{
+    const auto &s = *state;
+    const auto used = [](U handle) { next_handle = std::max(next_handle, handle + 1); };
+    used(s.default_1d.handle);
+    used(s.default_2d.handle);
+    if (s.shared)
+        for (const auto &t : s.shared->textures) used(t.second->handle);
+    if (s.window) used(s.window->depth.handle);
+}
+void Context::StateLoaded()
+{
+    state->queue_target = nullptr;
+    if (!state->window) state->NewWindow();
 }
 void Context::StateSync()
 {
@@ -1624,6 +1636,7 @@ bool Context::Swap(Picture &picture, bool readback)
     picture.width = s.window->width;
     picture.height = s.window->height;
     picture.pitch = s.window->width * 4;
+    picture.dither = s.a.dither;
     s.present = false;
     return true;
 }
@@ -1642,6 +1655,7 @@ bool Context::Front(Picture &picture)
     picture.width = s.window->width;
     picture.height = s.window->height;
     picture.pitch = s.window->width * 4;
+    picture.dither = s.a.dither;
     return true;
 }
 bool Context::ShareWith(Context &other)

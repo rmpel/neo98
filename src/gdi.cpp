@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "gdi.h"
 #include <new>
+#include <stddef.h>
 #include <stdlib.h>
 #if defined(__APPLE__) || defined(__linux__)
 #include <unistd.h>
@@ -586,6 +587,12 @@ unsigned BitmapApi(ApiName name, const unsigned *a, BitmapIO &io)
         result = 0;
     }
     bitmap_store.io = nullptr;
+    // A color bitmap in the format of a palettized display is one of its
+    // device bitmaps, however it was made: COMCTL32 copies a toolbar strip into
+    // one of CreateBitmapIndirect and makes the mask of the pictures from it.
+    if (create && result && display_depth <= 8)
+        if (const auto *made = Find(result, BitmapObject); made && made->bitmap.depth > 1 && made->bitmap.depth == display_depth)
+            AttachDisplayColors(result);
     return result;
 }
 
@@ -1540,6 +1547,17 @@ bool UpdateColors(HDC handle)
     return true;
 }
 COLORREF GetPixel(HDC h,int x,int y){return PixelAccess(0,h,x,y,0,nullptr);}
+COLORREF BitmapPixel(HDC memory,HBITMAP bitmap,int x,int y)
+{
+    auto *c=DC(memory);
+    const auto handle=FullHandle(bitmap);
+    if(!c||!c->memory_dc||!Find(handle,BitmapObject))return ~0u;
+    const auto kept=c->current.bitmap;
+    c->current.bitmap=handle;
+    const COLORREF color=PixelAccess(0,memory,x,y,0,nullptr);
+    c->current.bitmap=kept;
+    return color;
+}
 
 HBRUSH CreateDibPatternBrush(const unsigned char *dib, unsigned size, unsigned usage)
 {
@@ -2142,6 +2160,64 @@ bool CopySurface(HDC target, int x, int y, const DibEng::Bitmap &source)
                            &source,clip.left-area.left,clip.top-area.top,SRCCOPY,brush)) return false;
     }
     return true;
+}
+namespace {
+// A 4x4 Bayer threshold in place of the rounding to five or six bits. An
+// intensity the narrow channel holds exactly stays what it is.
+struct PictureDither
+{
+    unsigned char five[16][256] = {}, six[16][256] = {};
+    constexpr PictureDither()
+    {
+        for (unsigned t = 0; t < 16; ++t)
+            for (unsigned v = 0; v < 256; ++v) { five[t][v] = Of(v, 31, t); six[t][v] = Of(v, 63, t); }
+    }
+    static constexpr unsigned char Of(unsigned v, unsigned levels, unsigned threshold)
+    {
+        const unsigned nearest = (v * levels + 127) / 255;
+        if ((nearest * 255 + levels / 2) / levels == v) return (unsigned char)nearest;
+        return (unsigned char)((32 * v * levels + 255 * (2 * threshold + 1)) / (32 * 255));
+    }
+};
+constexpr PictureDither picture_dither;
+constexpr unsigned char PictureBayer[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+void DitherPicture(const DibEng::Bitmap &source, bool rgb565, unsigned char *target, int stride)
+{
+    for (int y = 0; y < source.height; ++y)
+    {
+        const auto *in = reinterpret_cast<const unsigned *>(source.bits + ptrdiff_t(y) * source.stride);
+        auto *out = reinterpret_cast<unsigned short *>(target + ptrdiff_t(y) * stride);
+        for (int x = 0; x < source.width; ++x)
+        {
+            const unsigned p = in[x], t = PictureBayer[y & 3][x & 3];
+            const unsigned red = picture_dither.five[t][(p >> 16) & 255], blue = picture_dither.five[t][p & 255];
+            out[x] = (unsigned short)(rgb565 ? red << 11 | unsigned(picture_dither.six[t][(p >> 8) & 255]) << 5 | blue
+                                             : red << 10 | unsigned(picture_dither.five[t][(p >> 8) & 255]) << 5 | blue);
+        }
+    }
+}
+}
+
+bool NarrowPicture(const DibEng::Bitmap &source, bool dither, const DibEng::Bitmap &target)
+{
+    if (!DibEng::Valid(source) || !DibEng::Valid(target) || source.depth != 32 || target.depth != 16 ||
+        source.width != target.width || source.height != target.height) return false;
+    if (dither) { DitherPicture(source, false, target.bits, target.stride); return true; }
+    DibEng::Brush brush{};
+    DibEng::Bitmap pixels = target;
+    return DibEng::BitBlt(pixels, 0, 0, target.width, target.height, &source, 0, 0, SRCCOPY, brush);
+}
+
+bool CopyPicture(HDC target, const DibEng::Bitmap &source, bool dither)
+{
+    auto *c = DC(target);
+    const auto *object = c ? Find(c->current.bitmap, BitmapObject) : nullptr;
+    if (!dither || !object || object->bitmap.depth != 16 || source.depth != 32 || !DibEng::Valid(source))
+        return CopySurface(target, 0, 0, source);
+    std::vector<unsigned short> pixels(size_t(source.width) * size_t(source.height));
+    DitherPicture(source, Surface565(*object), reinterpret_cast<unsigned char *>(pixels.data()), source.width * 2);
+    return CopySurface(target, 0, 0, {reinterpret_cast<unsigned char *>(pixels.data()), source.width, source.height,
+                                      source.width * 2, 16});
 }
 bool ResetSurfaceDC(HDC handle)
 {
