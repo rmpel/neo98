@@ -173,6 +173,16 @@ bool Application::ModalMessage(User::Message &message, bool remove)
     // the input packets have been dispatched.
     ++native_turns;
     ProcessSentMessages();
+    // What the host asked for (a window in front, the foreground back after
+    // another application had it, another desktop size) waits for a thread
+    // that reads its messages, and this loop reads them without an API call.
+    // Unserved here, a message box stayed without the focus after the host's
+    // window had lost and regained it, and no key reached it.
+    if (HostRequestPending())
+    {
+        ServeHostRequests();
+        if (state == Failed || state == Exited) return false;
+    }
     // The foreground left the guest (LeaveForeground): an open menu ends here.
     if (User::TakeQueueLeave(ThreadId())) LeaveForeground();
     {

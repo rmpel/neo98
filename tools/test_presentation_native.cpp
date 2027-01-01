@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "../src/user.h"
+#include "../src/user_modal_paint.h"
+#ifdef NEO98_RUNTIME_CONTENT
+#include "runner_windows_fonts.h"
+#endif
 #include <cassert>
 #include <cstdio>
 #include <cstring>
 #include <vector>
 static std::vector<unsigned char> previous;
 static unsigned callbacks;
+static User::ModalPaintScope *elsewhere;
+static bool frameUnchanged()
+{
+    return !memcmp(previous.data(),User::Pixels(),previous.size());
+}
 static unsigned pixel(int x,int y)
 {
     const auto *p=User::Pixels()+(y*800+x)*4;
@@ -26,17 +35,46 @@ static void fill(User::HWND h,int width,int height,unsigned colour)
 static void draw(void*,unsigned,unsigned,Gdi::HDC dc,const Gdi::RECT&r,unsigned)
 {
     ++callbacks;
+    if (callbacks == 1)
+    {
+        // Another thread opens a dialog now and closes it after this pass:
+        // it neither ends the pass nor leaves the screen shut behind it.
+        User::BindTask(0,7);
+        elsewhere = new User::ModalPaintScope;
+        User::BindTask(0,0);
+        assert(!User::Render());
+    }
+    if (callbacks == 2)
+    {
+        // A modal dialog opened by an owner-draw callback must publish
+        // new frames until it closes, then restore the outer paint guard.
+        assert(!User::Render());
+        {
+            User::ModalPaintScope modal;
+            auto popup=User::CreateWindow("STATIC","",0x90000000,400,300,80,40,0,0,0);
+            assert(popup);User::CompleteCreation(popup);
+            assert(User::Render());
+            assert(User::MoveWindow(popup,500,300,80,40));
+            assert(User::Render());
+            assert(User::DestroyWindow(popup));
+        }
+        assert(!User::Render());
+        previous.assign(User::Pixels(),User::Pixels()+previous.size());
+    }
     // Callbacks run on the owning thread, outside composition. They must not
     // modify the published image midway through a composition pass.
     assert(!User::Rendering());
-    assert(!memcmp(previous.data(),User::Pixels(),previous.size()));
+    assert(frameUnchanged());
     auto brush=Gdi::CreateSolidBrush(Gdi::RGB(255,0,0));
     assert(Gdi::FillRect(dc,&r,brush));Gdi::DeleteObject(brush);
     User::DrawingChanged(dc);
-    assert(!memcmp(previous.data(),User::Pixels(),previous.size()));
+    assert(frameUnchanged());
 }
 int main()
 {
+#ifdef NEO98_RUNTIME_CONTENT
+    if (!RunnerWindowsData::LoadWithFonts()) return 1;
+#endif
     assert(User::Initialize());assert(User::Render());
     previous.assign(User::Pixels(),User::Pixels()+800*600*4);
     auto h=User::CreateWindow("BUTTON","",0x9000000b,20,20,100,40,0,0,0);
@@ -47,15 +85,14 @@ int main()
     // The owning thread handles pending drawing, then the next composition
     // publishes it.
     assert(User::ServeControlPaints()==1);assert(callbacks==1);
+    User::BindTask(0,7);delete elsewhere;User::BindTask(0,0);
     assert(User::Render());
-    assert(memcmp(previous.data(),User::Pixels(),previous.size()));
-    previous.assign(User::Pixels(),User::Pixels()+previous.size());
+    assert(!frameUnchanged());
     // Moving a window preserves its content.
     User::MoveWindow(h,30,30,100,40);
     assert(!User::PendingControlPaint());
     assert(User::Render());
     assert(!User::PendingControlPaint());
-    previous.assign(User::Pixels(),User::Pixels()+previous.size());
     // Invalidation requests a paint serviced only by the owning thread.
     User::InvalidateRect(h,nullptr,true);
     assert(User::PendingControlPaint());
@@ -113,6 +150,32 @@ int main()
     assert(!User::PendingControlPaint());
     assert(User::Render());assert(!User::PendingControlPaint());
     assert(User::DestroyWindow(parent));
+    // A label in front of a button that shares its pixels paints first
+    // (WM_PAINT goes front to back); the button waits for it and ends up on
+    // top. With WS_CLIPSIBLINGS the button never draws there and need not
+    // wait. The page Settings of the German Display Properties lost its list
+    // of colours to such a label (issue 156).
+    for(const unsigned clip:{0u,0x04000000u}){
+        parent=User::CreateWindow("ParentSurface","",0x90000000,200,300,180,100,0,0,0);
+        assert(parent);User::CompleteCreation(parent);
+        const auto label=User::CreateWindow("STATIC","",0x50000000,0,0,180,100,parent,0,0);
+        assert(label);User::CompleteCreation(label);
+        child=User::CreateWindow("BUTTON","",0x5000000b|clip,10,10,80,30,parent,0,0);
+        assert(child);User::CompleteCreation(child);
+        fill(parent,180,100,Gdi::RGB(0,0,255));
+        static unsigned drawn;drawn=0;
+        User::SetControlCallbacks(nullptr,[](void*,unsigned,unsigned,Gdi::HDC,const Gdi::RECT&,unsigned){++drawn;},nullptr);
+        User::InvalidateRect(label,nullptr,true);User::InvalidateRect(child,nullptr,true);
+        User::ServeControlPaints();
+        assert(drawn==(clip?1u:0u));
+        User::Paint first{};
+        assert(User::BeginPaint(label,first));assert(User::EndPaint(label,first));
+        assert(clip||User::PendingControlPaint());
+        User::ServeControlPaints();
+        assert(drawn==1);
+        User::SetControlCallbacks(nullptr,nullptr,nullptr);
+        assert(User::DestroyWindow(parent));
+    }
     User::Paint paint{};
     User::InvalidateRect(h,nullptr,true);
     assert(User::BeginPaint(h,paint));assert(User::PaintInProgress());

@@ -845,8 +845,25 @@ bool TranslateMessage(const Message *);
 // KEYBOARD.DRV's ToAscii for a key message : count as ToAscii
 // returns it, negative for a dead key. Uses the thread's key state.
 int TranslateKey(unsigned virtual_key, unsigned lparam, unsigned char out[2], const unsigned char *state = nullptr);
-void SetKeyboardLanguage(unsigned language);
+// The layout of a machine that has one: its handle or its language alone.
+// `changed` when a program has loaded or unloaded it, not the host.
+void SetKeyboardLanguage(unsigned layout, bool changed = false);
+// Windows with more than one keyboard layout (src/x86_keyboard_layout.cpp):
+// each thread has its own. The provider answers with a layout handle: the one
+// of the thread, the one after it, or the one of a language when the thread
+// has another; Toggle is the number of the keys that change it (1 for left
+// ALT and SHIFT, 2 for CTRL and SHIFT). 0 when there is only one layout.
+enum class KeyboardQuestion { Layout, Next, OfLanguage, Toggle };
+using KeyboardLayouts = unsigned (*)(unsigned thread, KeyboardQuestion, unsigned language);
+void SetKeyboardLayouts(KeyboardLayouts);
+// The layout the next key goes by: the one of the thread that has the focus.
 unsigned KeyboardLanguage();
+// Whether Windows has a layout of its own choice: several, or one a program
+// has loaded in place of the host's.
+bool OwnKeyboardLayout();
+// The keyboard of the host has changed to this language: the program with the
+// focus follows when Windows has a layout for it.
+void RequestKeyboardLanguage(unsigned language);
 // Reconcile visible regions, draw USER-owned frames, EDIT, SCROLLBAR and
 // desktop background, then publish the host image. Never calls into the
 // guest.
@@ -957,6 +974,11 @@ bool ScanoutScreen();      // Scan out the application or exclusive-mode surface
 // With flips_only nothing but the driver writes them, and it calls
 // ScreenChanged for every new picture (Glide): ScanoutScreen has nothing to do.
 void SetScanout(const unsigned char *bits, int stride, bool flips_only = false);
+// The same for the picture of a window that covers the whole screen. To
+// Windows it is in the screen: the first drawing call or read of the screen
+// puts it there and ends the scanout (ScreenAccessed).
+void SetWindowScanout(const unsigned char *bits, int stride);
+void ScreenAccessed(const unsigned char *bits);
 void ResetScanout();
 // Restore scanout to the screen surface, copying the last displayed pixels so
 // the image remains unchanged.
@@ -976,6 +998,9 @@ void HostOutput(int &width, int &height);
 // supplied by SetDeviceGammaRamp. Apply it when publishing a frame; the
 // identity ramp needs no work.
 void SetGammaRamp(const unsigned short *ramp);
+// The brightness a person chose for the screen, as a gamma in front of the
+// ramps of the programs; 1 changes nothing.
+void SetScreenBrightness(float gamma);
 void GammaRamp(unsigned short *ramp);
 // A host whose GPU shows the application's picture can apply the ramp there:
 // a ramp that is a gamma curve reaches it as that gamma, 1 for the identity.

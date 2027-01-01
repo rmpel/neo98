@@ -2,6 +2,7 @@
 #include "win98_shell_path_syntax.h"
 #include "win98_shell_path_syntax_exports.h"
 #include "x86_app.h"
+#include "volume.h"
 #include <stdlib.h>
 #include <string.h>
 #include "win98_shell_command.h"
@@ -49,7 +50,7 @@ struct Application::ShellCommandEnvironment {
  U Exists(const char*path){return Win98PathProbes::Exists(*this,path);}
  U ShellExists(const char*path){U attributes;return Win98PathProbes::ShellExists(*this,path,attributes);}
  U NetworkResolve(const char*){Boundary("Shell root resolution requires deferred network PIDL provider");return 0;}
- void Qualify(char*path,const char*directory,bool){if(path[0]=='\\'&&path[1]=='\\'){Boundary("Shell UNC qualification requires deferred network provider");return;}char combined[260]={},full[260]={};const char*input=path;if(directory){Combine(combined,directory,path);input=combined;}U error=app.files.FullPath(input,full);if(error){app.last_error=error;return;}strcpy(path,full);}
+ void Qualify(char*path,const char*directory,bool){if(path[0]=='\\'&&path[1]=='\\'&&!Volume::ShareLength(path)){Boundary("Shell UNC qualification requires deferred network provider");return;}char combined[260]={},full[260]={};const char*input=path;if(directory){Combine(combined,directory,path);input=combined;}U error=app.files.FullPath(input,full);if(error){app.last_error=error;return;}strcpy(path,full);}
  char*Allocate(U bytes){if(bytes>8192){Boundary("Resolved command exceeds native8192-byte output provider");return nullptr;}return (char*)malloc(bytes);}void Free(char*p){free(p);}
 };
 unsigned Application::ShellCommandApi(unsigned operation,const unsigned*a){

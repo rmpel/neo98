@@ -40,5 +40,33 @@
     "sha256": "353d5f1b4fd2715e7053f12f068435d5bbad16b91e057006b5d01e0925709a7e",
     "license": "PSF-2.0 (python/lib/python3.12/LICENSE.txt) and the licences of its bundled libraries",
     "use": "runs the setup assistant (tools/setup_winme.py, standard library only)"
+  },
+  "python-macos-x64": {
+    "version": "CPython 3.12.16 (python-build-standalone 20261026)",
+    "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16%2B20261026-x86_64-apple-darwin-install_only_stripped.tar.gz",
+    "sha256": "37c38fda76fec1fbf310adcbafb7f0d96af13b5511bf8ea954c3aa8eec185734",
+    "license": "PSF-2.0 (python/lib/python3.12/LICENSE.txt) and the licences of its bundled libraries",
+    "use": "runs the setup assistant (tools/setup_winme.py, standard library only)"
+  },
+  "tesseract": {
+    "version": "5.5.6",
+    "url": "https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.6.tar.gz",
+    "sha256": "0344a7f4dee60cb59aa3898537db71e704657e7ed5d1ab3d4abf21f15c8a6cdd",
+    "license": "Apache-2.0 (LICENSE)",
+    "use": "reads the screens of Windows Setup in QEMU; built from this source only where the build machine has no tesseract (an Intel Mac)"
+  },
+  "leptonica": {
+    "version": "1.87.0",
+    "url": "https://github.com/DanBloomberg/leptonica/releases/download/1.87.0/leptonica-1.87.0.tar.gz",
+    "sha256": "c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7",
+    "license": "BSD-2-Clause (leptonica-license.txt)",
+    "use": "the picture library of tesseract, without the libraries of other formats than PPM"
+  },
+  "tessdata": {
+    "version": "4.1.0",
+    "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/eng.traineddata",
+    "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "license": "Apache-2.0",
+    "use": "the English model of tesseract"
   }
 }

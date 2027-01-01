@@ -16,6 +16,7 @@
 // to keep the window. Closing the window ends the machine; while a program
 // still runs it asks first, as WINOLDAP does.
 #include "x86_app.h"
+#include "win98_keyboard_layouts.h"
 #include "x86_address_space.h"
 #include "jit_memory.h"
 #include "dos_vm.h"
@@ -386,13 +387,13 @@ void Application::DosVmWindowsFolder(char (&out)[260])
 bool Application::DosVmPath(const char *guest, char (&out)[260])
 {
     char full[260];
-    if (files.FullPath(guest, full)) return false;
+    // A folder of the network has a letter in DOS.
+    if (files.FullPath(guest, full) || !files.Letter(full)) return false;
     unsigned n = 0;
     out[0] = 0;
     char prefix[260] = {};
     const char *p = full;
     // Drive letter and colon.
-    if (!(p[0] && p[1] == ':')) return false;
     prefix[0] = out[0] = (char)(p[0] & 0x5f);
     prefix[1] = out[1] = ':';
     n = 2;
@@ -479,6 +480,13 @@ bool Application::StartsConsoleWindow(const void *image_bytes, unsigned length) 
         !provider->WindowsProgram || !provider->ConsoleOutput) return false;
     const unsigned header = data[0x3c] | (unsigned)data[0x3d] << 8 | (unsigned)data[0x3e] << 16 | (unsigned)data[0x3f] << 24;
     return header < length && length - header > 0x5e && !memcmp(data + header, "PE\0\0", 4) && data[header + 0x5c] == 3 && !data[header + 0x5d];
+}
+// The language the tables of a keyboard layout are made for. A function and
+// no lambda: saved states name the lambdas of StartDosVm by their number.
+static unsigned LanguageOfLayout(unsigned handle)
+{
+    const auto *tables = Win98KeyboardTranslate::FindLayout(handle);
+    return tables ? tables->language : handle & 0xffff;
 }
 bool Application::StartDosVm(const unsigned char *font, unsigned font_length, const char *name, const char *command, bool windows_console)
 {
@@ -812,13 +820,18 @@ bool Application::StartDosVm(const unsigned char *font, unsigned font_length, co
         }
     }
     // The DOS keyboard layout follows the layout of the session, by the
-    // language of its layout handle; DOSBox's names for them.
+    // language its tables are made for; DOSBox's names for them.
     {
         static const struct { unsigned language; const char *layout; } layouts[] = {
             {0x407, "gr"}, {0x409, "us"}, {0x809, "uk"}, {0x40c, "fr"}, {0x80c, "be"}, {0x410, "it"}, {0x40a, "sp"}, {0x80a, "la"},
-            {0x413, "nl"}, {0x807, "sg"}, {0x41d, "sv"}, {0x414, "no"}, {0x406, "dk"}, {0x40b, "su"}, {0x816, "po"},
-            {0x416, "br"}, {0x405, "cz"}, {0x415, "pl"}, {0x40e, "hu"}, {0x419, "ru"}};
-        const unsigned language = keyboard_layout_state.entries[0].layout & 0xffff;
+            {0x413, "nl"}, {0x807, "sg"}, {0x100c, "sf"}, {0x41d, "sv"}, {0x414, "no"}, {0x406, "dk"}, {0x40b, "su"}, {0x816, "po"},
+            {0x416, "br"}, {0x405, "cz"}, {0x415, "pl"}, {0x40e, "hu"}, {0x41a, "hr"}, {0x41b, "sk"}, {0x424, "si"}, {0x41f, "tr"},
+            {0x408, "gk"}, {0x40f, "is161"}, {0x419, "ru"}};
+        unsigned language = LanguageOfLayout(keyboard_layout_state.entries[0].layout);
+        // The Russian one has the Latin letters too and its own keys to change
+        // between them, as KEYB.COM's.
+        for (unsigned i = 0; i < keyboard_layout_state.count; ++i)
+            if (LanguageOfLayout(keyboard_layout_state.entries[i].layout) == 0x419) language = 0x419;
         for (const auto &entry : layouts)
             if (entry.language == language) snprintf(d.launch.keyboard_layout, sizeof d.launch.keyboard_layout, "%s", entry.layout);
     }
@@ -3453,6 +3466,7 @@ void Application::RunDosVm()
     // the card itself, in software. NEO98_VOODOO_SOFTWARE asks for that too.
     d.launch.voodoo_host = gpu_backend && gpu_backend->Glide() && provider->VoodooFrame && !getenv("NEO98_VOODOO_SOFTWARE");
 #endif
+    DosCountry(); // the machine takes it from DosVm::Country
     d.session = provider->Start(provider->owner, d.launch, error, sizeof error);
     if (log)
     {
@@ -4510,7 +4524,7 @@ unsigned Application::DosVmWindowMessage(unsigned hwnd, unsigned message, unsign
                     unsigned c = 0;
                     Read(drop + files + (wide ? i * 2 : i), &c, wide ? 2 : 1);
                     if (!c) break;
-                    name[i] = (char)(c < 0x100 ? c : '?');
+                    name[i] = wide ? Win98CodePages::AnsiByte(c) : (char)c;
                 }
                 if (name[0])
                 {

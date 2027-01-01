@@ -18,8 +18,23 @@ env:
   NEO98_RELEASE_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
 jobs:
   macos:
-    runs-on: macos-15
-    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+            package: NeoNT4.dmg
+            artifact: neo98-release-macos
+            cache: macos15-deps
+          # GitHub's last Intel Mac, until the autumn of 2027.
+          - arch: x86_64
+            runner: macos-15-intel
+            package: NeoNT4-Intel.dmg
+            artifact: neo98-release-macos-intel
+            cache: macos15-intel-deps
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
     env:
       NEO98_NATIVE_JOBS: '3'
       NEO98_WITH_HOST_MEDIA: '0'
@@ -32,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check architecture
-        run: test "$(uname -m)" = arm64
+        run: test "$(uname -m)" = ${{ matrix.arch }}
       - uses: actions/cache@v4
         with:
           path: |
@@ -43,11 +58,31 @@ jobs:
             build/dosbox-pure-host
             build/release-downloads
             build/toolkit-downloads
-          key: macos15-deps-${{ hashFiles('fex/dependencies.json', 'unicorn/dependencies.json', 'sdk/dependencies.json', 'tools/build_fex*.py', 'tools/build_unicorn_host.py', 'tools/build_dosbox_pure.py', 'tools/dosbox_pure_*.h', 'tools/setup_toolkit.json') }}
+            build/toolchain
+          key: ${{ matrix.cache }}-${{ hashFiles('fex/dependencies.json', 'unicorn/dependencies.json', 'sdk/dependencies.json', 'tools/build_fex*.py', 'tools/build_unicorn_host.py', 'tools/build_dosbox_pure.py', 'tools/dosbox_pure_*.h', 'tools/setup_toolkit.json', 'tools/build_sdl2.py') }}
       - name: Install build dependencies
+        if: matrix.arch == 'arm64'
         # glib, pixman and tesseract: the setup toolkit the app carries
         # (tools/setup_toolkit.py), so users need no Homebrew.
         run: brew install llvm lld cmake ninja pkg-config sdl2 python glib pixman tesseract
+      - name: Install build dependencies (Intel)
+        # Homebrew has no ready-made packages for Intel Macs any more. The
+        # compiler is the one the runner comes with, SDL and tesseract are built
+        # from their pinned sources, and the two libraries of QEMU come from
+        # MacPorts, which still has them ready for this macOS.
+        if: matrix.arch == 'x86_64'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/macports.pkg" "$MACPORTS"
+          echo "$MACPORTS_SHA256  $RUNNER_TEMP/macports.pkg" | shasum -a 256 -c
+          sudo installer -pkg "$RUNNER_TEMP/macports.pkg" -target /
+          sudo /opt/local/bin/port -N -b install glib2 libpixman
+          echo "NEO98_LLVM_BIN=$(brew --prefix llvm@18)/bin" >> "$GITHUB_ENV"
+          echo "PKG_CONFIG_PATH=/opt/local/lib/pkgconfig" >> "$GITHUB_ENV"
+          python3 tools/build_sdl2.py
+          echo "$GITHUB_WORKSPACE/build/toolchain/usr/bin" >> "$GITHUB_PATH"
+        env:
+          MACPORTS: https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg
+          MACPORTS_SHA256: 87b2e87ed7adc4aca947b42eb7ff991614cc0edfccb486237f2bbc75f28aae63
       - name: Import optional signing identity
         if: env.MACOS_CERT_P12 != '' && env.MACOS_CERT_PASSWORD != '' && env.NOTARY_KEY_P8 != '' && env.NOTARY_KEY_ID != '' && env.NOTARY_ISSUER_ID != ''
         shell: bash
@@ -69,29 +104,30 @@ jobs:
           test -n "$IDENTITY"
           echo "NEO98_SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
       - name: Build disk image and corresponding sources
-        run: python3 tools/make_release_assets.py
+        run: python3 tools/make_release_assets.py ${{ matrix.arch != 'arm64' && '--no-sources' || '' }}
       - name: Update the app from one version to the next
         # Needs a Developer ID signature: no other app replaces itself.
         if: env.NEO98_SIGN_IDENTITY != '' && env.NEO98_RELEASE_VERSION != ''
-        run: python3 tools/test_update_package.py build/release-assets/NeoNT4.dmg
+        run: python3 tools/test_update_package.py build/release-assets/${{ matrix.package }}
       - name: Notarize and staple optional signed release
         if: env.MACOS_CERT_P12 != '' && env.MACOS_CERT_PASSWORD != '' && env.NOTARY_KEY_P8 != '' && env.NOTARY_KEY_ID != '' && env.NOTARY_ISSUER_ID != ''
         shell: bash
         run: |
           printf '%s' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
           chmod 600 "$RUNNER_TEMP/notary.p8"
-          xcrun notarytool submit build/release-assets/NeoNT4.dmg --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait --timeout 20m
-          xcrun stapler staple build/release-assets/NeoNT4.dmg
+          xcrun notarytool submit build/release-assets/${{ matrix.package }} --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID" --wait --timeout 20m
+          xcrun stapler staple build/release-assets/${{ matrix.package }}
           python3 tools/make_release_assets.py --checksums-only
       - uses: actions/upload-artifact@v4
         with:
-          name: neo98-release-macos
+          name: ${{ matrix.artifact }}
           path: |
-            build/release-assets/NeoNT4.dmg
+            build/release-assets/${{ matrix.package }}
             build/release-assets/update-*.json
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
+        if: matrix.arch == 'arm64'
         with:
           name: neo98-third-party-sources
           path: build/release-assets/third-party-sources/*

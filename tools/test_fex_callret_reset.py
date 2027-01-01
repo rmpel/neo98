@@ -4,8 +4,8 @@
 if __name__ == '__main__':
     import platform as _platform
     import sys as _sys
-    if _sys.platform != 'darwin' and _platform.machine() != 'aarch64':
-        print('SKIP: the Unicorn, FEX and ARM64 engines run on ARM64 hosts only; Linux x64 runs x86 code natively')
+    if _platform.machine() not in ('arm64', 'aarch64'):
+        print('SKIP: FEX runs on ARM64 hosts only')
         _sys.exit(77)
 import subprocess
 from native_app import ROOT

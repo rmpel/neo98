@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "windows_version.h"
 #include "x86_app.h"
+#include "volume.h"
 #include "win98_shell_registry.h"
 #include <stdlib.h>
 #include <stdio.h>

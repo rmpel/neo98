@@ -7,7 +7,10 @@ struct Application::SendState {
  // and slot uses it after yielding to detect slot reuse.
  static unsigned long long tickets;
  static constexpr unsigned RecordCount=64;
- enum Operation { WindowMessage, ForegroundActivation };
+ // CallbackReply: the answer of a SendMessageCallback on its way back to the
+ // thread that sent it, which runs the callback (request; data in wp, the
+ // answer in lp) when it receives sent messages.
+ enum Operation { WindowMessage, ForegroundActivation, CallbackReply };
  struct Record:Win98SendMessage::Record{unsigned phase=0,sender_index=0,receiver_index=0,receiver_id=0,hwnd=0,message=0,wp=0,lp=0,copy=0;Operation operation=WindowMessage;unsigned request=0;unsigned long long order=0,deadline=0,ticket=0;bool timed=false,block_sender=false,sender_done=false,wait_observed=false,sender_alive=true;Application*sender_app=nullptr,*receiver_app=nullptr;};
  Record records[RecordCount],*active[ThreadCapacity]={},*waiting[ThreadCapacity]={};unsigned long long order=0;
  // copy: the block in the receiver's memory that holds the copied lParam data
@@ -64,7 +67,24 @@ struct Application::SendState {
  // activations false: a foreground activation another queue asked for waits
  // for the thread's next message read (ProcessSentMessages).
  Record*Next(unsigned index,bool activations=true){Record*first=nullptr;for(auto&r:records)if(r.phase==1&&r.receiver_index==index&&(activations||r.operation!=ForegroundActivation)&&(!first||r.order<first->order))first=&r;return first;}
- struct Completion{Record&r;void Wake(){}void Dispose(){r.phase=3;if(r.sender_done)r=Record{};}void CallbackReply(unsigned){}};
+ // A SendMessageCallback that waits for its answer has no sender that waits:
+ // sender is zero as USER leaves it (InSendMessageEx answers ISMEX_CALLBACK),
+ // sender_app and sender_index name the thread, and deadline, which only a
+ // send with a time limit uses, keeps the callback and its data.
+ static void Answer(Application&owner,Record&r,unsigned result){
+  if(!(r.flags&0x100)||(r.flags&4))return;
+  r.flags|=4; // answered once
+  auto*sender=SenderOf(owner,r);auto*s=Find(*sender,true);
+  if(!s||r.sender_index>=ThreadCapacity||!sender->threads[r.sender_index].fiber||sender->threads[r.sender_index].done)return;
+  Record*back=nullptr;for(auto&v:s->records)if(!v.phase){back=&v;break;}
+  if(!back)return;
+  *back=Record{};
+  back->phase=1;back->flags=4;back->operation=CallbackReply;
+  back->receiver_index=r.sender_index;back->receiver_id=sender->threads[r.sender_index].id;
+  back->hwnd=r.hwnd;back->message=r.message;back->request=unsigned(r.deadline>>32);back->wp=unsigned(r.deadline);back->lp=result;
+  back->order=++s->order;back->ticket=++tickets;back->receiver_app=sender;back->sender_alive=false;back->sender_done=true;
+ }
+ struct Completion{Record&r;Application*owner=nullptr;void Wake(){}void Dispose(){r.phase=3;if(r.sender_done)r=Record{};}void CallbackReply(unsigned result){if(owner)Answer(*owner,r,result);}};
 };
 // These allocations belong to the thread, not to a suspended host stack.
 // Identities resolve a reused or freed receiver block without dangling pointers.
@@ -167,7 +187,7 @@ unsigned Application::FinishSentDelivery(SendDelivery*delivery,unsigned result){
  // A newly reused slot never receives the old callback's result.
  // The copy of a sender that has gone on (FinishSendCopy).
  unsigned copy=0;
- if(record&&record->phase==2){copy=record->copy;record->copy=0;record->phase=3;SendState::Completion completion{*record};Win98SendMessage::Finish(completion,*record,result);}
+ if(record&&record->phase==2){copy=record->copy;record->copy=0;record->phase=3;if(record->flags&0x100)SendState::Answer(*SendState::Owner(delivery->record),*record,result);SendState::Completion completion{*record};Win98SendMessage::Finish(completion,*record,result);}
  if(copy)Free(copy);
  t.host_waiting=delivery->previous_waiting;
  t.sent_delivery=delivery->previous;
@@ -232,6 +252,10 @@ void Application::ProcessSentMessages(bool activations){
    if(request&&!User::ForegroundRequestCurrent(request))result=1;
    else if(User::IsWindow(hwnd)&&User::WindowThread(hwnd)==ThreadId())result=SwitchForeground(hwnd,wp,request?request:~0u);
    User::EndForegroundRequest(request);
+  }
+  else if(r->operation==SendState::CallbackReply){
+   const unsigned arguments[]={r->hwnd,r->message,r->wp,r->lp};
+   Call(r->request,arguments,4);
   }
   else if(User::IsWindow(r->hwnd)&&User::WindowThread(r->hwnd)==ThreadId()){
    // The hooks of the sending thread saw this message (SendHooks); the
@@ -311,14 +335,22 @@ bool Application::CopyMessageString(Application&receiver,unsigned string,unsigne
 // A string for another process goes as a copy, which the delivery frees:
 // Display Properties announces "Windows" from its own data with
 // WM_WININICHANGE, and Explorer read that address in its own memory.
-unsigned Application::SendNotify(unsigned hwnd,unsigned message,unsigned wp,unsigned lp){
+// SendMessageCallback goes the same way, and its record keeps who asked: the
+// answer comes back to that thread, which runs the callback when it receives
+// sent messages. A sender that waited here held up Explorer: its thread that
+// tells the windows of new drives waited for the desktop, and the desktop
+// waited for that thread to be done.
+unsigned Application::SendNotify(unsigned hwnd,unsigned message,unsigned wp,unsigned lp,unsigned callback,unsigned data){
  if(!User::IsWindow(hwnd)){last_error=1400;return 0;}
  const unsigned process=User::WindowProcess(hwnd),id=User::WindowThread(hwnd);
  auto*other=process&&process!=process_id?static_cast<Application*>(User::ProcessContextOf(process)):this;
  if(!other){last_error=1400;return 0;}
  // The answer is success, not what the window procedure returned.
  if((other==this&&(!id||!Win98SendMessage::CrossTask(id,ThreadId())))||message==0x4a){
-  Send(hwnd,message,wp,lp);return state==Failed?0:1;}
+  const unsigned result=Send(hwnd,message,wp,lp);
+  if(state==Failed||state==Exited)return 0;
+  if(callback){const unsigned arguments[]={hwnd,message,data,result};Call(callback,arguments,4);}
+  return 1;}
  unsigned target=ThreadCapacity;for(unsigned i=0;i<ThreadCapacity;++i)if(other->threads[i].id==id&&other->threads[i].fiber&&!other->threads[i].done){target=i;break;}
  if(target==ThreadCapacity){last_error=1400;return 0;}
  auto*s=SendState::Find(*other,true);if(!s){last_error=8;return 0;}
@@ -333,6 +365,10 @@ unsigned Application::SendNotify(unsigned hwnd,unsigned message,unsigned wp,unsi
  r->phase=1;r->sender=0;r->flags=4;r->receiver_index=target;r->receiver_id=id;r->hwnd=hwnd;r->message=message;r->wp=wp;r->lp=lp;
  r->order=++s->order;r->ticket=++SendState::tickets;r->receiver_app=other==this?nullptr:other;
  r->sender_alive=false;r->sender_done=true;
+ if(callback){
+  r->flags=0x100;r->sender_alive=true;r->sender_app=this;r->sender_index=current_thread;
+  r->deadline=(static_cast<unsigned long long>(callback)<<32)|data;
+ }
  return 1;
 }
 // A window of another process: the record lives in the receiver's state so
@@ -547,13 +583,12 @@ unsigned Application::ContinueSentWait(SendWait*wait,bool resumed,bool*completed
 void Application::CancelSendsToWindow(unsigned hwnd){
  if(!hwnd)return;
  SendState::EachRecord([&](Application&owner,SendState::Record&r){
-  (void)owner;
   if(r.hwnd!=hwnd)return;
   unsigned result=r.result;
   switch(Win98SendCancel::WindowDestroyed(r.flags,r.message,!r.sender_done,result)){
    case Win98SendCancel::Skip:break;
    case Win98SendCancel::Abandon:break;   // Replied and abandoned; receiver owns cleanup.
-   case Win98SendCancel::Callback:break;  // No callback sender is implemented.
+   case Win98SendCancel::Callback:SendState::Answer(owner,r,0);break;
    case Win98SendCancel::ReplyOnly:
    case Win98SendCancel::ReplyWake:
     r.result=result;if(r.phase==1)r.phase=3;
@@ -576,6 +611,7 @@ void Application::CancelSendLifetimes(){
   const auto decision=Win98SendCancel::ReceiverGone(r.flags,r.message,!r.sender_done);
   if(decision.store)r.result=decision.result;
   if(decision.wake){if(r.phase==1)r.phase=3;continue;}
+  if(decision.callback)SendState::Answer(*this,r,0);
   if(decision.free_record)r=SendState::Record{};
  }
 }
@@ -596,13 +632,14 @@ void Application::CancelSendsOfThread(unsigned index){
   const auto decision=Win98SendCancel::ReceiverGone(r.flags,r.message,!r.sender_done);
   if(decision.store)r.result=decision.result;
   if(decision.wake){if(r.phase==1)r.phase=3;continue;}
+  if(decision.callback)SendState::Answer(*this,r,0);
   if(decision.free_record){if(r.copy)Free(r.copy);r=SendState::Record{};}
  }
 }
 unsigned Application::SentMessageApi(ApiName name,const unsigned*a){auto*s=SendState::Find(*this,false);auto*r=s?s->active[current_thread]:nullptr;
  if(API_IS(name,"InSendMessage"))return Win98SendMessage::InSend(r);
  if(API_IS(name,"InSendMessageEx"))return Win98SendMessage::InSendEx(r);
- if(!r)return 0;SendState::Completion e{*r};return Win98SendMessage::Reply(e,r,a[0]);
+ if(!r)return 0;SendState::Completion e{*r,this};return Win98SendMessage::Reply(e,r,a[0]);
 }
 // QuerySendMessage of USER (16-bit): the message the thread carries out for
 // a sender of another thread, which InSendMessage tells of.

@@ -18,12 +18,14 @@ unsigned Application::VolumeInformationApi(ApiName name,const unsigned*a){
   bool IoctlDrive(unsigned drive){return app.files.store.Drive(Letter(drive));}
   // Windows 98 passes the zero-based index here, unlike its other services.
   bool Cd(unsigned index){return app.files.store.DriveType(char('A'+index))==5;}
-  bool Remote(unsigned drive,unsigned&flags){flags=0;return app.files.store.Drive(Letter(drive));}
+  bool Remote(unsigned drive,unsigned&flags){flags=app.files.store.DriveType(Letter(drive))==4?0x1000:0;return app.files.store.Drive(Letter(drive));}
+  // "\\\\SERVER\\SHARE\\", the root of a share: the letter the store has it under.
+  char Share(const char*s){char letter=0;const unsigned n=Volume::ShareLength(s);return n&&(!s[n]||!s[n+1])&&Volume::FindShare&&!Volume::FindShare(s,letter)?letter:0;}
   unsigned FixedMedia(unsigned drive){return app.files.store.DriveType(Letter(drive))==3;}
   // A volatile RAM volume has no persistent media serial and reports zero.
   bool Serial(unsigned drive,unsigned&serial){serial=app.files.store.DriveSerial(Letter(drive));return true;}
   unsigned Query(unsigned root,unsigned fs,unsigned&maximum,unsigned&flags){
-   const char*s=app.ReadString(root);if(strlen(s)!=3||s[1]!=':'||s[2]!='\\')return 15;
+   const char*s=app.ReadString(root);if(Share(s)){Text(fs,"NEO98");maximum=255;flags=2;return 0;}if(strlen(s)!=3||s[1]!=':'||s[2]!='\\')return 15;
    if(!app.files.store.Drive(s[0]))return 15;
    // An empty CD-ROM drive.
    if(!app.files.store.Ready(s[0]))return 21;
@@ -31,7 +33,9 @@ unsigned Application::VolumeInformationApi(ApiName name,const unsigned*a){
    // implements no ACL, compression, encryption, sparse file or Unicode layer.
    Text(fs,"NEO98");maximum=255;flags=2;return 0;
   }
-  bool Label(unsigned root,unsigned label){const char*s=app.ReadString(root);if(strlen(s)!=3||s[1]!=':')return false;
+  bool Label(unsigned root,unsigned label){const char*s=app.ReadString(root);
+   if(const char share=Share(s)){Text(label,app.files.store.DriveLabel(share));return true;}
+   if(strlen(s)!=3||s[1]!=':')return false;
    if(!app.files.store.Ready(s[0]))return false;
    const char*text=app.files.store.DriveLabel(s[0]);if(!text)return false;Text(label,text);return true;}
   unsigned Attributes(unsigned path){unsigned node,error=app.files.store.Lookup(app.ReadString(path),node);if(error){Error(error);return ~0u;}return app.files.store.Get(node)->attributes;}
@@ -58,6 +62,9 @@ unsigned Application::VolumeInformationApi(ApiName name,const unsigned*a){
   }
   bool Extended(unsigned path,Win98DiskSpace::Geometry&g,unsigned&size){size=0x2c;
    const char*s=app.ReadString(path);
+   // The folder is there (Win98DiskSpace::Extended asked for its attributes),
+   // so its share has a letter.
+   if(char share=0;s&&s[0]=='\\')return Volume::ShareLength(s)&&Volume::FindShare&&!Volume::FindShare(s,share)&&Geometry(share-'A'+1,g,false);
    return Geometry(s&&s[0]&&s[1]==':'?unsigned((s[0]&0xdf)-'A'+1):3u,g,false);}
  }e{*this};
  switch (name.id)

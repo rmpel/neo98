@@ -1,0 +1,18 @@
+LIBRARY NEO98NP.DLL
+EXPORTS
+NPGetConnection=_NPGetConnection@12 @12 NONAME
+NPGetCaps=_NPGetCaps@4 @13
+NPGetUser=_NPGetUser@12 @16 NONAME
+NPAddConnection=_NPAddConnection@32 @17 NONAME
+NPCancelConnection=_NPCancelConnection@12 @18 NONAME
+NPOpenEnum=_NPOpenEnum@20 @33 NONAME
+NPEnumResource=_NPEnumResource@20 @34 NONAME
+NPCloseEnum=_NPCloseEnum@4 @35 NONAME
+NPGetResourceParent=_NPGetResourceParent@12 @41 NONAME
+NPLogon=_NPLogon@24 @43 NONAME
+NPLogoff=_NPLogoff@12 @44 NONAME
+NPHomeDirectory=_NPHomeDirectory@8 @45 NONAME
+NPFormatNetworkName=_NPFormatNetworkName@20 @46 NONAME
+NPPropertyText=_NPPropertyText@8 @49 NONAME
+NPPropertyDialog=_NPPropertyDialog@12 @50 NONAME
+NPGetResourceInformation=_NPGetResourceInformation@16 @52 NONAME

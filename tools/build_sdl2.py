@@ -14,12 +14,16 @@ build machine. Their development packages have to be installed for a backend
 to be built at all: the build stops when one of those the package needs is
 missing.
 
+The package for Intel Macs is built with it too: Homebrew has no ready-made
+libraries for them any more. There SDL needs nothing but the system.
+
     python3 tools/build_sdl2.py
 """
 import hashlib
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import urllib.request
 
@@ -34,7 +38,15 @@ STAMP = PREFIX / 'lib/libSDL2.pin'
 # What a build without the development package would silently leave out.
 REQUIRED = ('SDL_X11', 'SDL_WAYLAND', 'SDL_PULSEAUDIO', 'SDL_ALSA', 'SDL_PIPEWIRE', 'SDL_KMSDRM',
             'SDL_OPENGL', 'SDL_OPENGLES', 'SDL_VULKAN', 'SDL_DBUS', 'SDL_IBUS', 'SDL_LIBUDEV',
-            'SDL_WAYLAND_LIBDECOR')
+            'SDL_WAYLAND_LIBDECOR') if sys.platform != 'darwin' else ('SDL_COCOA', 'SDL_METAL', 'SDL_OPENGL')
+# What SDL's own record of the build has to name.
+WANTED = {'SDL_VIDEO_DRIVER_X11': 'X11', 'SDL_VIDEO_DRIVER_WAYLAND': 'Wayland',
+          'SDL_VIDEO_DRIVER_KMSDRM': 'KMS/DRM', 'SDL_AUDIO_DRIVER_PULSEAUDIO': 'PulseAudio',
+          'SDL_AUDIO_DRIVER_ALSA': 'ALSA', 'SDL_AUDIO_DRIVER_PIPEWIRE': 'PipeWire',
+          'SDL_VIDEO_VULKAN': 'Vulkan', 'HAVE_DBUS_DBUS_H': 'D-Bus', 'HAVE_LIBUDEV_H': 'udev',
+          'HAVE_LIBDECOR_H': 'libdecor'} if sys.platform != 'darwin' else {
+              'SDL_VIDEO_DRIVER_COCOA': 'Cocoa', 'SDL_VIDEO_RENDER_METAL': 'Metal',
+              'SDL_AUDIO_DRIVER_COREAUDIO': 'CoreAudio', 'SDL_JOYSTICK_MFI': 'game controllers'}
 
 
 def fetch():
@@ -72,16 +84,17 @@ def build():
                     *('-D' + name + '=ON' for name in REQUIRED)], check=True)
     # SDL's own record of what it found on this machine.
     defined = next(work.rglob('SDL_config.h')).read_text()
-    wanted = {'SDL_VIDEO_DRIVER_X11': 'X11', 'SDL_VIDEO_DRIVER_WAYLAND': 'Wayland',
-              'SDL_VIDEO_DRIVER_KMSDRM': 'KMS/DRM', 'SDL_AUDIO_DRIVER_PULSEAUDIO': 'PulseAudio',
-              'SDL_AUDIO_DRIVER_ALSA': 'ALSA', 'SDL_AUDIO_DRIVER_PIPEWIRE': 'PipeWire',
-              'SDL_VIDEO_VULKAN': 'Vulkan', 'HAVE_DBUS_DBUS_H': 'D-Bus', 'HAVE_LIBUDEV_H': 'udev',
-              'HAVE_LIBDECOR_H': 'libdecor'}
-    missing = [name for symbol, name in wanted.items() if f'#define {symbol} 1' not in defined]
+    missing = [name for symbol, name in WANTED.items() if f'#define {symbol} 1' not in defined]
     if missing:
         raise RuntimeError('SDL would be built without ' + ', '.join(missing) +
                            ': install their development packages (docs/BUILDING.md)')
     subprocess.run(['ninja', '-C', str(work), 'install/strip'], check=True)
+    if sys.platform == 'darwin':
+        # SDL calls itself @rpath/..., which a program that links it would
+        # have to resolve. By its full path it is found like Homebrew's, by a
+        # test program and by tools/mac_app.py, which puts it into the app.
+        library = (PREFIX / 'lib/libSDL2-2.0.0.dylib').resolve()
+        subprocess.run(['install_name_tool', '-id', str(PREFIX / 'lib/libSDL2-2.0.0.dylib'), str(library)], check=True)
     STAMP.write_text(PIN['sha256'] + '\n')
     print(f'SDL {PIN["version"]}: {PREFIX}')
     return PREFIX

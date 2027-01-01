@@ -12,15 +12,57 @@ your computer, and both sides can use them at the same time.
   it with Finder or your file manager; Windows sees them at once.
 - **Drive D:** is any folder you choose with **Machine → Choose drive D:…**
   (on Linux in the **Drives** menu).
-- **A file server or NAS** works as drive D: too. Connect to the share in
-  Finder (**Go → Connect to Server…**, `smb://server/share`) or mount it on
-  Linux, then choose its folder, or a folder on it, as drive D:.
+- **A file server or NAS**, and the shared folders of other computers, are in
+  the **Network Neighborhood** of Windows: see [below](#shared-folders-of-your-network).
 - **CD images** and folders can be a CD-ROM: **Machine → Mount ISO, CUE, NRG
   or folder as CD-ROM…**
 - **Copy and paste** works for text and pictures between Windows and your
   other apps.
 - **From the internet or your local network**, Internet Explorer and `ftp`
   fetch files over HTTP and FTP.
+
+## Shared folders of your network
+
+(From Neo98 0.2.46 on.) Windows opens the shared folders of a NAS, a Mac, a
+Linux computer and a Windows PC as it did in 1998:
+
+- **Network Neighborhood** on the desktop shows the computers of your local
+  network that share folders. A computer that is not shown opens by its name
+  or its address: **Start → Run**, `\\server` or `\\192.168.1.20`.
+- **`\\server\share`** works wherever Windows takes a path: in Start → Run, in
+  the address bar, in the Open and Save windows of programs, in shortcuts.
+- **Map Network Drive**, with the right mouse button on the folder or on My
+  Computer, gives a share a letter. With **Reconnect at logon** it is there at
+  the next start too.
+- **DOS programs and Windows programs of 16 bits** see a mapped drive under its
+  letter. One that is started from a folder without a letter gets a letter for
+  as long as it runs.
+
+Windows asks for a user name and a password when a share wants one: the user
+of the server, not of Windows 98. **Save this password in your password list**
+keeps it in the password file of Windows 98 (`C:\WINDOWS\*.PWL`). Whoever has
+that file can read it: do not save a password there that opens more than this
+share.
+
+Your Mac asks once whether Neo98 may find devices on the local network. Without
+that, no computer is found and no share opens (**System Settings → Privacy &
+Security → Local Network**).
+
+What it does not do:
+
+- **Old computers.** Neo98 speaks versions 2 and 3 of SMB. Windows 95 to XP and
+  some old network drives know only the first version, which the systems of
+  today have switched off.
+- **Sharing folders of Windows 98** with others. Drive C: is a folder of your
+  computer: share that one, or a folder in it, there.
+- **Printers** of other computers. Add the printer to your computer instead.
+- **`net use` and `net view`**, and names like `\\server\share` typed at the
+  MS-DOS Prompt. Map the share to a letter in Windows first.
+- **Files above 4 GB** show the size of 4 GB, the most Windows 98 knows.
+
+When a server goes away, or **Network → Internet connected** is off, Windows
+says that the folder is not accessible. It finds the files again as soon as
+the server is back.
 
 ## What works
 
@@ -50,12 +92,6 @@ start of the computer.
 
 ## What does not work
 
-- **Windows file sharing.** Network Neighborhood, `\\server\share`, `net use`
-  and shared folders and printers of Windows itself need the Client for
-  Microsoft Networks and NetBIOS, which Neo98 does not have. Even with them,
-  Windows 98 could not talk to most servers of today: it knows only the first
-  version of SMB, which Windows, Samba and macOS have switched off. Use a
-  drive D: as described above.
 - **IPX.** Games that only know IPX/SPX for their network play find no
   network.
 - **Most websites of today** in the Internet Explorer of Windows 98. It knows
@@ -72,6 +108,10 @@ start of the computer.
 
 `src/x86_wsock2.cpp` is the socket layer of Windows (WSOCK2.VXD) and hands
 every socket to one of the host (`src/net_host.h`, `tools/host_net.h`), so
-there is no packet driver and no virtual card below it. The Network applet of
+there is no packet driver and no virtual card below it. The shared folders of
+the network are drives of the host as well (`src/network_shares.h`,
+`tools/host_network/`): Neo98 speaks SMB with the server through libsmb2, and
+`NEO98NP.DLL` tells Windows about computers and shares. The Client for
+Microsoft Networks of Windows 98 (VREDIR) is not used. The Network applet of
 the Control Panel: [NETWORK-APPLET.md](NETWORK-APPLET.md). Console programs in
 a window: [DOS-WINDOW-CONSOLE.md](DOS-WINDOW-CONSOLE.md).

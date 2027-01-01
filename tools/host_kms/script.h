@@ -4,6 +4,7 @@
 // src/x86_app.h, as those hosts do.
 #pragma once
 #include "../../src/usb_keys.h"
+#include "pointer.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -21,7 +22,8 @@ namespace HostKms
 // let go in steps of their own, a move between them drags with it held; a
 // point X,Y@CLASS|TITLE or X,Y@CLASS is X,Y from the top left of that visible
 // window when the step runs, for a window USER places by default),
-// drag=X1,Y1,X2,Y2 (guest coordinates), key=VK,
+// drag=X1,Y1,X2,Y2 (guest coordinates), by=DX,DY (the mouse moved by so much
+// from where the guest has its pointer, as a hand moves it), key=VK,
 // ctrl=VK and alt=VK (hexadecimal), keydown=VK and keyup=VK (a key held over
 // the steps between them), type=TEXT, shot=PATH (the screen as PNG), quit=1
 // (also menu=quit), and idle=MS: until no thread of the machine has been
@@ -38,6 +40,7 @@ class Script
     bool waiting = false;
     // The buttons a down= holds until its up=.
     unsigned held = 0;
+    Pointer hand;
     // Within 48 of each channel, as the other hosts compare.
     static bool Pixel(int x, int y, unsigned want)
     {
@@ -227,6 +230,11 @@ class Script
                 const unsigned clicks = step.action == "dblclick" ? 2 : step.action == "move" ? 0 : 1;
                 for (unsigned i = 0; i < clicks; ++i) { app.MouseButtons(x, y, button); app.MouseButtons(x, y, 0); }
             }
+        }
+        else if (step.action == "by")
+        {
+            int dx = 0, dy = 0;
+            if (sscanf(step.value.c_str(), "%d,%d", &dx, &dy) == 2) { hand.buttons = held; hand.Move(app, dx, dy, dx, dy); }
         }
         else if (step.action == "drag")
         {

@@ -8,6 +8,8 @@
    LR_LOADTRANSPARENT alone gives the entry of the first pixel COLOR_WINDOW;
    with LR_LOADMAP3DCOLORS it becomes COLOR_3DFACE, and the greys become
    COLOR_3DSHADOW and COLOR_3DFACE. Without either flag the colours stay.
+   The same picture run-length encoded (BI_RLE4) comes twice, starting with a
+   run and starting with single pixels: the first pixel is not the first byte.
    The rows (number, got, wanted) go to C:\LOADIMG.BIN behind the count of
    failed checks. */
 #include <windows.h>
@@ -78,6 +80,26 @@ void mainCRTStartup(void)
     check(mapped != 0, 1);
     pixels(dc, mapped, got);
     check(got[0], RGB(255, 0, 255)); check(got[1], shadow); check(got[2], face);
+
+    /* Lower row: four magenta as a run, then as single pixels magenta, 80, C0, red. Upper row: red. */
+    static const unsigned char run[8] = {4, 0x11, 0, 0, 4, 0x44, 0, 1},
+                               single[10] = {0, 4, 0x12, 0x34, 0, 0, 4, 0x44, 0, 1};
+    static unsigned char packed[118 + 10];
+    BITMAPINFOHEADER *how = (BITMAPINFOHEADER *)(packed + 14);
+    for (int kind = 0; kind < 2; ++kind)
+    {
+        const int size = kind ? 10 : 8;
+        for (int i = 0; i < 118; ++i) packed[i] = file[i];
+        for (int i = 0; i < size; ++i) packed[118 + i] = kind ? single[i] : run[i];
+        how->biCompression = BI_RLE4; how->biSizeImage = size;
+        ((BITMAPFILEHEADER *)packed)->bfSize = 118 + size;
+        write("C:\\LOADRLE.BMP", packed, 118 + size);
+        HBITMAP rle = LoadImageA(0, "C:\\LOADRLE.BMP", IMAGE_BITMAP, 0, 0,
+                                 LR_LOADFROMFILE | LR_LOADTRANSPARENT | LR_LOADMAP3DCOLORS);
+        check(rle != 0, 1);
+        pixels(dc, rle, got);
+        check(got[0], face); check(got[1], kind ? shadow : face); check(got[4], RGB(255, 0, 0));
+    }
     DeleteDC(dc);
     ReleaseDC(0, screen);
 

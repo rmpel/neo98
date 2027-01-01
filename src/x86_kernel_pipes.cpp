@@ -6,6 +6,7 @@
 #include "x86_app.h"
 #include "host_devices.h"
 #include "host_media.h"
+#include "network_shares.h"
 #include "win98_kernel_pipes.h"
 #include "win98_mailslot.h"
 #include <string.h>
@@ -260,6 +261,36 @@ unsigned Application::KernelPipesApi(ApiName name, const unsigned *a)
             if (!error && a[6]) app.Write32(a[6], written);
             return error;
         }
+        // \\.\NEO98NET, the shared folders of the network (src/network_shares.h),
+        // for NEO98NP.DLL.
+        unsigned NetworkControl(const unsigned *a)
+        {
+            if (a[7] || (a[6] && !app.virtual_memory.Access(a[6], 4, true))) return 87;
+            unsigned written = 0, error = 0;
+            if (a[1] == NS_IOCTL_BEGIN)
+            {
+                NS_Request request{};
+                if (a[3] != sizeof request || !app.virtual_memory.Access(a[2], sizeof request, false) || a[5] < 4 || !app.virtual_memory.Access(a[4], 4, true)) return 87;
+                app.Read(a[2], &request, sizeof request);
+                unsigned ticket = 0;
+                error = NetworkShares::Begin(app, request, ticket);
+                volatile char *secret = request.password; for (unsigned i = 0; i < sizeof request.password; ++i) secret[i] = 0;
+                if (!error) { app.Write32(a[4], ticket); written = 4; }
+                if (app.log) { char line[260]; snprintf(line, sizeof line, "NEO98NET ask operation=%u server=%s share=%s letter=%x flags=%x ticket=%08x error=%u", request.operation, request.server, request.share, request.letter, request.flags, ticket, error); app.log(line); }
+            }
+            else if (a[1] == NS_IOCTL_RESULT)
+            {
+                if (a[3] != 4 || !app.virtual_memory.Access(a[2], 4, false) || a[5] < sizeof(NS_Answer) || !app.virtual_memory.Access(a[4], sizeof(NS_Answer), true)) return 87;
+                auto answer = new NS_Answer{};
+                error = NetworkShares::Result(app, app.Read32(a[2]), *answer);
+                if (app.log && error != NS_PENDING) { char line[120]; snprintf(line, sizeof line, "NEO98NET answer ticket=%08x error=%u result=%u items=%u", app.Read32(a[2]), error, answer->error, answer->count); app.log(line); }
+                if (!error) { app.Store(a[4], answer, sizeof *answer); written = sizeof *answer; }
+                delete answer;
+            }
+            else return 50;
+            if (!error && a[6]) app.Write32(a[6], written);
+            return error;
+        }
         unsigned VxdControl(unsigned handle, const unsigned *a)
         {
             auto *h = ps.Find(handle);
@@ -297,6 +328,7 @@ unsigned Application::KernelPipesApi(ApiName name, const unsigned *a)
                 return error;
             }
             if (h && SameText(h->name, HostMedia::DeviceName)) return MediaControl(a);
+            if (h && SameText(h->name, NetworkShares::DeviceName)) return NetworkControl(a);
             if(h&&SameText(h->name,"CONFIGMG"))return app.ConfigManagerControl(a);
             if(h&&SameText(h->name,HostDevices::BatteryInterface))return app.BatteryControl(a);
             if (h && Win98DDrawDriver::DeviceName(h->name)) return app.DirectDrawVxdControl(a);
@@ -310,6 +342,7 @@ unsigned Application::KernelPipesApi(ApiName name, const unsigned *a)
             if (h && SameText(h->name, "DRWATSON.VXD")) return app.DrWatsonVxdControl(a);
             if (h && SameText(h->name, "ENABLE")) return app.EnableVxdControl(a);
             if (h && SameText(h->name, "SHRINK33")) return app.ShrinkerVxdControl(a);
+            if (h && SameText(h->name, "VFIXMEM.VXD")) return app.FixedMemoryVxdControl(a);
             // The kernel's own lists (processes, VxDs) are not handed out.
             if (h && SameText(h->name, "MSISYS.VXD")) return 50;
             if (h && SameText(h->name, "HWINFOD.VXD"))
@@ -437,6 +470,13 @@ unsigned Application::KernelPipesApi(ApiName name, const unsigned *a)
             if (!handle) { last_error = 4; return ~0u; }
             return handle;
         }
+        if (SameText(path, NetworkShares::DeviceName))
+        {
+            if (!NetworkShares::Current()) { last_error = 2; return ~0u; }
+            const unsigned handle = ps.Add(S::Device, 0, NetworkShares::DeviceName, false);
+            if (!handle) { last_error = 4; return ~0u; }
+            return handle;
+        }
         if (SameText(path, "VWIN32"))
         {
             const unsigned handle = a[5] & 0x00800000u ? S::AddGlobal(S::Device, "VWIN32") : ps.Add(S::Device, 0, "VWIN32", false);
@@ -492,6 +532,14 @@ unsigned Application::KernelPipesApi(ApiName name, const unsigned *a)
             const unsigned handle = a[5] & 0x00800000u ? S::AddGlobal(S::Device, "QUARTZ.VXD") : ps.Add(S::Device, 0, "QUARTZ.VXD", false);
             if (!handle) { last_error = 4; return ~0u; }
             ps.Find(handle)->overlapped = (a[5] & 0x40000000u) != 0;
+            return handle;
+        }
+        // \\.\VFIXMEM.VXD, the memory of Titanic: Adventure Out of Time
+        // (src/x86_memory.cpp, FixedMemoryVxdControl).
+        if (SameText(path, "VFIXMEM.VXD"))
+        {
+            const unsigned handle = ps.Add(S::Device, 0, "VFIXMEM.VXD", false);
+            if (!handle) { last_error = 4; return ~0u; }
             return handle;
         }
         // \\.\enable, the device of the accessibility VxD that the status

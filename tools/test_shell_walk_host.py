@@ -47,7 +47,10 @@ import neo98  # noqa: E402
 from native_app import ROOT, build_host  # noqa: E402
 import plain_fixture  # noqa: E402
 
-# The lines of Windows 98 SE (Dr. Watson's box text spans three lines).
+# The lines of Windows 98 SE (Dr. Watson's box text spans three lines). The
+# computer measured had no network and answered 2 for SM_NETWORK. Neo98 has a
+# network provider of its own (src/network_shares.h), for which Windows sets
+# bit 0.
 EXPECTED = r'''
 shwalk.start
 lock.clip_cache=2,0,0,200,150;child:00ffffff
@@ -100,7 +103,7 @@ events.move=1: 800b/W/0/0
 events.text=1: 800c/W/0/0
 events.hide=7: 8003/W/0/0 8001/x/-4/2 3/x/0/0 8004/x/-4/0 800a/x/-4/0 8005/x/-4/0 8006/x/-4/1
 events.destroy=1: 8001/W/0/0
-start.network=2,0;region:3,0,0,30,30
+start.network=3,0;region:3,0,0,30,30
 start.menu=1,visible:0,rect:2,114,2,114
 desk.before=SysListView32:1;bk:ffffffff,textbk:00808000,text:00ffffff,ex:00000c10,style:56002a40,region:0;
 desk.create=00000000,get:00000000,components:1,active:0,set:00000000,apply:00000000

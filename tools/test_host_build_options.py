@@ -37,6 +37,12 @@ class HostBuildOptions(unittest.TestCase):
         self.assertEqual(options.configure(), ('macos-arm64', 'metal'))
         self.assertNotIn('NEO98_WITH_VULKAN', os.environ)
 
+    def test_intel_mac_defaults(self):
+        self.host('darwin', 'x86_64')
+        self.assertEqual(options.configure(), ('macos-x64', 'metal'))
+        with self.assertRaisesRegex(RuntimeError, 'cross compilation'):
+            options.configure('macos-arm64')
+
     def test_explicit_gpu_overrides_environment(self):
         self.host('linux', 'x86_64')
         os.environ['NEO98_GPU'] = 'vulkan'

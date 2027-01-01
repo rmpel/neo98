@@ -63,6 +63,10 @@ def main():
     checks[f'VirtualAlloc memory does not: {lines.get("a.private")}'] = \
         lines.get('a.private', 'x').isdigit() and int(lines['a.private']) < 0x80000000
     checks[f'what B wrote is in A\'s view: {lines.get("a.back")}'] = lines.get('a.back') == '42424242'
+    checks['named and unnamed SEC_RESERVE views retain holes and share writes'] = \
+        lines.get('a.sparse') == '42424242,42424242'
+    checks[f'B sees the file behind a mapping A has no view of: {lines.get("b.unseen")}'] = \
+        lines.get('b.unseen') == '55555555'
     checks['shared=1'] = lines.get('shared') == '1'
     checks['no crash report'] = not any((out / 'reports').glob('*')) if (out / 'reports').is_dir() else True
     for name, passed in checks.items():

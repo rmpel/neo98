@@ -76,6 +76,8 @@ var X86::(anonymous namespace)::host_cursor_move host            # the host's cu
 var X86::(anonymous namespace)::dos_failure_context host         # the host's list of DOS failures
 var X86::(anonymous namespace)::dos_failure_hook host            # the host's DOS failure callback, a lambda of its main; the loading host has set its own
 var User::(anonymous namespace)::touchscreen_probe host          # the host's touchscreen probe, a lambda of its main; the loading host has set its own
+var Win98KeyboardTranslate::LayoutFromFile host                  # the reader of the layout files, set when the loading process starts
+var KeyboardFiles::(anonymous namespace)::Known()::store host    # the layout files this process has read; read again when a key asks
 var NetHost::installed host                                      # the host's network provider (an object in its main); the loading host has installed its own
 field X86::Application::DosVmState::session host                 # rebound only after the explicit composite core has loaded
 field X86::Application::DosVmState::voodoo host                  # derived GPU owner, rebuilt from the unchanged DOS core restore packet

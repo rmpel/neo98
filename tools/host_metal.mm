@@ -1080,6 +1080,12 @@ class MetalBackend final : public Gpu::Backend
         device = MTLCreateSystemDefaultDevice();
         if (!device) return false;
         queue = [device newCommandQueue];
+        // Only the GPUs of Apple have textures the CPU and the GPU share. The
+        // ones of an Intel Mac keep a copy for each side, and what the GPU has
+        // drawn is not in the CPU's before it was fetched (Sync). The variable
+        // is for the tests, which run on Apple silicon.
+        if (![device supportsFamily:MTLGPUFamilyApple1] || getenv("NEO98_METAL_MANAGED"))
+            texture_storage = MTLStorageModeManaged;
         NSError *error = nil;
         MTLCompileOptions *options = [MTLCompileOptions new];
         library = [device newLibraryWithSource:[NSString stringWithUTF8String:ShaderSource] options:options error:&error];
@@ -1116,8 +1122,8 @@ class MetalBackend final : public Gpu::Backend
     bool TransformAndLight() const override { return !getenv("NEO98_D3D_NO_TNL"); }
     bool DriverModel8() const override { return !getenv("NEO98_D3D_DX7_DRIVER"); }
     bool DriverModel9() const override { return DriverModel8() && !getenv("NEO98_D3D_DX8_DRIVER"); }
-    bool PixelShaders() const override { return !getenv("NEO98_D3D_NO_PIXEL_SHADERS"); }
-    bool VertexShaders() const override { return !getenv("NEO98_D3D_NO_VERTEX_SHADERS"); }
+    bool PixelShaders() const override { return !Gpu::preferences.fixed_function && !getenv("NEO98_D3D_NO_PIXEL_SHADERS"); }
+    bool VertexShaders() const override { return !Gpu::preferences.fixed_function && !getenv("NEO98_D3D_NO_VERTEX_SHADERS"); }
 
     bool Begin(const Surface &target, const Surface *depth) override
     {
@@ -1767,6 +1773,15 @@ class MetalBackend final : public Gpu::Backend
                     FromBgra(r.surface, static_cast<const unsigned *>(r.linear.contents), dither);
                 else
                 {
+                    if (texture_storage == MTLStorageModeManaged)
+                    {
+                        id<MTLCommandBuffer> fetch = [queue commandBuffer];
+                        id<MTLBlitCommandEncoder> blit = [fetch blitCommandEncoder];
+                        [blit synchronizeResource:r.texture];
+                        [blit endEncoding];
+                        [fetch commit];
+                        [fetch waitUntilCompleted];
+                    }
                     conversion.resize(size_t(r.width) * size_t(r.height));
                     [r.texture getBytes:conversion.data() bytesPerRow:size_t(r.width) * 4
                              fromRegion:MTLRegionMake2D(0, 0, r.width, r.height) mipmapLevel:0];
@@ -2108,7 +2123,7 @@ class MetalBackend final : public Gpu::Backend
                                                                                            size:s.width mipmapped:s.level_count > 0];
             d.mipmapLevelCount = MipLevels(s);
             d.usage = MTLTextureUsageShaderRead;
-            d.storageMode = MTLStorageModeShared;
+            d.storageMode = texture_storage;
             entry.texture = [device newTextureWithDescriptor:d];
             entry.width = s.width;
             entry.height = s.height;
@@ -2154,7 +2169,7 @@ class MetalBackend final : public Gpu::Backend
             d.depth = s.slices;
             d.mipmapLevelCount = MipLevels(s);
             d.usage = MTLTextureUsageShaderRead;
-            d.storageMode = MTLStorageModeShared;
+            d.storageMode = texture_storage;
             entry.texture = [device newTextureWithDescriptor:d];
             entry.width = s.width;
             entry.height = s.height;
@@ -2208,7 +2223,7 @@ class MetalBackend final : public Gpu::Backend
                 : [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format width:s.width height:s.height mipmapped:s.level_count > 0];
             d.mipmapLevelCount = MipLevels(s);
             d.usage = MTLTextureUsageShaderRead;
-            d.storageMode = MTLStorageModeShared;
+            d.storageMode = texture_storage;
             entry.texture = [device newTextureWithDescriptor:d];
             entry.width = s.width;
             entry.height = s.height;
@@ -2256,10 +2271,10 @@ class MetalBackend final : public Gpu::Backend
         MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
             width:target.width height:target.height mipmapped:NO];
         d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
-        d.storageMode = MTLStorageModeShared;
+        d.storageMode = texture_storage;
         r.linear = nil;
 #if defined(__aarch64__)
-        if (HostSurfacePixels::Bgra32(target) && device.hasUnifiedMemory)
+        if (HostSurfacePixels::Bgra32(target) && device.hasUnifiedMemory && texture_storage == MTLStorageModeShared)
         {
             const NSUInteger row = NSUInteger(target.width) * 4;
             const NSUInteger alignment = [device minimumLinearTextureAlignmentForPixelFormat:d.pixelFormat];
@@ -2332,7 +2347,7 @@ class MetalBackend final : public Gpu::Backend
                                                                                          width:s.width height:s.height mipmapped:s.level_count > 0];
             d.mipmapLevelCount = MipLevels(s);
             d.usage = MTLTextureUsageShaderRead;
-            d.storageMode = MTLStorageModeShared;
+            d.storageMode = texture_storage;
             entry.texture = [device newTextureWithDescriptor:d];
             entry.width = s.width;
             entry.height = s.height;
@@ -2555,7 +2570,7 @@ class MetalBackend final : public Gpu::Backend
         MTLTextureDescriptor *d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
                                                                                      width:1 height:1 mipmapped:NO];
         d.usage = MTLTextureUsageShaderRead;
-        d.storageMode = MTLStorageModeShared;
+        d.storageMode = texture_storage;
         glide_blank = [device newTextureWithDescriptor:d];
         const unsigned zero = 0;
         [glide_blank replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&zero bytesPerRow:4];
@@ -2821,9 +2836,7 @@ class MetalBackend final : public Gpu::Backend
     {
         // D3DTSS_ADDRESSW of a volume; unset it wraps.
         if (!w) w = 1;
-        // D3DTFN_ANISOTROPIC (3) and D3DTFG_ANISOTROPIC (5) with
-        // D3DTSS_MAXANISOTROPY, at most 16 as Metal has it.
-        unsigned aniso = (mag == 5 || min == 3) ? (anisotropy < 1 ? 1 : anisotropy > 16 ? 16 : anisotropy) : 1;
+        const unsigned aniso = Gpu::Anisotropy(mag, min, mip, anisotropy);
         const unsigned key = (mag & 15) | ((min & 15) << 4) | ((mip & 15) << 8) | ((u & 15) << 12) | ((v & 15) << 16) | (aniso << 20) |
                              ((w & 15) << 26);
         auto found = samplers.find(key);
@@ -2845,6 +2858,7 @@ class MetalBackend final : public Gpu::Backend
 
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
+    MTLStorageMode texture_storage = MTLStorageModeShared;
     id<MTLLibrary> library;
     id<MTLFunction> vertex_function, fragment_function, vertex_flat, fragment_flat, vertex_tnl, vertex_tnl_flat;
     id<MTLFunction> vertex_clip, vertex_clip_flat;

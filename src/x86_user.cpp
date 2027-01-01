@@ -12,6 +12,7 @@
 #include "win98_profile_struct.h"
 #include "x86_app.h"
 #include "gdi_font_catalog.h"
+#include "gpu_backend.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -82,6 +83,29 @@ unsigned Application::SystemMetric(unsigned index)
 // from 2000h, in the order of the actions.
 static const char *const ForegroundParameterNames[3] = {"ForegroundLockTimeout", "ActiveWndTrkTimeout",
                                                          "ForegroundFlashCount"};
+// The page "3D Tools" of the display properties keeps its settings where the
+// 3dfx driver had its own (src/x86_glide_page.inc). Read when Windows starts
+// and when the page has written them.
+void Application::Load3DSettings()
+{
+    auto &registry = Registry::System();
+    unsigned key = Registry::Missing;
+    bool created = false;
+    const bool found = !registry.Open(registry.roots[2], "System\\CurrentControlSet\\Services\\3Dfx\\Device0\\glide", false, key, created);
+    auto number = [&](const char *name, int fallback) {
+        const Registry::Value *value = nullptr;
+        if (!found || registry.Query(key, name, value) || !value || value->type != 1 || !value->data || !value->size || value->size > 8)
+            return fallback;
+        char text[9] = {};
+        memcpy(text, value->data, value->size);
+        return atoi(text);
+    };
+    const int anisotropy = number("NEO98_ANISOTROPY", 0);
+    Gpu::preferences.anisotropy = anisotropy >= 2 && anisotropy <= 16 ? unsigned(anisotropy) : 0;
+    Gpu::preferences.fixed_function = number("NEO98_FIXED_FUNCTION", 0) > 0;
+    Gpu::preferences.frame_rate = number("NEO98_FRAME_RATE", 0) > 0;
+    User::SetScreenBrightness(float(number("NEO98_BRIGHTNESS", 100)) / 100);
+}
 void Application::LoadUserStartSettings()
 {
     auto &settings = User::SystemSettings();
@@ -154,6 +178,7 @@ void Application::LoadUserStartSettings()
     LoadWindowMetrics();
     LoadControlPanelSettings();
     LoadSoundMapperSettings();
+    Load3DSettings();
     key = Registry::Missing;
     value = nullptr;
     if (registry.Open(registry.roots[2], "Software\\Microsoft\\Plus!\\Setup", false, key, created) ||
