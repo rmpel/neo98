@@ -119,7 +119,7 @@ class ReleaseBundleTest(unittest.TestCase):
                 self.assertFalse(native_app.with_host_media())
                 return app
 
-            for contaminated, platform, package in ((False, 'macos-arm64', 'Neo98.dmg'), (False, 'macos-x64', 'Neo98-Intel.dmg'),
+            for contaminated, platform, package in ((False, 'macos-arm64', 'Neo2000.dmg'), (False, 'macos-x64', 'Neo2000-Intel.dmg'),
                                                     (True, 'macos-arm64', None)):
                 host.write_bytes(bundle.HOST_MEDIA_MARKER if contaminated else b'host')
                 output = root / f'{platform}-{contaminated}'
