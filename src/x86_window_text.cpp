@@ -15,7 +15,10 @@ struct Application::WindowTextMemory {
  unsigned Send(unsigned h,unsigned message,unsigned wp,unsigned lp){
   if(failed)return 0;
   if(User::CurrentProcess()&&User::CurrentProcess()!=app.process_id){app.last_error=50;failed=true;return 0;}
-  unsigned result=app.CallWindow(h,message,wp,lp);if(app.state==Failed)failed=true;return result;
+  // A window procedure runs in the thread of its window, also for a caller in
+  // another thread of the process: Windows Installer looks for the title of
+  // MFC's main window from a thread MFC does not know.
+  unsigned result=app.Send(h,message,wp,lp);if(app.state==Failed)failed=true;return result;
  }
  unsigned Default(unsigned h,unsigned message,unsigned wp,unsigned lp){
   if(failed)return 0;

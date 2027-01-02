@@ -10,7 +10,10 @@ and LISTBOX answer 0 to WM_SETTEXT, an EDIT and a combo box with an edit 1,
 a drop-down list CB_ERR without a change; WM_GETTEXT from another process
 reads what the control shows (the selection of a drop-down list), and
 GetWindowText of another process's window the window's own text, which an
-EDIT and a combo box do not change. KNOWN lists where Neo98 is not Windows
+EDIT and a combo box do not change. OTHER_THREAD is a line of its own: the
+window procedure runs in the thread of the window, also when another thread
+of the process asks, as documented for SendMessage (not part of the
+measurement). KNOWN lists where Neo98 is not Windows
 98 SE.
 
     build/analysis-venv/bin/python tools/test_window_text_host.py [--no-build]
@@ -99,6 +102,8 @@ printers need=0
 MEASURE_DONE
 '''
 
+OTHER_THREAD = 'thread owner=3 other=0 length=5 text=[owner] set=1 now=[from the other]'
+
 # A drop-down list keeps the item it shows as its window text in Neo98, so
 # GetWindowText of another process reads that; Windows' combo box never
 # changes its window text (docs/KNOWN-GAPS.md).
@@ -131,7 +136,12 @@ def main():
     got, log = plain_fixture.run(out, binary, drive, 'C:\\WINTEXT.EXE', 'C:\\WINTEXT.TXT', 120)
     shutil.rmtree(drive, ignore_errors=True)
     want = EXPECTED.strip().splitlines()
-    failed = 0
+    threads = [line for line in got if line.startswith('thread ')]
+    got = [line for line in got if not line.startswith('thread ')]
+    failed = int(threads != [OTHER_THREAD])
+    print(f"{'FAIL' if failed else 'ok  '} {OTHER_THREAD}")
+    if failed:
+        print(f'     Neo98: {threads}')
     for index, line in enumerate(want):
         mine = got[index] if index < len(got) else None
         target = KNOWN.get(line, line)

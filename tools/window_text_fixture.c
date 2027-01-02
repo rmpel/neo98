@@ -8,6 +8,10 @@
  * of the three kinds, SetWindowText on some of them, DefWindowProc itself,
  * and the texts GetWindowText reads back ("send", "set", "def").
  *
+ * A second thread of the process reads and sets the text of a window of the
+ * first: the line "thread" counts the three messages by the thread that got
+ * them.
+ *
  * Then it starts itself as "server", which shows those controls and more
  * (an ES_NUMBER edit, a multi-line edit, an owner-drawn drop-down list, an
  * edit whose text it set after the creation) and FindText's dialog, and
@@ -35,7 +39,16 @@ static void open_out(const char*path){out_file=CreateFileA(path,GENERIC_WRITE,FI
 static void pump(DWORD ms){MSG m;DWORD end=GetTickCount()+ms;for(;;){while(PeekMessageA(&m,0,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageA(&m);}
  if((int)(GetTickCount()-end)>=0)break;MsgWaitForMultipleObjects(0,0,FALSE,10,QS_ALLINPUT);}}
 #include <commdlg.h>
-static LRESULT CALLBACK own_procedure(HWND h,UINT m,WPARAM w,LPARAM l){return DefWindowProcA(h,m,w,l);}
+static DWORD own_thread;static volatile LONG asked,in_owner,in_other;
+static LRESULT CALLBACK own_procedure(HWND h,UINT m,WPARAM w,LPARAM l){
+ if(asked&&(m==WM_GETTEXTLENGTH||m==WM_GETTEXT||m==WM_SETTEXT)){if(GetCurrentThreadId()==own_thread)++in_owner;else ++in_other;}
+ return DefWindowProcA(h,m,w,l);}
+static char other_text[64];static int other_length,other_set;
+static DWORD WINAPI other_thread(void*p){HWND h=(HWND)p;other_length=GetWindowTextLengthA(h);GetWindowTextA(h,other_text,64);other_set=SetWindowTextA(h,"from the other");return 0;}
+static void from_other_thread(HWND h){DWORD id,end=GetTickCount()+10000;HANDLE t;MSG m;char now[64];SetWindowTextA(h,"owner");own_thread=GetCurrentThreadId();asked=1;
+ t=CreateThread(0,0,other_thread,h,0,&id);
+ while(MsgWaitForMultipleObjects(1,&t,FALSE,100,QS_ALLINPUT)!=WAIT_OBJECT_0&&(int)(GetTickCount()-end)<0)while(PeekMessageA(&m,0,0,0,PM_REMOVE))DispatchMessageA(&m);
+ asked=0;CloseHandle(t);GetWindowTextA(h,now,64);P("thread owner=%d other=%d length=%d text=[%s] set=%d now=[%s]",in_owner,in_other,other_length,other_text,other_set,now);}
 static void own_process(void){WNDCLASSA c;HWND top,s,b,l,cb,ed,cd,cs;HINSTANCE i=GetModuleHandleA(0);char t[64];
  memset(&c,0,sizeof c);c.lpfnWndProc=own_procedure;c.hInstance=i;c.lpszClassName="STOwn";RegisterClassA(&c);
  top=CreateWindowExA(0,"STOwn","top",WS_OVERLAPPEDWINDOW|WS_VISIBLE,10,10,300,300,0,0,i,0);
@@ -49,6 +62,7 @@ static void own_process(void){WNDCLASSA c;HWND top,s,b,l,cb,ed,cd,cs;HINSTANCE i
  P("def=%d",DefWindowProcA(top,WM_SETTEXT,0,(LPARAM)"T4"));
  GetWindowTextA(cb,t,64);P("dropdownlist text=[%s] sel=%d",t,SendMessageA(cb,CB_GETCURSEL,0,0));
  GetWindowTextA(cd,t,64);P("dropdown text=[%s]",t);GetWindowTextA(cs,t,64);P("simple text=[%s]",t);
+ from_other_thread(top);
  DestroyWindow(top);}
 static HINSTANCE inst; static HWND server; static char *shared; static HWND find_dlg; static FINDREPLACEA fr; static char find_what[80]="findme";
 static UINT find_msg;
