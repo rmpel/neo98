@@ -64,7 +64,7 @@ inline bool InitializePopup(Environment&e,Session&s,Popup&p){
 }
 // USER. Popup allocation, drawing, monitor and input queue mechanics
 // are providers; flags, callback order, validation and return decisions are ported.
-inline U Track(Environment&e,U menu,U owner,Point at,W flags,const Rect*exclude=nullptr,U parameter_size=12){
+inline U Track(Environment&e,U menu,U owner,Point at,W flags,const Rect*exclude=nullptr,U parameter_size=12,bool shift=false){
  if(exclude&&parameter_size!=12)return 0;
  W thread=e.CurrentThread();auto*previous=e.CurrentSession();
  if(previous){if(!(flags&1)||!(previous->flags&4)||!previous->current||!previous->current->owner||previous->current->owner!=owner||previous->thread!=e.WindowThread(owner))return 0;}
@@ -84,7 +84,7 @@ inline U Track(Environment&e,U menu,U owner,Point at,W flags,const Rect*exclude=
  U size=e.IsWindow(p->window)?e.Send(p->window,0x403,1,0):0;if(!size)return failed();
  S width=S(W(size)+W(e.BorderX()*2)),height=S(W(size>>16)+W(e.BorderY()*2));Rect work=e.WorkArea(at);
  Point position=Win98MenuPlacement::Align(at,width,height,flags,p->flags,p->animation);
- position=Win98MenuPlacement::Place(work,position,width,height,exclude,flags,p->animation);if(p->animation)p->animation|=0x8000;
+ position=Win98MenuPlacement::Place(work,position,width,height,exclude,flags,p->animation,shift);if(p->animation)p->animation|=0x8000;
  e.AnimationSetting(0x9e);e.PositionPopup(*p,position,width,height,!(s->flags&0x40));e.Accessibility(6,p->window);e.UpdatePopup(*p);
  s->current=p;s->flags=W((s->flags&~8)|(pressed?8:0));W result=e.DispatchLoop(*s,*p);
  if(!(s->flags&0x40))e.FinishSession(s);return return_command?result:1;

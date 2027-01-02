@@ -102,7 +102,6 @@ class Context
         std::vector<unsigned> table;    // the palette or NCC table it was decoded with
         Gpu::Surface surface;
         unsigned long long generation = 0;   // the texture memory generation it was decoded at
-        unsigned long long batch = 0;        // the batch that last sampled it
         unsigned long long used = 0;         // the frame that last sampled it
     };
     struct TmuSource
@@ -115,6 +114,7 @@ class Context
         unsigned address = 0, bytes = 0;
         bool locked = false;
         unsigned buffer = 0, mode = 0, origin = 0;
+        bool pipeline = false;          // the pixels go through the pixel pipeline
         std::vector<unsigned char> snapshot;
     };
     struct UtilityInfo
@@ -169,6 +169,9 @@ class Context
     void WritePixel(Buffer &b, int x, int y, unsigned origin, unsigned argb, bool alpha);
     unsigned ReadRegion(const unsigned *a, Host &host);
     unsigned WriteRegion(const unsigned *a, Host &host);
+    bool PipelinePlain() const;
+    void PipelineWrite(const Lfb &l, const unsigned char *now);
+    unsigned LfbColor(unsigned mode, const unsigned char *p, bool &has_alpha) const;
     static unsigned LfbToArgb(unsigned mode, const unsigned char *p, bool &has_alpha);
     static unsigned LfbPixelBytes(unsigned mode);
 
@@ -206,6 +209,7 @@ class Context
     bool dirty = true;
     std::vector<Gpu::GlideVertex> pending;
     unsigned pending_primitive = 0;
+    template <class F> void EachKept(F field);
     unsigned error_callback = 0;
     unsigned long long triangles_in = 0, triangles_out = 0;
     // NEO98_TRACE_GLIDE: what one frame did, written at its swap.
@@ -233,5 +237,6 @@ class Context
     const Gpu::Surface *bound[2] = {nullptr, nullptr};
 
     Lfb lfb[2];                       // GR_LFB_READ_ONLY 0, GR_LFB_WRITE_ONLY 1
+    unsigned lfb_alpha = 0xff, lfb_depth = 0;   // grLfbConstantAlpha, grLfbConstantDepth
 };
 } // namespace Glide

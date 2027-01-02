@@ -15,6 +15,7 @@ import linux_app
 import mac_app
 import make_release_assets as assets
 import native_app
+import build_host_devices
 
 
 class ReleaseBundleTest(unittest.TestCase):
@@ -118,12 +119,14 @@ class ReleaseBundleTest(unittest.TestCase):
                 self.assertFalse(native_app.with_host_media())
                 return app
 
-            for contaminated in (False, True):
+            for contaminated, platform, package in ((False, 'macos-arm64', 'NeoNT35.dmg'), (False, 'macos-x64', 'NeoNT35-Intel.dmg'),
+                                                    (True, 'macos-arm64', None)):
                 host.write_bytes(bundle.HOST_MEDIA_MARKER if contaminated else b'host')
-                output = root / str(contaminated)
+                output = root / f'{platform}-{contaminated}'
                 with patch.dict(os.environ, NEO98_WITH_HOST_MEDIA='1'), \
                      patch.object(sys, 'argv', ['make_release_assets.py', '--output', str(output)]), \
                      patch.object(sys, 'platform', 'darwin'), patch.object(assets, 'ROOT', root), \
+                     patch.object(mac_app, 'PLATFORM', platform), \
                      patch.object(mac_app, 'build_app', side_effect=build), \
                      patch.object(mac_app, 'build_dmg', return_value=dmg) as disk_image, \
                      patch('check_release_embedded.check_dependencies', return_value=[]), \
@@ -137,7 +140,7 @@ class ReleaseBundleTest(unittest.TestCase):
                         smoke.assert_not_called()
                     else:
                         assets.main()
-                        self.assertTrue((output / 'NeoNT35.dmg').is_file())
+                        self.assertEqual([p.name for p in output.glob('*.dmg')], [package])
                         smoke.assert_called_once_with(app / 'Contents/Resources/toolkit')
 
     def test_linux_release_and_no_build_reject_stale_host(self):
@@ -154,7 +157,7 @@ class ReleaseBundleTest(unittest.TestCase):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('')
-            for name in ('NEO98HW.EXE', 'NEO98CAP.DRV', 'NEO98FF.DLL', 'CAMERA.EXE', 'CAMERA.LNK'):
+            for name in build_host_devices.FILES:
                 path = root / 'build/host-devices' / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b'device')

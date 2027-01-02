@@ -182,11 +182,21 @@ bool Application::GuestFault(unsigned code)
     {
         const unsigned raised = pending_exception.code;
         pending_exception = {};
+        // A general protection fault has no address (SystemInstruction).
+        if (raised == 0xc0000005u)
+            return DispatchGuestException(raised, 0xd, 2, 0, 0xffffffffu, nullptr);
         return DispatchGuestException(raised, raised == 0x80000004u ? 1u : 3u, 0, 0, 0, nullptr);
     }
     pending_exception = {};
     if ((code == CpuError::InvalidInstruction || code == CpuError::Exception) && Ring0Instruction())
         return true;
+    if (code == CpuError::InvalidInstruction || code == CpuError::Exception)
+        switch (SystemInstruction())
+        {
+        case SystemInstructionResult::PassedOver: return true;
+        case SystemInstructionResult::Fault: return DispatchGuestException(0xc0000005u, 0xd, 2, 0, 0xffffffffu, nullptr);
+        case SystemInstructionResult::Other: break;
+        }
     // An opcode the processor does not know is trap 6, the "invalid
     // instruction" of Win98's error box (EXCEPTION_ILLEGAL_INSTRUCTION). Only
     // where a runner provides that box (src/x86_fault_box.inc); elsewhere the
@@ -206,22 +216,6 @@ bool Application::GuestFault(unsigned code)
         else
             fault_repeats = {at, at, 1};
         return DispatchGuestException(0xc000001du, 6, 0, 0, 0, nullptr);
-    }
-    // CLI and STI of a Win32 program. Its threads run at IOPL 0, so the
-    // processor stops with a general protection fault, and the VMM answers it
-    // for the protected-mode application by virtualizing the interrupt flag:
-    // the instruction is passed over and the program goes on. MSO.DLL of
-    // Office XP brackets its own InterlockedCompareExchange for Windows 95
-    // with CLI and STI (30B25194), and Word ended there.
-    if (code == CpuError::Exception && !Win16Process())
-    {
-        const unsigned at = Register(Reg::Eip);
-        unsigned char opcode = 0;
-        if (virtual_memory.Access(at, 1, false) && Read(at, &opcode, 1) && (opcode == 0xfa || opcode == 0xfb))
-        {
-            Register(Reg::Eip, at + 1);
-            return true;
-        }
     }
     unsigned access = 0;
     if (!code || !memory_fault.valid || !MemoryError(code) || !AccessViolation(memory_fault.type, access))

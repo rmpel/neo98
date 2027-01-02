@@ -366,6 +366,7 @@ void Context::Swap(unsigned interval, Host &host)
         if (dump && (only ? frame == strtoull(only, nullptr, 10) : frame % 100 == 0))
             if (FILE *f = fopen(dump, "wb"))
             {
+                gpu.Sync(FrontBuffer().surface, false);
                 fprintf(f, "P6\n%d %d\n255\n", target_width, target_height);
                 for (unsigned c : FrontBuffer().pixels)
                 {
@@ -485,6 +486,35 @@ void Context::Emit(unsigned primitive, const Gpu::GlideVertex *v, unsigned count
     if (render_buffer == FrontBufferId) front_dirty = true;
 }
 
+// GrState of glide.h: 312 bytes the program owns, may copy, and never looks
+// into. The card's driver keeps its registers there; this one keeps what
+// EachKept names, behind a mark made of the bytes. The fog table, the palettes
+// and the NCC tables are no part of it, there as here.
+constexpr unsigned GrStateBytes = 312;
+static unsigned KeptMark(const unsigned char (&kept)[GrStateBytes])
+{
+    unsigned mark = 2166136261u;
+    for (unsigned i = 4; i < GrStateBytes; ++i) mark = (mark ^ kept[i]) * 16777619u;
+    return mark;
+}
+template <class F> void Context::EachKept(F field)
+{
+    auto each = [&](auto &...values) { (field(values), ...); };
+    auto &s = state;
+    each(s.color_function, s.color_factor, s.color_local, s.color_other, s.color_invert);
+    each(s.alpha_function, s.alpha_factor, s.alpha_local, s.alpha_other, s.alpha_invert);
+    for (auto &t : s.tmu)
+        each(t.rgb_function, t.rgb_factor, t.alpha_function, t.alpha_factor, t.rgb_invert, t.alpha_invert, t.textured,
+             t.clamp_s, t.clamp_t, t.min_bilinear, t.mag_bilinear, t.mipmap, t.lod_bias, t.width, t.height,
+             t.detail_bias, t.detail_scale, t.detail_max);
+    each(s.constant_color, s.constant_split, s.constant_other, s.alpha_test, s.alpha_reference, s.chroma_key,
+         s.chroma_value, s.alpha_bit_test, s.fog_mode, s.fog_color);
+    each(s.depth_mode, s.depth_function, s.depth_mask, s.depth_bias);
+    each(s.rgb_source, s.rgb_destination, s.alpha_source, s.alpha_destination, s.rgb_mask, s.alpha_mask);
+    each(clip[0], clip[1], clip[2], clip[3], cull, hints, alpha_bits, render_buffer, lfb_alpha, lfb_depth);
+    for (auto &t : source) each(t.valid, t.start, t.even_odd, t.small_lod, t.large_lod, t.aspect, t.format);
+    each(ncc_select[0], ncc_select[1]);
+}
 void Context::Flush()
 {
     if (pending.empty() || !batch_open) { pending.clear(); return; }
@@ -582,18 +612,14 @@ const Gpu::Surface *Context::Resolve(unsigned tmu)
     if (t.texels.empty() || newest > t.generation || !same_table)
     {
         if (table) t.table.assign(table, table + table_words);
-        // A texture the open batch sampled already gets a new handle, so
-        // the draws before keep what they saw.
-        if (!t.texels.empty() && t.batch == batch && batch_open)
-        {
-            gpu.Forget(owner, t.surface.handle);
-            t.surface.handle = 0;
-        }
+        // The open batch may have sampled it already: the backend sees the
+        // new generation, and the draws before keep the image they sampled.
+        // Forget is no way to get there, it ends the batch of the backend,
+        // and every draw up to the next one would be missing.
         Decode(tmu, key, t);
         ++counted.decodes;
         t.generation = memory_generation;
     }
-    t.batch = batch;
     t.used = frame;
     return &t.surface;
 }
@@ -686,7 +712,7 @@ void Context::Decode(unsigned tmu, const TextureKey &key, Texture &t)
     s.a_mask = 0xff000000u;
     s.owner = owner;
     s.handle = handle;
-    s.generation = unsigned(memory_generation);
+    s.generation = next_handle++;   // a number no texels of it had before
     size_t level_at = size_t(w0) * size_t(h0);
     for (unsigned l = first + 1; l <= last && l <= 8 && s.level_count < Gpu::Surface::MaxLevels; ++l)
     {
@@ -743,6 +769,81 @@ unsigned Context::LfbToArgb(unsigned mode, const unsigned char *p, bool &has_alp
     }
 }
 
+// A pixel of the linear frame buffer as ARGB: the 32-bit formats carry the
+// colour format of the window.
+unsigned Context::LfbColor(unsigned mode, const unsigned char *p, bool &has_alpha) const
+{
+    const unsigned argb = LfbToArgb(mode, p, has_alpha);
+    if (LfbPixelBytes(mode) != 4) return argb;
+    unsigned raw;
+    memcpy(&raw, p, 4);
+    return Argb(raw) | (mode == 0x4 ? 0xff000000u : 0);
+}
+
+// Whether the pixel pipeline, as it is set, writes every pixel as it comes.
+bool Context::PipelinePlain() const
+{
+    return state.rgb_source == 4 && state.rgb_destination == 0 && state.alpha_source == 4 && state.alpha_destination == 0 &&
+           state.rgb_mask && state.alpha_test == 7 && !state.chroma_key && !state.alpha_bit_test && state.fog_mode == 0 &&
+           (state.depth_mode == 0 || (state.depth_function == 7 && !state.depth_mask)) &&
+           clip[0] <= 0 && clip[1] <= 0 && clip[2] >= width && clip[3] >= height;
+}
+
+// A write lock with pixelPipeline: the pixels the program changed go through
+// the depth, chroma key and alpha tests, the fog, the blending and the clip
+// window like the ones of a triangle, past the combine units. Their alpha is
+// the one of the format or of grLfbConstantAlpha, their depth the one of
+// grLfbConstantDepth. Each run of one colour is a rectangle.
+void Context::PipelineWrite(const Lfb &l, const unsigned char *now)
+{
+    const unsigned target = render_buffer;
+    if (target != l.buffer) EndBatch();
+    render_buffer = l.buffer;
+    EnsureBatch();
+    Flush();
+    Prepare();
+    const Gpu::GlideState drawn = state;
+    state.color_function = state.alpha_function = 1;   // GR_COMBINE_FUNCTION_LOCAL, the iterated one
+    state.color_factor = state.color_local = state.color_other = 0;
+    state.alpha_factor = state.alpha_local = state.alpha_other = 0;
+    state.color_invert = state.alpha_invert = false;
+    state.tmu[0].textured = state.tmu[1].textured = false;
+    Gpu::GlideVertex v;
+    v.ooz = float(lfb_depth);
+    // The same value for the W buffer and the fog table, a 4.12 number of 1/w.
+    v.oow = std::ldexp(1.0f - float(lfb_depth & 0xfff) / 8192.0f, -int(lfb_depth >> 12));
+    const unsigned pixel = LfbPixelBytes(l.mode), stride = LfbPixels * pixel;
+    for (int y = 0; y < height; ++y)
+    {
+        const unsigned char *was = l.snapshot.data() + size_t(y) * stride, *is = now + size_t(y) * stride;
+        if (!memcmp(was, is, size_t(width) * pixel)) continue;
+        for (int x = 0, end; x < width; x = end)
+        {
+            end = x + 1;
+            if (!memcmp(was + x * pixel, is + x * pixel, pixel)) continue;
+            while (end < width && !memcmp(is + end * pixel, is + x * pixel, pixel) &&
+                   memcmp(was + end * pixel, is + end * pixel, pixel)) ++end;
+            bool alpha = false;
+            const unsigned argb = LfbColor(l.mode, is + x * pixel, alpha);
+            v.r = float(argb >> 16 & 255);
+            v.g = float(argb >> 8 & 255);
+            v.b = float(argb & 255);
+            v.a = float(alpha ? argb >> 24 : lfb_alpha);
+            const float left = float(x), right = float(end), top = float(l.origin == 1 ? height - 1 - y : y);
+            Gpu::GlideVertex quad[6] = {v, v, v, v, v, v};
+            quad[1].x = quad[2].x = quad[4].x = right;
+            quad[0].x = quad[3].x = quad[5].x = left;
+            quad[0].y = quad[1].y = quad[3].y = top;
+            quad[2].y = quad[4].y = quad[5].y = top + 1;
+            Emit(Gpu::TriangleList, quad, 6);
+        }
+    }
+    Flush();
+    state = drawn;
+    if (target != l.buffer) EndBatch();
+    render_buffer = target;
+}
+
 // Screen pixels of a buffer as 565, from the middle of each block of target
 // pixels, with y counted from the given origin.
 void Context::ReadPixels(Buffer &b, int x, int y, int w, int h, unsigned from, unsigned short *out, int out_stride)
@@ -787,7 +888,6 @@ unsigned Context::Lock(const unsigned *a, Host &host)
     if (!b) return 0;
     if (type == 1)
     {
-        if (a[4]) return Unsupported("grLfbLock through the pixel pipeline", host);
         if (mode == 0xff) mode = 0;   // GR_LFBWRITEMODE_ANY is 565 for a colour buffer
         if (mode >= 0xc && mode <= 0xf) return Unsupported("grLfbLock with a depth write mode", host);
         if (!LfbPixelBytes(mode)) return 0;
@@ -834,6 +934,7 @@ unsigned Context::Lock(const unsigned *a, Host &host)
     l.buffer = buffer;
     l.mode = mode;
     l.origin = from;
+    l.pipeline = type == 1 && a[4];
     // GrLfbInfo_t: size, lfbPtr, strideInBytes, writeMode, origin.
     const unsigned info = a[5];
     if (info)
@@ -857,6 +958,14 @@ unsigned Context::Unlock(unsigned type, unsigned buffer, Host &host)
     const unsigned pixel = LfbPixelBytes(l.mode), stride = LfbPixels * pixel;
     std::vector<unsigned char> now(l.snapshot.size());
     if (!host.Read(l.address, now.data(), unsigned(now.size()))) return 1;
+    // Without the pixel pipeline a pixel goes into the buffer as it is, and
+    // with it as well while the pipeline leaves the pixels alone.
+    if (l.pipeline && !PipelinePlain())
+    {
+        PipelineWrite(l, now.data());
+        ++counted.lfb_writes;
+        return 1;
+    }
     bool synced = false;
     for (int y = 0; y < height; ++y)
     {
@@ -872,13 +981,11 @@ unsigned Context::Unlock(unsigned type, unsigned buffer, Host &host)
                 synced = true;
             }
             bool alpha = false;
-            unsigned argb = LfbToArgb(l.mode, is + x * pixel, alpha);
-            if (l.mode == 0x4 || l.mode == 0x5)
+            unsigned argb = LfbColor(l.mode, is + x * pixel, alpha);
+            if (l.pipeline)
             {
-                // The 32-bit formats carry the colour format of the window.
-                unsigned raw;
-                memcpy(&raw, is + x * pixel, 4);
-                argb = Argb(raw) | (l.mode == 0x4 ? 0xff000000u : 0);
+                if (!alpha) argb = (argb & 0xffffff) | lfb_alpha << 24;
+                alpha = state.alpha_mask;
             }
             WritePixel(*b, x, y, l.origin, argb, alpha);
         }
@@ -927,13 +1034,7 @@ unsigned Context::WriteRegion(const unsigned *a, Host &host)
         for (int c = 0; c < w; ++c)
         {
             bool alpha = false;
-            unsigned argb = LfbToArgb(format, row.data() + c * pixel, alpha);
-            if (pixel == 4)
-            {
-                unsigned raw;
-                memcpy(&raw, row.data() + c * pixel, 4);
-                argb = Argb(raw) | (format == 0x4 ? 0xff000000u : 0);
-            }
+            const unsigned argb = LfbColor(format, row.data() + c * pixel, alpha);
             WritePixel(*b, x + c, y + r, 0, argb, alpha);
         }
     }
@@ -1077,8 +1178,34 @@ unsigned Context::Call(unsigned ordinal, const unsigned *a, Host &host)
         }
         return 0;
     case grGlideGetState:
+    {
+        unsigned char kept[GrStateBytes] = {};
+        unsigned at = 4;
+        EachKept([&](auto &value) {
+            static_assert(sizeof value <= 4);
+            if (at + sizeof value <= sizeof kept) memcpy(kept + at, &value, sizeof value);
+            at += sizeof value;
+        });
+        const unsigned mark = KeptMark(kept);
+        memcpy(kept, &mark, 4);
+        if (a[0]) host.Write(a[0], kept, sizeof kept);
+        return 0;
+    }
     case grGlideSetState:
-        return Unsupported(ordinal == grGlideGetState ? "grGlideGetState" : "grGlideSetState", host);
+    {
+        unsigned char kept[GrStateBytes];
+        unsigned mark, at = 4;
+        if (!a[0] || !host.Read(a[0], kept, sizeof kept)) return 0;
+        memcpy(&mark, kept, 4);
+        if (mark != KeptMark(kept)) return 0;   // no grGlideGetState filled it
+        EndBatch();   // the state may name another render buffer
+        EachKept([&](auto &value) {
+            if (at + sizeof value <= sizeof kept) memcpy(&value, kept + at, sizeof value);
+            at += sizeof value;
+        });
+        dirty = true;
+        return 0;
+    }
 
     // Buffers.
     case grBufferClear:
@@ -1594,6 +1721,12 @@ unsigned Context::Call(unsigned ordinal, const unsigned *a, Host &host)
         return 0;
 
     // The linear frame buffer.
+    case grLfbConstantAlpha:
+        lfb_alpha = a[0] & 0xff;
+        return 0;
+    case grLfbConstantDepth:
+        lfb_depth = a[0] & 0xffff;
+        return 0;
     case grLfbLock:
         return Lock(a, host);
     case grLfbUnlock:

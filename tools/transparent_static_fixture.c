@@ -33,6 +33,10 @@ API U GetPixel(U, int, int);
 API U SetBkMode(U, int);
 API U GetStockObject(int);
 API U CreateSolidBrush(U);
+API U CreateCompatibleBitmap(U, int, int);
+API U CreateCompatibleDC(U);
+API U SelectObject(U, U);
+API U DeleteDC(U);
 API U SendMessageA(U, U, U, U);
 API U IsWindowVisible(U);
 API U GetWindowTextA(U, char *, int);
@@ -215,6 +219,25 @@ void mainCRTStartup(void)
     InvalidateRect(d, 0, 1);
     pump();
     if (custom_paints <= drawn) ExitProcess(22);
+    /* SS_BITMAP with SS_CENTERIMAGE: the space around the picture has the
+       colour of its upper left pixel, here 204060h with red 60h. */
+    U e = CreateWindowExA(0, "STATIC", "", 0x5000020e, 220, 40, 60, 60, p, 7, instance, 0);
+    if (!e) ExitProcess(23);
+    dc = GetDC(0);
+    U picture = CreateCompatibleBitmap(dc, 20, 20), memory = CreateCompatibleDC(dc);
+    U before = SelectObject(memory, picture);
+    Rect whole = {0, 0, 20, 20};
+    FillRect(memory, &whole, CreateSolidBrush(0x204060));
+    SelectObject(memory, before);
+    DeleteDC(memory);
+    ReleaseDC(0, dc);
+    SendMessageA(e, 0x172, 0, picture);
+    pump();
+    dc = GetDC(0);
+    U middle = GetPixel(dc, 100 + 220 + 30, 100 + 40 + 30), around = GetPixel(dc, 100 + 220 + 5, 100 + 40 + 5);
+    ReleaseDC(0, dc);
+    if (middle != 0x204060) ExitProcess(24);
+    if (around != 0x204060) ExitProcess(25);
     OutputDebugStringA("TRANSPARENT STATIC FIXTURE DONE\n");
     ExitProcess(0);
 }

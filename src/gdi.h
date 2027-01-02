@@ -258,6 +258,9 @@ bool ProtectedStockBrush(HBRUSH);
 bool SameObject(HGDIOBJ, HGDIOBJ);
 bool SolidBrushInfo(HBRUSH, unsigned (&logbrush)[3]);
 COLORREF GetPixel(HDC, int x, int y);
+// The pixel of a bitmap as a memory DC sees it, also while the bitmap is
+// selected into another DC, where SelectObject would refuse it.
+COLORREF BitmapPixel(HDC memory, HBITMAP bitmap, int x, int y);
 HBRUSH CreatePatternBrush(HBITMAP); // Original DDB snapshots; native realization supports 1/32 bpp.
 HBRUSH CreateDibPatternBrush(const unsigned char *dib, unsigned size, unsigned usage); // GDI
 HFONT CreateFontResource(unsigned index); // native factory: six original MS Sans Serif FNTs
@@ -342,6 +345,11 @@ bool SelectClipRegion(HDC, HGDIOBJ);
 // a palettized surface without a table in this port.
 unsigned SurfaceColours(HDC, unsigned *table, unsigned capacity);
 bool CopySurface(HDC, int x, int y, const DibEng::Bitmap &); // Compositor; ignores source DC state.
+// A 32-bit picture of OpenGL at the origin of a window. On a screen of 16 bits
+// per pixel `dither` spreads the colours as a 16-bit card did (GL_DITHER).
+bool CopyPicture(HDC, const DibEng::Bitmap &, bool dither);
+// The same into the 555 pixels of `target`, which has the size of the picture.
+bool NarrowPicture(const DibEng::Bitmap &, bool dither, const DibEng::Bitmap &target);
 bool ResetSurfaceDC(HDC); // Native cached-DC lease: default attributes, same bitmap.
 bool ResetSystemClip(HDC); // Own/class DC lease: drop the visible clip, keep the rest.
 COLORREF GetTextColor(HDC);

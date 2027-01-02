@@ -123,7 +123,7 @@ class Image
     bool IsLibrary() const { return (ApplicationFlags() & Library) != 0; }
     // Self-loading modules bring their own loader in segment 1 and expect to
     // be called back for every segment. KRNL386 tests this bit before it
-    // touches a segment; NEO98 refuses those modules instead.
+    // touches a segment (src/win16_self_load.cpp).
     bool SelfLoading() const { return (U16(base + 0x0c) & 0x0800) != 0; }
     unsigned AutoDataSegment() const { return U16(base + 0x0e); }
     unsigned HeapSize() const { return U16(base + 0x10); }

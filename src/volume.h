@@ -31,12 +31,25 @@ struct Entry
     // starts empty: nothing of the layer below shows through.
     bool opaque = false;
 };
+// A read that a thread of the host makes while Windows goes on. Gone with the
+// object; the medium may leave the drive before.
+struct Reading
+{
+    virtual ~Reading() {}
+    // Whether it is over, after a wait of up to so many microseconds.
+    virtual bool Ready(U microseconds) = 0;
+    // The bytes and a Win32 error, once it is over.
+    virtual U Result(void *buffer, U &done) = 0;
+};
 struct Backend
 {
     virtual ~Backend() {}
     virtual bool Find(const char *absolute, Entry &out) = 0;
     virtual bool Child(const char *directory, U index, Entry &out) = 0;
     virtual U Read(const char *absolute, U offset, void *buffer, U size, U &done) = 0;
+    // Starts a read of a medium that has shown to be slow. Null otherwise: the
+    // caller uses Read.
+    virtual Reading *Begin(const char *absolute, U offset, U size) { (void)absolute; (void)offset; (void)size; return nullptr; }
     virtual U Write(const char *absolute, U offset, const void *buffer, U size, U &done) = 0;
     virtual U Resize(const char *absolute, U size) = 0;
     // Creates the entry and reports the metadata it received, including the
@@ -61,6 +74,9 @@ struct Backend
     // changes when the directory changed other than through the store).
     virtual bool Volatile() { return false; }
     virtual U Stamp(const char *directory) { (void)directory; return 0; }
+    // Asked after a Stamp of 0: why the directory can't be listed, as a Win32
+    // error. A shared folder has a server that may not answer.
+    virtual U Refusal(const char *directory) { (void)directory; return 0; }
     // A handle of the store opened the file, or closed it. A volatile
     // provider keeps a file of the drive below readable for as long as it is
     // open, whatever happens to it there, and refuses to remove or rename a
@@ -90,4 +106,32 @@ bool Exists(char letter);
 U Type(char letter);
 bool Writable(char letter);
 void Clear();
+// A shared folder of a file server (src/network_shares.h) stands under a
+// letter of this table as well. A path names it "\\\\SERVER\\SHARE\\..."
+// or, when a person connected a drive letter to it, with that letter. A share
+// that is only used by its name takes a letter from the end of the alphabet
+// that Windows does not see: it is hidden, and moves away when the letter is
+// wanted for a drive.
+constexpr U RemoteCapacity = 148; // two backslashes, 63, a backslash, 80
+// "\\\\SERVER\\SHARE" of the letter, or an empty text for every other drive.
+const char *Remote(char letter);
+bool Hidden(char letter);
+void SetRemote(char letter, const char *name, bool hidden);
+// DOS programs and those of 16 bits know a folder by a drive letter only. One
+// that starts on a share known by its name is lent the hidden letter: from
+// then on the letter is a drive for whoever names it, and stays the share's.
+// The list of the drives (GetLogicalDrives, My Computer) goes without it.
+bool Lent(char letter);
+void Lend(char letter);
+// The host hears of a share that became a drive, for its DOS machines.
+extern void (*SharesChanged)();
+// The letter a provider is mounted under, 0 for none.
+char LetterOf(const Backend *);
+// The two questions of the file store to src/network_shares.cpp; unset, a
+// name with two backslashes is no file. FindShare answers the letter of the
+// share a path begins with, and connects to it when it has to.
+extern U (*FindShare)(const char *name, char &letter);
+extern void (*MakeRoom)(char letter);
+// The length of "\\\\SERVER\\SHARE" at the start of a path, 0 when it has none.
+U ShareLength(const char *path);
 } // namespace Volume

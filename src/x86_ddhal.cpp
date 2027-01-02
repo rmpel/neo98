@@ -47,6 +47,7 @@ void Application::SetGpuBackend(Gpu::Backend *backend)
 {
     gpu_backend = backend;
     Gdi::SetSurfaceAccessSink(backend ? +[](const unsigned char *bits, bool write) {
+        User::ScreenAccessed(bits);
         if (gpu_backend) gpu_backend->CpuAccess(bits, write);
     } : nullptr);
     User::SetHostFullColor(backend ? +[](const unsigned char *bits, int width, int height, int stride,
@@ -287,6 +288,7 @@ struct Application::HalContext
     // The DirectX 9 driver model: the declaration (or an FVF code) and the
     // vertex shader function set with SETVERTEXSHADERDECL and...FUNC.
     bool model9 = false;
+    bool runtime8 = false;   // a device of DirectX 8 or 9: HalRuntime8
     unsigned declaration9 = 0, function9 = 0;
     struct Stream
     {
@@ -317,7 +319,8 @@ struct Application::DirectDrawHal
     unsigned far_modes = 0, far_heaps = 0, fourcc_list = 0, far_fourcc = 0, texture_formats = 0;
     unsigned mode_count = 0, objects = 0, driver_info_gate = 0;
     unsigned parse_unknown = 0;
-    // The version of the DirectX 8 or 9 runtime that asked (DD_DXVERSION).
+    // The version of the DirectX 9 runtime that asked (DD_DXVERSION). The one
+    // of DirectX 8 does not tell its own: HalRuntime8.
     unsigned dx_version = 0;
     // Scratch for command and vertex copies out of guest memory.
     unsigned char *commands = nullptr, *vertices = nullptr;
@@ -1992,12 +1995,32 @@ Application::HalSurface *Application::HalShadowByHandle(unsigned handle)
     return nullptr;
 }
 
+// Whether a DirectDraw object belongs to the DirectX 8 or 9 runtime. DirectX 9
+// names its version before anything else; the D3D8.DLL of DirectX 8 asks for
+// the capabilities and the formats and never says who it is. DDRAW marks the
+// object in its record (measured with DirectX 8.1: the flags 0022252Fh for
+// Direct3D 8, 0002152Fh for Direct3D 7), which also keeps the two apart in a
+// program that uses both. Without this the driver took the records of every
+// texture and buffer of DirectX 8 for lasting ones and read freed memory:
+// nothing was drawn, and Max Payne ended.
+bool Application::HalRuntime8(unsigned local)
+{
+    namespace L = H::DirectDrawLocal;
+    if (ddhal && ddhal->dx_version >= 0x800) return true;
+    return local && virtual_memory.Access(local + L::Flags, 4, false) && (Read32(local + L::Flags) & L::Direct3D8);
+}
+
 // Whether a surface of the DirectX 8 and 9 runtime lives only for the call
 // that names it: every one but the flipping chain, whose records DDRAW keeps
 // and whose video memory moves with each flip.
 bool Application::HalTransientSurface(unsigned lcl)
 {
-    if (!ddhal || !ddhal->dx_version || !lcl) return false;
+    if (!ddhal || !lcl) return false;
+    if (!ddhal->dx_version)
+    {
+        const unsigned more = Read32(lcl + H::SurfaceLocal::More);
+        if (!more || !HalRuntime8(Read32(more + H::SurfaceMore::DirectDraw))) return false;
+    }
     const unsigned caps = Read32(lcl + H::SurfaceLocal::Caps);
     constexpr unsigned chain = H::DDSCAPS_PRIMARYSURFACE | H::DDSCAPS_FLIP | H::DDSCAPS_FRONTBUFFER | H::DDSCAPS_BACKBUFFER;
     return !(caps & chain);
@@ -2290,7 +2313,7 @@ unsigned Application::HalFlip(unsigned data)
     else User::SetScanout(view.bits, view.pitch);
     if (!User::DeferScreenRead()) HalSync(view.bits, false);
     User::ScreenChanged();
-    ++hal_presents;
+    CountHalPresent();
     if (log && trace_calls)
     {
         char text[160];
@@ -2792,7 +2815,7 @@ unsigned Application::HalBlt(unsigned data)
     };
     HalPlane dst, src;
     if (!HalPlaneOf(Read32(data + D::BltDest), dst)) return answer(H::DDERR_INVALIDPARAMS);
-    if (dst.caps & H::DDSCAPS_PRIMARYSURFACE) ++hal_presents;
+    if (dst.caps & H::DDSCAPS_PRIMARYSURFACE) CountHalPresent();
     const unsigned src_lcl = Read32(data + D::BltSource);
     const bool has_src = src_lcl && HalPlaneOf(src_lcl, src);
     auto rect_at = [&](unsigned at) {
@@ -3144,6 +3167,29 @@ Application::HalContext *Application::HalContextOf(unsigned handle)
     return c.used ? &c : nullptr;
 }
 
+// The texture formats of the global driver data, which the runtime reads when a
+// program asks a device for its formats. The compressed ones are last in the
+// list. A program with the device of DirectX 5 or older does not know them: it
+// looks for the red mask of every format, and Tomb Raider III never ends the
+// search in a mask of zero. The runtime of DirectX 7 keeps them from such a
+// device; the one of Windows 98 SE does not, so the driver does. The device
+// made last decides, and without a device the list is whole.
+void Application::HalOfferFormats(unsigned interface_version)
+{
+    unsigned count = ddhal->texture_formats;
+    if (interface_version < H::Data::ContextDirectX6)
+        for (count = 0; count < ddhal->texture_formats; ++count)
+            if (Read32(ddhal->texture_list + count * SurfaceDescSize + 0x48 + H::PixelFormat::Flags) & H::PixelFormat::FourCCFlag)
+                break;
+    Write32(ddhal->global + H::GlobalDriverData::NumTextureFormats, count);
+}
+
+void Application::HalContextsEnded()
+{
+    for (const auto &c : ddhal->contexts) if (c.used) return;
+    HalOfferFormats(H::Data::ContextDirectX6);
+}
+
 unsigned Application::HalContextCreate(unsigned data)
 {
     unsigned slot = 0;
@@ -3176,6 +3222,14 @@ unsigned Application::HalContextCreate(unsigned data)
     c.target = target;
     c.z = surface_local(c.z);
     c.pid = Read32(data + H::Data::ContextPid);
+    c.runtime8 = HalRuntime8(c.local);
+    // Nothing of the device that had this place before.
+    c.vertex_shader = 0;
+    c.model9 = false;
+    c.declaration9 = c.function9 = 0;
+    for (auto &stream : c.streams) stream = {};
+    c.index_handle = 0;
+    c.index_stride = 2;
     c.queries.Clear();
     c.signalled.Clear();
     Direct3DState::Default(c.state);
@@ -3193,6 +3247,7 @@ unsigned Application::HalContextCreate(unsigned data)
                 surface->handle = lcl;
             }
     }
+    HalOfferFormats(Read32(data + H::Data::ContextHandle));
     Write32(data + H::Data::ContextHandle, c.handle);
     Write32(data + H::Data::ContextResult, H::DD_OK);
     DriverTrace("DDHAL ContextCreate", c.handle);
@@ -3445,13 +3500,36 @@ void Application::HalSetRenderState(HalContext &c, unsigned state, unsigned valu
         HalSetStageState(c, 0, H::TSS::ColorOp, color);
         HalSetStageState(c, 0, H::TSS::AlphaOp, alpha);
     }
+    // The filters and addresses too, which DirectX 8 no longer has: without
+    // them every program of DirectX 5 drew its textures unfiltered (the
+    // "Bilinear Filter" of Tomb Raider III).
+    if (c.runtime8 || ddhal->dx_version >= 0x800) return;
+    switch (state)
+    {
+    case H::RS::TextureAddress: HalSetStageState(c, 0, H::TSS::Address, value); break;
+    case H::RS::TextureAddressU: HalSetStageState(c, 0, H::TSS::AddressU, value); break;
+    case H::RS::TextureAddressV: HalSetStageState(c, 0, H::TSS::AddressV, value); break;
+    case H::RS::BorderColor: HalSetStageState(c, 0, H::TSS::BorderColor, value); break;
+    case H::RS::MipMapLodBias: HalSetStageState(c, 0, H::TSS::MipMapLodBias, value); break;
+    case H::RS::Anisotropy: HalSetStageState(c, 0, H::TSS::MaxAnisotropy, value); break;
+    case H::RS::TextureMag: HalSetStageState(c, 0, H::TSS::MagFilter, value == 1 ? 1 : 2); break;
+    case H::RS::TextureMin:
+        // D3DFILTER_NEAREST 1, LINEAR 2, MIPNEAREST 3, MIPLINEAR 4,
+        // LINEARMIPNEAREST 5, LINEARMIPLINEAR 6: the word before MIP is the
+        // filter between the levels, the one after it the filter within one.
+        if (value < 1 || value > 6) break;
+        HalSetStageState(c, 0, H::TSS::MinFilter, value & 1 ? 1 : 2);
+        HalSetStageState(c, 0, H::TSS::MipFilter, (value + 1) / 2);
+        break;
+    default: break;
+    }
 }
 void Application::HalSetStageState(HalContext &c, unsigned stage, unsigned state, unsigned value)
 {
     if (stage >= Gpu::State::Stages || state >= Gpu::State::StageStates) return;
     // The backend uses the D3D7 enums. D3D8/9 pass D3DTEXTUREFILTERTYPE
     // through DP2: mip NONE/POINT/LINEAR are 0/1/2, mag ANISOTROPIC is 3.
-    if (ddhal->dx_version >= 0x800)
+    if (c.runtime8 || ddhal->dx_version >= 0x800)
     {
         if (state == H::TSS::MipFilter && value <= 2) ++value;
         if (state == H::TSS::MagFilter && value == 3) value = 5;
@@ -4788,6 +4866,7 @@ unsigned Application::DisplayDriverApi(ApiName name, const unsigned *a)
         {
             HalReleaseAll();
             for (auto &c : ddhal->contexts) c.used = false;
+            HalContextsEnded();
             for (unsigned i = 0; i < ddhal->surface_count; ++i) gpu_backend->Forget(process_id, ddhal->surfaces[i].handle);
             ddhal->surface_count = 0;
             User::SettleScanout();
@@ -4878,18 +4957,21 @@ unsigned Application::DisplayDriverApi(ApiName name, const unsigned *a)
             if (ddhal->surfaces[i].local == local) { gpu_backend->Forget(process_id, ddhal->surfaces[i].handle); ddhal->surfaces[i] = ddhal->surfaces[--ddhal->surface_count]; }
             else ++i;
         for (auto &c : ddhal->contexts) if (c.local == local) c.used = false;
+        HalContextsEnded();
         Write32(data + D::DestroyLocalResult, H::DD_OK);
         return H::DriverHandled;
     }
     API_CASE("ContextCreate") return HalContextCreate(data);
     API_CASE("ContextDestroy")
         if (auto *c = HalContextOf(Read32(data + D::DestroyContext))) c->used = false;
+        HalContextsEnded();
         Write32(data + D::DestroyContextResult, H::DD_OK);
         return H::DriverHandled;
     API_CASE("ContextDestroyAll")
     {
         const unsigned pid = Read32(data + D::DestroyContext);
         for (auto &c : ddhal->contexts) if (c.pid == pid) c.used = false;
+        HalContextsEnded();
         Write32(data + D::DestroyContextResult, H::DD_OK);
         return H::DriverHandled;
     }

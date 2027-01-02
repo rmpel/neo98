@@ -364,10 +364,27 @@ struct DeviceTranslation {
     if (index >= palette->count) index = 0;
     return palette->entries[index].mapping[1] & mask;
   }
+  static unsigned Color(DibFormat &format, unsigned i) {
+    return Win98DibColor::ToColor(format, 0x100 + format.palette, format.depth, format.rgb565, i) & 0xffffff;
+  }
+  // A color table that repeats the logical palette entry for entry is taken
+  // over as it is (an identity palette): index i goes to the slot of entry i,
+  // also while several entries hold the same color. A program that fades
+  // draws its picture while the palette is black and brings the colors in
+  // with AnimatePalette. Looked up by color, every pixel is on the slot of the
+  // first black entry then, and the picture stays black: the menu of
+  // Titanic: Adventure Out of Time.
+  bool Identity(DibFormat &format, unsigned entries) const {
+    if (format.colors != entries || entries > palette->count) return false;
+    for (unsigned i = 0; i < entries; ++i)
+      if (Color(format, i) != (palette->entries[i].color & 0xffffff)) return false;
+    return true;
+  }
   void Table(DibFormat &format, unsigned depth) {
     const unsigned entries = 1u << depth;
+    const bool identity = Identity(format, entries);
     for (unsigned i = 0; i < entries; ++i)
-      slots[i] = (unsigned short)Slot(Win98DibColor::ToColor(format, 0x100 + format.palette, format.depth, format.rgb565, i));
+      slots[i] = (unsigned short)(identity ? palette->entries[i].mapping[1] & mask : Slot(Color(format, i)));
   }
   // the colour is looked up by its upper five bits per channel. With the
   // default palette the table holds only the sixteen VGA colours (entries 8
@@ -1055,7 +1072,8 @@ unsigned DrawDib(BitmapIO &io, unsigned dc, int x, int y, int dw, int dh,
   sy = short(sy);
   x = short(x);
   y = short(y);
-  if (dw < 0 || dh < 0 || sw < 0 || sh < 0) {
+  const bool identity = (context->current.mapping.transform_flags & 1) != 0;
+  if (sw < 0 || sh < 0 || ((dw < 0 || dh < 0) && (identity || scans != ~0u))) {
     io.Error(50);
     return 0;
   }
@@ -1065,8 +1083,9 @@ unsigned DrawDib(BitmapIO &io, unsigned dc, int x, int y, int dw, int dh,
   // rectangle of its logical one, and SetDIBitsToDevice draws unscaled at the
   // device point of its origin (measured in Windows 98 SE: the presentation
   // of an OLE object, a metafile of DIBs played into a DC of MM_ANISOTROPIC,
-  // tools/metafile_bitmap_fixture.c). A mirrored mapping stays refused.
-  const bool identity = (context->current.mapping.transform_flags & 1) != 0;
+  // tools/metafile_bitmap_fixture.c). The signs count on the device: a height
+  // below zero on a page whose y points up is an upright picture (the metafile
+  // Paint hands an OLE 1 client). A mirrored rectangle stays refused.
   unsigned rows = format.height;
   if (scans != ~0u) {
     start &= 65535;

@@ -10,8 +10,9 @@
    A 640x480 window, grSstWinOpen at 640x480, then two frames. The first is
    cleared red and swapped, so the second has to replace it. The second
    draws twelve patches of 100x100 pixels in a grid of 160x160 cells, each
-   testing one part of the pixel pipeline (see the table in the test), writes
-   one patch through the linear frame buffer and swaps. Then it reads pixels
+   testing one part of the pixel pipeline (see the table in the test), smaller
+   ones between them, writes pixels through the linear frame buffer, as they
+   are and through the pixel pipeline, and swaps. Then it reads pixels
    of the front buffer back with grLfbReadRegion and a read lock. With
    INTERACTIVE it keeps drawing until Escape, with FRAMETIMES it also keeps
    its frame times (tools/pause_frame_times.h). Every answer goes out through
@@ -83,6 +84,8 @@ enum
     X(void, grGlideGetVersion, (char *), "_grGlideGetVersion@4") \
     X(int, grSstQueryHardware, (void *), "_grSstQueryHardware@4") \
     X(void, grSstSelect, (int), "_grSstSelect@4") \
+    X(void, grGlideGetState, (void *), "_grGlideGetState@4") \
+    X(void, grGlideSetState, (const void *), "_grGlideSetState@4") \
     X(int, grSstWinOpen, (U, int, int, int, int, int, int), "_grSstWinOpen@28") \
     X(void, grBufferClear, (U, U, U), "_grBufferClear@12") \
     X(void, grBufferSwap, (int), "_grBufferSwap@4") \
@@ -117,6 +120,8 @@ enum
     X(void, grTexMipMapMode, (int, int, int), "_grTexMipMapMode@12") \
     X(int, grLfbLock, (U, int, int, int, int, GrLfbInfo *), "_grLfbLock@24") \
     X(int, grLfbUnlock, (U, int), "_grLfbUnlock@8") \
+    X(void, grLfbConstantAlpha, (U), "_grLfbConstantAlpha@4") \
+    X(void, grLfbConstantDepth, (U), "_grLfbConstantDepth@4") \
     X(int, grLfbReadRegion, (int, U, U, U, U, U, void *), "_grLfbReadRegion@28") \
     X(void, grSstWinClose, (void), "_grSstWinClose@0")
 
@@ -194,6 +199,38 @@ static void decal(void)
     grTexCombine(TMU0, FUNCTION_LOCAL, FACTOR_ZERO, FUNCTION_LOCAL, FACTOR_ZERO, 0, 0);
 }
 
+/* GrState: two states kept in turn, the first through a copy the program makes
+   of it, as MiniGL drivers do. The green one draws in the left half only. */
+static void kept_states(void)
+{
+    static U first[78], copy[78], second[78];
+    unsigned short pixels[4];
+    U i, turn;
+    plain();
+    grColorCombine(FUNCTION_LOCAL, FACTOR_ZERO, LOCAL_CONSTANT, OTHER_ITERATED, 0);
+    grConstantColorValue(0xff00ff00);
+    grClipWindow(0, 0, 320, 480);
+    grGlideGetState(first);
+    for (i = 0; i < 78; ++i) { copy[i] = first[i]; first[i] = 0; }
+    grConstantColorValue(0xffff0000);
+    grClipWindow(0, 0, 640, 480);
+    grGlideGetState(second);
+    grColorMask(0, 0);
+    for (turn = 0; turn < 3; ++turn)
+    {
+        grGlideSetState(second);
+        grBufferClear(0x0000ff, 0, 0);
+        if (turn != 1) grGlideSetState(copy);
+        rect(0, 0, 640, 480, 0xffffff, 255, 0, 1);
+        if (!grLfbReadRegion(BUFFER_BACK, 100, 100, 1, 1, 2, &pixels[0]) ||
+            !grLfbReadRegion(BUFFER_BACK, 500, 100, 1, 1, 2, &pixels[2])) fail(13);
+        number(turn == 0 ? "state_first" : turn == 1 ? "state_second" : "state_again", (U)pixels[0] << 16 | pixels[2]);
+    }
+    /* A structure nobody filled changes nothing. */
+    grGlideSetState(first);
+    grGlideSetState(second);
+}
+
 /* Texture memory contents, built once. */
 static unsigned short halves[8 * 8];      /* 565: left half blue, right half yellow */
 static unsigned short keyed[8 * 8];       /* 565: left half magenta, right half green */
@@ -255,6 +292,20 @@ static void source565(int tmu, U address)
     grTexClampMode(tmu, CLAMP_CLAMP, CLAMP_CLAMP);
     grTexMipMapMode(tmu, MIPMAP_DISABLE, 0);
 }
+
+#ifndef DIRECT
+/* 40x20 pixels of one 565 colour through the pixel pipeline. */
+static void piped(U x, U y, unsigned short color)
+{
+    GrLfbInfo lfb;
+    U i, k;
+    lfb.size = sizeof lfb;
+    if (!grLfbLock(LFB_WRITE, BUFFER_BACK, LFB_565, ORIGIN_UPPER_LEFT, 1, &lfb)) fail(8);
+    for (k = 0; k < 20; ++k)
+        for (i = 0; i < 40; ++i) ((unsigned short *)((B *)lfb.lfb + (y + k) * lfb.stride))[x + i] = color;
+    if (!grLfbUnlock(LFB_WRITE, BUFFER_BACK)) fail(9);
+}
+#endif
 
 static void scene(void)
 {
@@ -352,6 +403,23 @@ static void scene(void)
         grTexMipMapMode(TMU0, MIPMAP_DISABLE, 0);
     }
 
+    /* Right of 1: a texture that changes between two draws of one picture. The
+       first keeps what it had, the second shows the new texels, and what comes
+       behind them is there. */
+    {
+        GrTexInfo info;
+        float x = cell_x(1) + 110, y = cell_y(1);
+        info.small_lod = LOD_8; info.large_lod = LOD_8; info.aspect = ASPECT_1x1; info.format = FMT_RGB565;
+        info.data = halves; grTexDownloadMipMap(TMU0, second_address + 512, LEVELS_BOTH, &info);
+        source565(TMU0, second_address + 512);
+        rect(x, y, 40, 20, 0xffffff, 255, 0, 1);
+        info.data = cyan; grTexDownloadMipMap(TMU0, second_address + 512, LEVELS_BOTH, &info);
+        rect(x, y + 30, 40, 20, 0xffffff, 255, 0, 1);
+        plain();
+        rect(x, y + 60, 40, 20, 0xff0000, 255, 0, 1);
+        decal();
+    }
+
     /* 10: the texture behind the mipmap in texture memory. */
     source565(TMU0, second_address + 384);
     rect(cell_x(10), cell_y(10), 100, 100, 0xffffff, 255, 0, 1);
@@ -373,6 +441,45 @@ static void scene(void)
         for (x = 0; x < 100; ++x) row[x + (U)cell_x(8)] = 0x07e0;
     }
     if (!grLfbUnlock(LFB_WRITE, BUFFER_BACK)) fail(9);
+
+    /* Right of 2, writes through the pixel pipeline: as they come; white
+       blended at the constant alpha; the chroma key, which leaves the
+       background; and the clip window, whose left half stays. */
+    x = (U)cell_x(2) + 110; y = (U)cell_y(2);
+    piped(x, y, 0x07ff);
+    grLfbConstantAlpha(128);
+    grAlphaBlendFunction(BLEND_SRC_ALPHA, BLEND_ONE_MINUS_SRC_ALPHA, BLEND_ONE, BLEND_ZERO);
+    piped(x, y + 25, 0xffff);
+    grAlphaBlendFunction(BLEND_ONE, BLEND_ZERO, BLEND_ONE, BLEND_ZERO);
+    grLfbConstantAlpha(255);
+    grChromakeyMode(1);
+    piped(x, y + 50, 0xf81f);
+    grChromakeyMode(0);
+    grClipWindow(x + 20, 0, 640, 480);
+    piped(x, y + 75, 0xffe0);
+    grClipWindow(0, 0, 640, 480);
+
+    /* Right of 5: the constant depth against the Z buffer, then against the W
+       buffer, in front of a red rectangle and behind one. */
+    x = (U)cell_x(5) + 110; y = (U)cell_y(5);
+    grDepthMask(1);
+    for (i = 0; i < 2; ++i)
+    {
+        /* w 16 is 0x4000 in the W buffer. */
+        const U depth = i ? 0x4000 : 30000;
+        plain();
+        grDepthBufferFunction(CMP_ALWAYS);
+        grDepthBufferMode(i ? DEPTH_W : DEPTH_Z);
+        rect((float)x, (float)(y + i * 50), 40, 45, 0xff0000, 255, 30000.0f, 1.0f / 16.0f);
+        grDepthBufferFunction(CMP_GREATER);
+        grLfbConstantDepth(depth + 1);
+        piped(x, y + i * 50, 0x001f);
+        grLfbConstantDepth(depth - 1);
+        piped(x, y + i * 50 + 25, 0x001f);
+    }
+    grLfbConstantDepth(0);
+    grDepthMask(0);
+    plain();
 #endif
 }
 
@@ -446,6 +553,7 @@ void mainCRTStartup(void)
     if (!grLfbLock(LFB_READ, BUFFER_FRONT, LFB_565, ORIGIN_UPPER_LEFT, 0, &lfb)) fail(12);
     number("read_background", *(unsigned short *)((B *)lfb.lfb + 5 * lfb.stride + 5 * 2));
     grLfbUnlock(LFB_READ, BUFFER_FRONT);
+    kept_states();
     number("done", 1);
 
 #ifdef INTERACTIVE

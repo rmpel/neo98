@@ -112,7 +112,33 @@ unsigned Application::PathApi(ApiName name, const unsigned *args)
 }
 unsigned Application::Printf(unsigned output, unsigned format, unsigned arguments)
 {
-    CommonMemory memory(*this);
+    // The original formats inside an exception frame of its own: a pointer
+    // that cannot be read or written leaves an empty text and answers 0.
+    // JONES3D.EXE of Indiana Jones and the Infernal Machine hands "%s" a null
+    // pointer at every start.
+    struct Guarded final : Win98Arrays::Memory
+    {
+        Application &app;
+        bool fault = false;
+        explicit Guarded(Application &a) : app(a) {}
+        bool Read(unsigned p, void *out, unsigned n) override
+        {
+            // Zeros end every scan of the formatter.
+            memset(out, 0, n);
+            if (!fault && app.virtual_memory.Access(p, n, false) && !app.cpu->Read(p, out, n)) return true;
+            fault = true;
+            return false;
+        }
+        bool Write(unsigned p, const void *data, unsigned n) override
+        {
+            if (!fault && app.virtual_memory.Access(p, n, true) && app.Store(p, data, n)) return true;
+            fault = true;
+            return false;
+        }
+        unsigned Resize(unsigned, unsigned, unsigned) override { return 0; }
+        bool Free(unsigned, unsigned) override { return false; }
+        int Compare(unsigned, unsigned, unsigned, unsigned) override { return 0; }
+    } memory(*this);
     // The table the original walks is not in KERNEL32 itself: the
     // loader hands its address to the process, and it holds the ranges of the
     // ANSI code page without best-fit entries. The implementation asks the NLS
@@ -135,6 +161,12 @@ unsigned Application::Printf(unsigned output, unsigned format, unsigned argument
     } ansi(*this);
     bool supported = false;
     unsigned result = Win98Printf::Format(memory, output, format, arguments, supported, &ansi);
+    if (memory.fault)
+    {
+        const unsigned char zero = 0;
+        if (virtual_memory.Access(output, 1, true)) Store(output, &zero, 1);
+        return 0;
+    }
     if (!supported)
     {
         char text[160] = {};

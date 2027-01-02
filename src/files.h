@@ -4,6 +4,7 @@
 namespace Volume
 {
 struct Backend;
+struct Reading;
 struct Entry;
 }
 namespace Files
@@ -112,6 +113,11 @@ class Store
     // a disc, no disc, or no drive at all. Observers see the root change.
     // C: cannot change. Returns 0 or a Win32 error.
     U ChangeMedium(char letter);
+    // A drive that a letter less stands for: the share of a server that made
+    // room (src/network_shares.cpp). Its open files stay open.
+    bool MoveDrive(char from, char to);
+    // Whether a file of the drive is open, or one of its folders watched.
+    bool Busy(char letter) const;
     // Pushes everything the mounted providers still hold in memory out.
     void Flush();
     // After a saved state was loaded: the providers hold the open files again.
@@ -125,6 +131,9 @@ class Store
     // A search cursor names a stable slot, so deleting a returned entry does
     // not shift the remaining entries past the caller. Start at zero.
     U EnumerateNext(U directory, U &cursor, U &node) const;
+    // Why a directory can't be listed, one of a share whose server does not
+    // answer for example, or 0.
+    U Reach(U directory) const;
     void DataSpace(U&total,U&available) const;
     // Watch registration for the change-notification provider. Observers see
     // every mutation of this shared volume, including their own process's.
@@ -181,7 +190,7 @@ class Store
     bool Live(U node) const;
     bool Forget(U node) const;
     void Refresh(U node, const Volume::Entry &entry) const;
-    void Sync(U directory) const;
+    U Sync(U directory) const;
     void Drop(U node) const;
     void Persist(U node) const;
     Volume::Backend *Provider(U node) const;
@@ -189,6 +198,7 @@ class Store
     // A mounted read-only medium such as the CD-ROM drive.
     bool Sealed(U node) const;
     U DriveOf(U node) const;
+    void NameRoot(U drive);
     U Adopt(U parent, const char *name) const;
     void Fill(U directory) const;
     // Copy-on-write: make the node's bytes live in the writable provider.
@@ -198,6 +208,13 @@ class Store
 };
 Store &System();
 bool IsDeviceName(const char *name);
+// How a call that works on a file for long lets the rest of Windows go on.
+// Anything may have happened to the file and the handle when it returns.
+struct Waiter
+{
+    virtual void Wait(Volume::Reading &reading) = 0;
+    virtual void Between() = 0; // two blocks of a copy
+};
 class Session
 {
   public:
@@ -213,6 +230,12 @@ class Session
     char directories[26][260] = {};
     U FullPath(const char *path, char (&out)[260]) const;
     U SetDirectory(const char *path);
+    // MoveFile. Rename is that of DOS: on one drive only.
+    U Rename(const char *source, const char *destination);
+    U Move(const char *source, const char *destination, Waiter *waiter = nullptr);
+    // "\\\\SERVER\\SHARE\\DIR" with a drive letter instead, for a program that
+    // knows no other folders (Volume::Lend). False when it has no letter.
+    bool Letter(char (&path)[260]) const;
     // The remembered directory of one drive, "X:\\" when none was set.
     const char *Directory(char letter, char (&out)[260]) const;
     // Takes an already resolved directory as the current one, parking the
@@ -224,12 +247,12 @@ class Session
     bool IsNull(U handle) const;
     U Duplicate(U handle,Session &target,U access,bool same_access,bool inherit,U &result);
     U Lock(U handle,unsigned long long first,unsigned long long size,bool unlock);
-    U Read(U handle, void *out, U size, U &done);
+    U Read(U handle, void *out, U size, U &done, Waiter *waiter = nullptr);
     U Write(U handle, const void *data, U size, U &done);
     U Seek(U handle, long long distance, U method, U &position);
     U Size(U handle, U &size) const;
     U Information(U handle, const Node *&node) const;
-    U Copy(const char *source, const char *destination, bool fail_if_exists);
+    U Copy(const char *source, const char *destination, bool fail_if_exists, Waiter *waiter = nullptr);
     U Truncate(U handle);
     bool Owns(U handle) const;
     U MappingAccess(U handle) const;

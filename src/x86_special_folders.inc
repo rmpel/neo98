@@ -33,7 +33,7 @@ struct Application::SpecialFolderEnvironment:ShellRegistryEnvironment {
   strcpy(out,lfn?Win98SpecialFolders::Table[i].long_name:Win98SpecialFolders::Table[i].short_name);
  }
  void CombineDefault(char*out,const char*leaf){while(*leaf=='\\')++leaf;U n=strlen(out);if(n+strlen(leaf)+2>260){Limit();return;}if(n&&out[n-1]!='\\')strcat(out,"\\");strcat(out,leaf);}
- bool Canonicalize(char*out){if(!okay)return false;char full[260];if(!out[0]||out[0]=='\\'||app.files.FullPath(out,full)){Limit();return false;}strcpy(out,full);return true;} // Native local LFN provider; no network/8.3 drive probing.
+ bool Canonicalize(char*out){if(!okay)return false;char full[260];if(!out[0]||(out[0]=='\\'&&!Volume::ShareLength(out))||app.files.FullPath(out,full)){Limit();return false;}strcpy(out,full);return true;} // Native local LFN provider; no network/8.3 drive probing.
  U Attributes(const char*p){U node=0;if(!okay||app.files.store.Lookup(p,node))return ~0u;auto*n=app.files.store.Get(node);return n?n->attributes:~0u;}
  bool MoveCollision(const char*p,U suffix){char target[280];snprintf(target,sizeof target,"%s.%u",p,suffix);if(strlen(target)>=260){Limit();return false;}return !app.files.store.Rename(p,target);}
  U OwnerMedia(U,const char*,U a){Limit();return a;} // Original interactive network/removable-media path needs its UI provider.

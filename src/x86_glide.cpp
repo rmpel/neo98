@@ -110,9 +110,9 @@ struct Application::GlideState
     int previous_width = 0, previous_height = 0, previous_depth = 0;
     bool screen = false;
     bool direct = false;   // the monitor has the GPU's picture, scanout not
-    // GLIDEPAG.DLL: the method tables, the class factory and the page's
-    // dialog template in guest memory (src/x86_glide_page.inc).
-    unsigned page_tables = 0, page_factory = 0, page_template = 0;
+    // GLIDEPAG.DLL: the method tables, the class factory and the dialog
+    // templates of the pages in guest memory (src/x86_glide_page.inc).
+    unsigned page_tables = 0, page_factory = 0, page_template = 0, info_template = 0;
 };
 
 class GlideHost final : public Glide::Host
@@ -188,6 +188,7 @@ class GlideHost final : public Glide::Host
             return false;
         }
         state.direct = true;
+        app.CountHalPresent();
         User::ScreenChanged();
         return true;
     }
@@ -200,6 +201,7 @@ class GlideHost final : public Glide::Host
         // host's window as it is.
         if (full && (full_width != width || full_height != height)) User::SetOverlay(full, full_width, full_height);
         else User::ClearOverlay();
+        app.CountHalPresent();
         User::ScreenChanged();
     }
     void Fill(const unsigned *bits, int width, int height) override

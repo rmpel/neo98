@@ -31,12 +31,13 @@ inline unsigned Usage(unsigned code)
 }
 
 // What the host does with the input: a key (USB usage, down), the pointer
-// moved by or to a point of the screen, the buttons (1 left, 2 right,
+// moved by (also as the mouse counted it, without libinput's acceleration)
+// or to a point of the screen, the buttons (1 left, 2 right,
 // 4 middle) and wheel notches (positive away from the user).
 struct Sink
 {
     std::function<void(unsigned usage, bool down)> key;
-    std::function<void(double dx, double dy)> move;
+    std::function<void(double dx, double dy, double mickeys_x, double mickeys_y)> move;
     std::function<void(double x, double y)> place;
     std::function<void(unsigned buttons)> buttons;
     std::function<void(int notches)> wheel;
@@ -103,7 +104,9 @@ class Input
             case LIBINPUT_EVENT_POINTER_MOTION:
             {
                 auto *p = libinput_event_get_pointer_event(event);
-                if (sink.move) sink.move(libinput_event_pointer_get_dx(p), libinput_event_pointer_get_dy(p));
+                if (sink.move)
+                    sink.move(libinput_event_pointer_get_dx(p), libinput_event_pointer_get_dy(p),
+                              libinput_event_pointer_get_dx_unaccelerated(p), libinput_event_pointer_get_dy_unaccelerated(p));
                 break;
             }
             case LIBINPUT_EVENT_POINTER_MOTION_ABSOLUTE:

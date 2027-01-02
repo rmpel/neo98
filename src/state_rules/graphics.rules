@@ -5,3 +5,5 @@
 field Glide::Context::gpu bind X86::Application::gpu_backend     # the rasterizer the context draws with; the loading process has its own
 field OpenGL::Context::backend bind X86::Application::gpu_backend # the same for an OpenGL context
 field OpenGL::Context::State::backend bind X86::Application::gpu_backend # and for what the context keeps
+field OpenGL::(anonymous namespace)::WindowBuffers@opengl_context.cpp::backend bind X86::Application::gpu_backend # and for the buffers of a window
+field OpenGL::Context::State::queue_target skip                # what the empty queue was for; it pointed into the context itself up to 0.2.45

@@ -471,6 +471,9 @@ constexpr U DestroyLocal = 0x04, DestroyLocalResult = 0x08;
 // D3DHAL_CONTEXTCREATEDATA: lpDDLcl 0, lpDDSLcl 4, lpDDSZLcl 8, dwPID c, dwhContext 10, ddrval 14
 constexpr U ContextLocal = 0x00, ContextTarget = 0x04, ContextZ = 0x08, ContextPid = 0x0c;
 constexpr U ContextHandle = 0x10, ContextResult = 0x14;
+// dwhContext says on the way in which device the program made: 0 for
+// IDirect3DDevice, 1 for IDirect3DDevice2, 2 for IDirect3DDevice3, then more.
+constexpr U ContextDirectX6 = 2;
 // D3DHAL_CONTEXTDESTROYDATA: dwhContext 0, ddrval 4. D3DHAL_CONTEXTDESTROYALLDATA: dwPID 0, ddrval 4.
 constexpr U DestroyContext = 0x00, DestroyContextResult = 0x04;
 // D3DHAL_SCENECAPTUREDATA: dwhContext 0, dwFlag 4, ddrval 8
@@ -489,6 +492,12 @@ constexpr U DP2ReqCommandBufSize = 0x28, DP2RenderStates = 0x2c, DP2Result = 0x3
 constexpr U DP2UserMemVertices = 0x1;   // D3DHALDP2_USERMEMVERTICES
 } // namespace Data
 
+// DDRAWI_DIRECTDRAW_LCL, the DirectDraw object of one process.
+namespace DirectDrawLocal
+{
+constexpr U Flags = 0x0c;          // dwLocalFlags
+constexpr U Direct3D8 = 0x200000;  // the object of a Direct3DCreate8 or 9
+} // namespace DirectDrawLocal
 // DDRAWI_DDRAWSURFACE_LCL, _GBL and _MORE, the surface records of DDRAW.
 namespace SurfaceLocal
 {
@@ -512,7 +521,7 @@ namespace SurfaceMore
 {
 // CapsEx is dwCaps2 of the DDSCAPSEX; dwCaps4 holds the depth of a volume
 // in its low word.
-constexpr U Size = 0x00, MipMapCount = 0x18, CapsEx = 0x34, Caps3 = 0x38, Caps4 = 0x3c, Handle = 0x64;
+constexpr U Size = 0x00, DirectDraw = 0x08, MipMapCount = 0x18, CapsEx = 0x34, Caps3 = 0x38, Caps4 = 0x3c, Handle = 0x64;
 constexpr U LightweightMipMap = 0x400; // DDSCAPS3_LIGHTWEIGHTMIPMAP: implicit full mip chain
 } // namespace SurfaceMore
 // The bytes of the three records a driver reads: the LCL up to its colour
@@ -568,6 +577,9 @@ constexpr U TextureTransformFlags = 24, AddressW = 25;
 namespace RS
 {
 constexpr U TextureHandle = 1, TextureMapBlend = 21;
+// The texture of a device of DirectX 5 or older, now states of stage 0.
+constexpr U TextureAddress = 3, TextureMag = 17, TextureMin = 18, BorderColor = 43, TextureAddressU = 44;
+constexpr U TextureAddressV = 45, MipMapLodBias = 46, Anisotropy = 49;
 constexpr U ZEnable = 7, FillMode = 8, ShadeMode = 9, ZWriteEnable = 14, AlphaTestEnable = 15;
 constexpr U SrcBlend = 19, DestBlend = 20, CullMode = 22, ZFunc = 23, AlphaRef = 24, AlphaFunc = 25;
 constexpr U DitherEnable = 26, AlphaBlendEnable = 27, FogEnable = 28, SpecularEnable = 29;

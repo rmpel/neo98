@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Build local release assets (macOS: NeoNT35.dmg, Linux: NeoNT35-linux-x64.tar.gz and
+"""Build local release assets (macOS: NeoNT35.dmg, on an Intel Mac NeoNT35-Intel.dmg, Linux: NeoNT35-linux-x64.tar.gz and
 NeoNT35-x86_64.AppImage)
 and complete pinned source archives of the GPL components they contain.
 
@@ -63,7 +63,7 @@ def source_assets(output):
     from build_dosbox_pure import patched_sources as dos_patches
     from unicorn_dependencies import ensure, PINS
     output.mkdir(parents=True, exist_ok=True)
-    for name, patches in [('unicorn', unicorn_patches), ('dosbox-pure', dos_patches)]:
+    for name, patches in [('unicorn', unicorn_patches), ('dosbox-pure', dos_patches), ('libsmb2', dict)]:
         ensure(name)
         pin = PINS[name]
         cache = ROOT / 'build/release-downloads' / (pin['sha256'] + '.tar.gz')
@@ -80,17 +80,19 @@ def source_assets(output):
         with reproducible_tar(output / (name + '-source.tar.gz')) as archive:
             add_bytes(archive, name + '/upstream.tar.gz', data)
             add_bytes(archive, name + '/pin.json', (json.dumps(pin, indent=2)+'\n').encode())
-            for path, text in sorted(patches().items()):
+            modified = patches()
+            for path, text in sorted(modified.items()):
                 add_bytes(archive, name + '/modified/' + path, text.encode())
-            builder = 'tools/build_' + ('unicorn_host' if name == 'unicorn' else 'dosbox_pure') + '.py'
+            builder = {'unicorn': 'tools/build_unicorn_host.py', 'dosbox-pure': 'tools/build_dosbox_pure.py', 'libsmb2': 'tools/native_app.py'}[name]
+            changed = ('The modified folder contains the files Neo98\nchanges, in their changed form.\n\n' if modified else
+                       'Neo98 changes nothing in it.\n\n')
             instructions = (
                 f'This archive holds the source code of {name} as it is built into NeoNT35.\n\n'
                 'upstream.tar.gz is the unchanged upstream release. pin.json has its download\n'
-                'address and SHA-256 checksum. The modified folder contains the files NeoNT35\n'
-                'changes, in their changed form.\n\n'
+                f'address and SHA-256 checksum. {changed}'
                 'To build it the way NeoNT35 does, take the source code of the NeoNT35 release\n'
                 'that links to this archive (the release tag on GitHub) and run\n'
-                f'python3 neo98.py app. {builder} applies the changes and\n'
+                f'python3 neo98.py app. {builder} {"applies the changes and" if modified else "builds it and"}\n'
                 'sets the build flags. docs/BUILDING.md lists what you need to install.\n')
             add_bytes(archive, name + '/BUILD.txt', instructions.encode())
     # The setup toolkit's programs, built unchanged from these archives
@@ -184,8 +186,9 @@ def main():
         shutil.copy2(ROOT / 'build/NeoNT35-x86_64.AppImage', args.output / 'NeoNT35-x86_64.AppImage')
         update_part(args.output, 'linux-x64', appdir / 'AppRun')
     elif not args.sources_only:
-        if sys.platform != 'darwin': parser.error('Binary packaging requires macOS arm64 or Linux x64')
-        from mac_app import build_app, build_dmg, signing_identity
+        if sys.platform != 'darwin': parser.error('Binary packaging requires macOS or Linux x64')
+        from mac_app import PLATFORM, build_app, build_dmg, signing_identity
+        from update_app import PACKAGES
         if args.notarize and signing_identity() == '-':
             parser.error('--notarize needs NEO98_SIGN_IDENTITY set to a Developer ID Application certificate')
         app = build_app()
@@ -207,14 +210,14 @@ def main():
         allowed = {'libSDL2-2.0.0.dylib', 'libSDL3.dylib', 'libunicorn.2.dylib', 'libdosbox-pure.dylib'}
         unexpected = {p.name for p in frameworks.iterdir()} - allowed
         if unexpected: raise RuntimeError('Review licenses/source coverage for bundled libraries: ' + ', '.join(sorted(unexpected)))
-        update_part(args.output, 'macos-arm64', app / 'Contents/MacOS/NeoNT35')
+        update_part(args.output, PLATFORM, app / 'Contents/MacOS/NeoNT35')
         if args.notarize:
             notarize(app, args.notarize)
         dmg = build_dmg(build=False, app=app)
         if args.notarize:
             subprocess.run(['codesign', '--force', '--sign', signing_identity(), '--timestamp', str(dmg)], check=True)
             notarize(dmg, args.notarize)
-        shutil.copy2(dmg, args.output / 'NeoNT35.dmg')
+        shutil.copy2(dmg, args.output / PACKAGES[PLATFORM])
     if not args.no_sources:
         source_assets(args.output / SOURCES)
     checksums(args.output)

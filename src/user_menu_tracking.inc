@@ -379,11 +379,19 @@ unsigned ContinueBarSession(){
   bar_session.again=bar_session.leave=false;
   if(bar_session.open){
    const int at=bar_session.index;auto*w=Find(owner);if(!w)break;const auto o=Origin(*w);
-   unsigned menu=bar_session.system;MT::S x=MT::S(o.x+w->caption.left),y=MT::S(o.y+w->caption.bottom);
-   if(at>=0){auto*m=BarMenu();if(!m)break;const auto item=m->items[at];if(!item.submenu){BarExecute(bar_session.keyboard);break;}menu=item.submenu;x=MT::S(o.x+w->menu_item[at].left);y=MT::S(o.y+w->menu_item[at].bottom);}
+   // The menu leaves what it belongs to free: the icon, all of a minimized
+   // window, the item of the bar. At the bottom of the screen it opens above
+   // that (tools/minimized_child_fixture.c); over the pointer, the release
+   // of the button would choose the item that happens to be there.
+   unsigned menu=bar_session.system;
+   Gdi::RECT from=w->style&0x20000000u?Gdi::RECT{0,0,w->width,w->height}:
+    Gdi::RECT{w->caption.left,w->caption.top,w->caption.left+w->caption.bottom-w->caption.top,w->caption.bottom};
+   if(at>=0){auto*m=BarMenu();if(!m)break;const auto item=m->items[at];if(!item.submenu){BarExecute(bar_session.keyboard);break;}menu=item.submenu;from=w->menu_item[at];}
+   const MT::Rect exclude={MT::S(o.x+from.left),MT::S(o.y+from.top),MT::S(o.x+from.right),MT::S(o.y+from.bottom)};
    popup_environment.creating_bar=bar_session.bar;popup_environment.creating_index=at>=0?unsigned(at):0xffffu;
-   bar_session.track_flags=at==BarSystem?0x200:0;bar_session.phase=1;
-   bar_session.result=MT::Track(popup_environment,menu,owner,{x,y},bar_session.track_flags);
+   // TPM_VERTICAL: above or below first, beside it only then.
+   bar_session.track_flags=0x40|(at==BarSystem?0x200:0);bar_session.phase=1;
+   bar_session.result=MT::Track(popup_environment,menu,owner,{exclude.left,exclude.bottom},bar_session.track_flags,&exclude,12,true);
    bar_session.phase=0;
    popup_environment.creating_bar=popup_environment.creating_index=0;
    if(!bar_session.again)break;       // a command, a click outside, ALT
@@ -644,10 +652,13 @@ bool PopupRouteInput(const InputPacket&p){auto*s=PopupSession();if(!s||!s->curre
   // The menu loop of USER: a second press on the icon of the caption
   // whose system menu is open, within the double-click time and box of the
   // press that opened it, closes the menu and the window (SC_CLOSE, as the
-  // double click of DefWindowProc on the icon does).
+  // double click of DefWindowProc on the icon does). The whole caption of a
+  // minimized child window opens its menu, and the second press restores it.
   const unsigned system_owner=s->current?s->current->owner:0;
+  const auto*system_window=Find(system_owner);const bool minimized_child=system_window&&MinimizedChild(*system_window);
+  const unsigned system_hit=down?HitTest(system_owner,p.x,p.y):0;
   const bool icon_double=down&&(p.changed&p.buttons&1)&&bar_session.active&&bar_session.index==BarSystem&&
-   bar_session.owner==system_owner&&(s->current->flags&4)&&HitTest(system_owner,p.x,p.y)==Win98FrameHit::SysMenu&&
+   bar_session.owner==system_owner&&(s->current->flags&4)&&(system_hit==Win98FrameHit::SysMenu||(minimized_child&&system_hit==Win98FrameHit::Caption))&&
    last_click_window==system_owner&&last_click_message==0x201&&p.milliseconds&&p.milliseconds-last_click_time<=double_click_time&&
    p.x-last_click_x>=-int(SystemSettings().Word(0x326))&&p.x-last_click_x<=int(SystemSettings().Word(0x326))&&
    p.y-last_click_y>=-int(SystemSettings().Word(0x328))&&p.y-last_click_y<=int(SystemSettings().Word(0x328));
@@ -660,7 +671,7 @@ bool PopupRouteInput(const InputPacket&p){auto*s=PopupSession();if(!s||!s->curre
    last_click_window==root->popup.owner&&last_click_message==0x201&&p.milliseconds&&p.milliseconds-last_click_time<=double_click_time&&
    p.x-last_click_x>=-int(SystemSettings().Word(0x326))&&p.x-last_click_x<=int(SystemSettings().Word(0x326))&&
    p.y-last_click_y>=-int(SystemSettings().Word(0x328))&&p.y-last_click_y<=int(SystemSettings().Word(0x328));
-  if(icon_double){last_click_window=0;bar_session.again=false;MT::Close(popup_environment,*s,0x112,0xf060,0);}
+  if(icon_double){last_click_window=0;bar_session.again=false;MT::Close(popup_environment,*s,0x112,minimized_child?0xf120:0xf060,0);}
   else if(child_double){last_click_window=0;bar_session.again=false;MT::Close(popup_environment,*s,0x111,0xf060,0);}
   else if(bar_hit>=0&&unsigned(bar_hit)!=root->bar_index&&(down||p.moved)&&bar_session.active){BarOpen(bar_hit,false);MT::Close(popup_environment,*s,0,0,0);}
   else if(down)MT::Close(popup_environment,*s,0,0,0);

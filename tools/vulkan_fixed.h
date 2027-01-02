@@ -95,14 +95,22 @@ struct Vertex
     Vec position, color, specular, tex[8];
     float depth = 0, point_size = 1, clip[6] = {1, 1, 1, 1, 1, 1};
 };
+// How many of its weights a vertex blends the world matrices with.
+inline unsigned Blended(const Gpu::VertexLayout &f, const Gpu::State &s)
+{
+    return s.render[151] <= 3 ? std::min(s.render[151], std::min(f.weights, 3u)) : 0;
+}
+// What is the same for every vertex of a draw that uses the first `matrices`
+// of the world matrices.
 struct Prepared
 {
-    float worldview[4][16] = {}, normals[4][16] = {};
+    float worldview[4][16], normals[4][16] = {};
     Vec light_position[Gpu::State::Lights], light_direction[Gpu::State::Lights];
-    unsigned light_indices[Gpu::State::Lights] = {}, light_count = 0;
-    explicit Prepared(const Gpu::State &s)
+    float cone[Gpu::State::Lights][2];   // cosines of the outer and the inner angle of a spot
+    unsigned light_indices[Gpu::State::Lights], light_count = 0;
+    explicit Prepared(const Gpu::State &s, unsigned matrices = 4)
     {
-        for (unsigned i = 0; i < 4; ++i)
+        for (unsigned i = 0; i < matrices; ++i)
         {
             Multiply(s.world[i], s.view, worldview[i]);
             for (unsigned axis = 0; axis < 3; ++axis)
@@ -114,11 +122,13 @@ struct Prepared
                     normals[i][axis * 4 + j] = n[j];
             }
         }
-        for (unsigned i = 0; i < Gpu::State::Lights; ++i)
+        for (unsigned i = 0; s.render[137] && i < Gpu::State::Lights; ++i)
         {
             const auto &l = s.lights[i];
             if (!l.enabled || l.type < 1 || l.type > 3)
                 continue;
+            cone[i][0] = std::cos(l.phi * 0.5f);
+            cone[i][1] = std::cos(l.theta * 0.5f);
             light_indices[light_count++] = i;
             Vec p = {{l.position[0], l.position[1], l.position[2], 1}}, d;
             memcpy(d.v, l.direction, 12);
@@ -170,7 +180,7 @@ inline Vertex Convert(const unsigned char *p, const Gpu::VertexLayout &f, const 
         Vec n;
         if (f.normal >= 0)
             memcpy(n.v, p + f.normal, 12);
-        const unsigned blend = s.render[151] <= 3 ? std::min(s.render[151], std::min(f.weights, 3u)) : 0;
+        const unsigned blend = Blended(f, s);
         float left = 1;
         for (unsigned i = 0; i <= blend; ++i)
         {
@@ -184,7 +194,8 @@ inline Vertex Convert(const unsigned char *p, const Gpu::VertexLayout &f, const 
             const float *wv = prepared ? prepared->worldview[i] : wv_storage;
             if (!prepared)
                 Multiply(s.world[i], s.view, wv_storage);
-            world = Add(world, Mul(Transform(position, s.world[i]), weight));
+            if (s.render[136])   // only the clip planes are in this space
+                world = Add(world, Mul(Transform(position, s.world[i]), weight));
             eye = Add(eye, Mul(Transform(position, wv), weight));
             normal = Add(normal,
                          Mul(prepared ? Transform(n, prepared->normals[i]) : TransformNormal(n, wv), weight));
@@ -229,8 +240,8 @@ inline Vertex Convert(const unsigned char *p, const Gpu::VertexLayout &f, const 
                     strength = attenuation > 0 ? 1 / attenuation : 1;
                     if (l.type == 2)
                     {
-                        float rho = Dot(Mul(to, -1), dir), outer = std::cos(l.phi * 0.5f),
-                              inner = std::cos(l.theta * 0.5f);
+                        float rho = Dot(Mul(to, -1), dir), outer = prepared ? prepared->cone[i][0] : std::cos(l.phi * 0.5f),
+                              inner = prepared ? prepared->cone[i][1] : std::cos(l.theta * 0.5f);
                         if (rho <= outer)
                             continue;
                         if (rho < inner)

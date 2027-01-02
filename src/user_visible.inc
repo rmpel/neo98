@@ -108,16 +108,20 @@ struct RectList
     }
 };
 
-// A window displayed on screen: visible and not minimized. PaintWindow does
-// not draw minimized icons.
+// A window displayed on screen: visible and not minimized. A minimized child
+// window (an MDI child) is on the screen too, as a caption without a client
+// area; one of the top level is on the taskbar only.
 HWND host_hidden_window = 0;
-bool Shows(const Window &w) { return w.visible && !(w.style & 0x20000000) && &w != Find(host_hidden_window); }
+bool Shows(const Window &w)
+{
+    return w.visible && (!(w.style & 0x20000000) || MinimizedChild(w)) && &w != Find(host_hidden_window);
+}
 bool ShowsTree(HWND h)
 {
     for (unsigned n = 0; h && h != Desktop && n < MaxWindows; ++n)
     {
         const auto *w = Find(h);
-        if (!w || !Shows(*w)) return false;
+        if (!w || !Shows(*w) || (n && (w->style & 0x20000000))) return false;
         h = w->parent;
     }
     return true;

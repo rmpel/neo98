@@ -129,8 +129,9 @@ def main():
     # Window waits and the final dialog pixels establish readiness instead.
     # The link "Empty Recycle Bin" of the web view lies at 66,396 of the
     # folder window, which opens where USER's cascade of default windows puts
-    # it (WINDOW-CREATION.md); the click is anchored to the window.
-    steps = ['0:wait=Shell_TrayWnd', '0:idle=200', '1:dblclick=37,245', '1:wait=CabinetWClass',
+    # it (WINDOW-CREATION.md); the click is anchored to the window. The
+    # Recycle Bin lies below Network Neighborhood.
+    steps = ['0:wait=Shell_TrayWnd', '0:idle=200', '1:dblclick=37,320', '1:wait=CabinetWClass',
              '1:idle=200', '2:move=66,396@CabinetWClass', '3:click=66,396@CabinetWClass',
              '3:wait=#32770|Confirm File Delete', '3:idle=200', '4:tops=2', f'5:shot={shot}', '6:menu=quit']
     env2 = dict(env, NEO98_HOST_INPUT=';'.join(steps))

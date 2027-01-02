@@ -9,7 +9,7 @@ import struct
 import neo98
 ROOT = Path(__file__).resolve().parents[1]
 # What the build makes and the host seeds into C: (tools/host_devices/service.h).
-FILES = ('NEO98HW.EXE', 'NEO98CAP.DRV', 'NEO98FF.DLL', 'CAMERA.EXE', 'CAMERA.LNK')
+FILES = ('NEO98HW.EXE', 'NEO98CAP.DRV', 'NEO98FF.DLL', 'CAMERA.EXE', 'CAMERA.LNK', 'NEO98NP.DLL')
 ICONS = ROOT/'tools/host_devices/icons'
 
 
@@ -111,6 +111,22 @@ def ff_driver(out, env):
     subprocess.run(['lld-link','/dll','/entry:DllMain','/nodefaultlib','/machine:x86','/timestamp:0','/subsystem:windows,4.0',
                     '/export:DllGetClassObject=_DllGetClassObject@12','/export:DllCanUnloadNow=_DllCanUnloadNow@0',
                     '/out:'+str(dll),str(obj),str(lib)],env=env,check=True)
+    return dll
+
+
+NETWORK = ROOT/'tools/network_provider'
+
+
+def network_provider(out, env):
+    """NEO98NP.DLL, the network provider of Windows (tools/network_provider);
+    tools/host_network/service.cpp installs it."""
+    dll, obj = out/'NEO98NP.DLL', out/'provider.obj'
+    libraries = import_libraries(out/'network-provider', env, [NETWORK/'provider.c'])
+    subprocess.run(['clang','--target=i686-pc-windows-msvc','-Os','-march=pentium','-ffreestanding','-fno-builtin','-fno-stack-protector','-Wall','-Wextra',
+                    '-c',str(NETWORK/'provider.c'),'-o',str(obj)],env=env,check=True)
+    # Preferred away from the DLLs of Windows, so that it is not moved.
+    subprocess.run(['lld-link','/dll','/entry:DllMain','/nodefaultlib','/machine:x86','/timestamp:0','/subsystem:windows,4.0','/base:0x5e500000',
+                    '/def:'+str(NETWORK/'provider.def'),'/out:'+str(dll),str(obj),*libraries],env=env,check=True)
     return dll
 
 
@@ -227,7 +243,7 @@ def shortcut(target, folder, comment):
     # file size, icon index, SW_SHOWNORMAL, hot key and reserved words.
     header = struct.pack('<I16sIIQQQIIIHHII', 0x4c, bytes.fromhex('0114020000000000c000000000000046'), flags, 0x20,
                          0, 0, 0, 0, 0, 1, 0, 0, 0, 0)
-    # From C:\WINDOWS\Start Menu\Programs\Accessories\Multimedia: five folders up.
+    # From C:\WINDOWS\Start Menu\Programs\Accessories\Multimedia, or the group of another language: five folders up.
     relative = '..\\' * 5 + target[3:]
     return header + info + text(comment) + text(relative) + text(folder) + struct.pack('<I', 0)
 
@@ -269,6 +285,7 @@ def import_libraries(out, env, headers):
 def build():
     sources = [ROOT/'tools/host_devices/guest.c', ROOT/'tools/host_devices/guest_win32.h', ROOT/'src/host_devices_abi.h',
                ROOT/'tools/host_devices/ffdriver.c', ROOT/'tools/host_devices/camera.c',
+               NETWORK/'provider.c', NETWORK/'provider.def', ROOT/'src/network_shares_abi.h',
                *sorted(ICONS.glob('*.ico'))]
     env = neo98.tool_environment()
     compiler = subprocess.check_output(['clang', '--version'], env=env)
@@ -279,6 +296,7 @@ def build():
     capture_driver(out, env)
     ff_driver(out, env)
     camera_program(out, env)
+    network_provider(out, env)
     libraries=import_libraries(out, env, [sources[1]])
     icon_header(out)
     obj=out/'guest.obj'

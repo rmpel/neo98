@@ -14,6 +14,20 @@ inline unsigned Channel(unsigned v, unsigned mask, unsigned fallback = 0)
     unsigned shift = __builtin_ctz(mask), max = mask >> shift;
     return unsigned((uint64_t((v & mask) >> shift) * 255 + max / 2) / max);
 }
+// The answers of Channel for one mask: a division for each channel of each
+// pixel is most of the time a texture of 16 bits needs.
+struct ChannelTable
+{
+    unsigned mask, shift;
+    unsigned char value[256];
+    static bool Fits(unsigned mask) { return !mask || mask >> __builtin_ctz(mask) < 256; }
+    ChannelTable(unsigned mask, unsigned fallback = 0) : mask(mask), shift(mask ? __builtin_ctz(mask) : 0)
+    {
+        for (unsigned i = 0; i <= mask >> shift; ++i)
+            value[i] = static_cast<unsigned char>(Channel(i << shift, mask, fallback));
+    }
+    unsigned char operator()(unsigned v) const { return value[(v & mask) >> shift]; }
+};
 inline unsigned Signed(unsigned v, unsigned mask)
 {
     if (!mask)
@@ -63,6 +77,27 @@ inline void Encode16(const unsigned char *input, const Gpu::Surface &s)
                                      ((unsigned(p[2]) * 31 + 127) / 255);
             memcpy(s.bits + y * s.pitch + x * 2, &v, 2);
         }
+}
+template <unsigned Bytes>
+inline void DecodeChannels(const Gpu::Surface &s, unsigned char *out)
+{
+    const ChannelTable r(s.r_mask), g(s.g_mask), b(s.b_mask), a(s.a_mask, 255);
+    const int width = s.width, height = s.height;
+    const bool key = s.color_key;
+    const unsigned low = s.key_low, high = s.key_high;
+    for (int y = 0; y < height; ++y)
+    {
+        const auto *in = s.bits + y * s.pitch;
+        for (int x = 0; x < width; ++x, in += Bytes, out += 4)
+        {
+            unsigned value = 0;
+            memcpy(&value, in, Bytes);
+            out[0] = r(value);
+            out[1] = g(value);
+            out[2] = b(value);
+            out[3] = key && value >= low && value <= high ? 0 : a(value);
+        }
+    }
 }
 inline bool Decode(const Gpu::Surface &s, std::vector<unsigned char> &out)
 {
@@ -167,6 +202,15 @@ inline bool Decode(const Gpu::Surface &s, std::vector<unsigned char> &out)
                 q[2] = p[0];
                 q[3] = stride == 4 && s.a_mask ? p[3] : 255;
             }
+        return true;
+    }
+    if (!s.indexed && !s.bump && s.width * s.height >= 256 && ChannelTable::Fits(s.r_mask) && ChannelTable::Fits(s.g_mask) &&
+        ChannelTable::Fits(s.b_mask) && ChannelTable::Fits(s.a_mask))
+    {
+        if (stride == 1) DecodeChannels<1>(s, out.data());
+        else if (stride == 2) DecodeChannels<2>(s, out.data());
+        else if (stride == 3) DecodeChannels<3>(s, out.data());
+        else DecodeChannels<4>(s, out.data());
         return true;
     }
     for (int y = 0; y < s.height; ++y)

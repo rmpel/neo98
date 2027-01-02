@@ -21,6 +21,7 @@
 #endif
 #include "host_kms/input.h"
 #include "host_kms/output.h"
+#include "host_kms/pointer.h"
 #include "host_kms/script.h"
 #include "host_wayland/compositor.h"
 #include "host_wayland/video.h"
@@ -149,24 +150,15 @@ int main(int argc, char **argv)
     struct DirectEnd { decltype(leave_direct) &leave; ~DirectEnd() { leave(); } } direct_end{leave_direct};
 #endif
 
-    const unsigned language = HostKeymap::Language();
-    unsigned modifiers = 0, buttons = 0;
+    unsigned modifiers = 0;
     bool numlock = true, running = true;
-    double pointer_x = 0, pointer_y = 0;
+    HostKms::Pointer pointer;
     HostKms::Placement placement;
     {
         const auto frame = output->Back();
         input.width = frame.width;
         input.height = frame.height;
-        pointer_x = frame.width / 2.0;
-        pointer_y = frame.height / 2.0;
     }
-    auto send_pointer = [&] {
-        if (!placement.width || !placement.height) return;
-        pointer_x = std::clamp(pointer_x, double(placement.x), double(placement.x + placement.width - 1));
-        pointer_y = std::clamp(pointer_y, double(placement.y), double(placement.y + placement.height - 1));
-        session.app->MouseButtons(placement.GuestX(int(pointer_x)), placement.GuestY(int(pointer_y)), buttons);
-    };
     HostKms::Sink sink;
     sink.key = [&](unsigned usage, bool down) {
         static const unsigned bits[8] = {1, 2, 4, 8, 16, 32, 64, 128};
@@ -178,21 +170,23 @@ int main(int argc, char **argv)
         if (usage == 0x53 && down) numlock = !numlock;
         // Ctrl+Alt+Backspace ends NEO98, there is no window to close.
         if (down && usage == 0x2a && (modifiers & 0x11) && (modifiers & 0x44)) { running = false; return; }
+        const unsigned language = HostKeymap::Language();
         unsigned usb = modifiers;
-        if (language != 0x409 && (modifiers & 64)) usb |= 1;
+        if ((modifiers & 64) && Win98KeyboardTranslate::HasAltGr(language)) usb |= 1;
         session.app->KeyboardModifiers(usb);
         const auto key = UsbKeys::Map(usage, language, numlock);
         if (key.vk) session.app->RawKey(key.vk, 0, down, key.scan, key.extended);
     };
-    sink.move = [&](double dx, double dy) {
-        // One guest pixel per unit of the mouse, whatever the screen's size.
-        const double scale = placement.guest_width ? double(placement.width) / placement.guest_width : 1;
-        pointer_x += dx * scale;
-        pointer_y += dy * scale;
-        send_pointer();
+    // One guest pixel per unit of the mouse, whatever the screen's size.
+    sink.move = [&](double dx, double dy, double mickeys_x, double mickeys_y) {
+        pointer.Move(*session.app, dx, dy, mickeys_x, mickeys_y);
     };
-    sink.place = [&](double x, double y) { pointer_x = x; pointer_y = y; send_pointer(); };
-    sink.buttons = [&](unsigned held) { buttons = held; send_pointer(); };
+    sink.place = [&](double x, double y) {
+        if (!placement.width || !placement.height) return;
+        pointer.Place(*session.app, placement.GuestX(std::clamp(int(x), placement.x, placement.x + placement.width - 1)),
+                      placement.GuestY(std::clamp(int(y), placement.y, placement.y + placement.height - 1)));
+    };
+    sink.buttons = [&](unsigned held) { pointer.Press(*session.app, held); };
     sink.wheel = [&](int notches) { session.app->MouseWheel(notches); };
 
     HostKms::Script script;
@@ -350,7 +344,7 @@ int main(int argc, char **argv)
 #endif
         const bool idle = session.app->Pump(8) == X86::Application::Idle;
         render(false);
-        if (!script.Pump(*session.app, language, shot)) running = false;
+        if (!script.Pump(*session.app, HostKeymap::Language(), shot)) running = false;
         unsigned flags = 0, code = 0;
         if (session_end.requested || X86::Application::SessionCommitted(flags, code)) running = false;
         if (options.seconds && std::chrono::steady_clock::now() - start >= std::chrono::seconds(options.seconds)) { expired = true; break; }

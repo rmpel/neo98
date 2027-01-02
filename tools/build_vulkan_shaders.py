@@ -22,11 +22,11 @@ def generate(output=None, compiler=None):
         raise RuntimeError('glslangValidator is missing. Install glslang-tools to build Vulkan support.')
     sections = ['// Generated from tools/shaders/linux_basic.* by build_vulkan_shaders.py.\n#pragma once\n']
     with tempfile.TemporaryDirectory() as directory:
-        for stage in ('vert', 'clip_vert', 'frag', 'glide_vert', 'glide_frag', 'w_frag', 'flat_vert', 'flat_frag', 'flat_w_frag', 'present_vert', 'present_frag'):
+        for stage in ('vert', 'clip_vert', 'tnl_vert', 'frag', 'glide_vert', 'glide_frag', 'w_frag', 'flat_vert', 'flat_frag', 'flat_w_frag', 'present_vert', 'present_frag'):
             binary = Path(directory) / (stage + '.spv')
             name = ('linux_present.' + stage[8:] if stage.startswith('present_') else
                     'linux_glide.' + stage[6:] if stage.startswith('glide_')
-                    else 'linux_clip.vert' if stage == 'clip_vert'
+                    else f'linux_{stage[:-5]}.vert' if stage in ('clip_vert', 'tnl_vert')
                     else 'linux_basic.' + stage.rsplit('_', 1)[-1])
             defines = ['-DNEO98_WBUFFER=1'] if stage in ('w_frag', 'flat_w_frag') else []
             if stage in ('frag', 'w_frag', 'flat_frag', 'flat_w_frag'):

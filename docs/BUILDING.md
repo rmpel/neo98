@@ -5,7 +5,7 @@ repository. It fetches the dependencies, builds the app and runs it.
 
 ## macOS
 
-You need a Mac with Apple Silicon, the Xcode Command Line Tools
+You need a Mac, the Xcode Command Line Tools
 (`xcode-select --install`) and a few packages from [Homebrew](https://brew.sh):
 
 ```sh
@@ -18,6 +18,13 @@ Then, from the repository folder:
 python3 neo98.py app    # build/NeoNT35.app
 python3 neo98.py dmg    # build/NeoNT35.dmg, the disk image for the releases
 ```
+
+On an Intel Mac the disk image is `build/Neo98-Intel.dmg`. There all x86 code
+runs on Unicorn, because FEX makes ARM64 code only, and ARM64 programs and the
+saved states of Windows programs are left out. If Homebrew has no `llvm` for
+your Mac, `NEO98_LLVM_BIN` names the `bin` folder of another LLVM (18 or
+newer, with `ld.lld`), and `python3 tools/build_sdl2.py` builds SDL into
+`build/toolchain/usr`, whose `bin` then goes first in `PATH`.
 
 The first build downloads FEX, Unicorn, DOSBox Pure and a few smaller
 libraries at pinned versions, checks their hashes and compiles them. That
@@ -56,13 +63,14 @@ Windows programs run on FEX by default. `NEO98_CPU=unicorn` switches to the
 Unicorn backend, which is slower but handy for comparing behavior. 16-bit
 programs always use Unicorn.
 
-The keys type what the layout of your keyboard says: Neo98 takes German, US
-English, Spanish, Latin American or Norwegian from your desktop session or
-the system's keyboard settings. Set `NEO98_KEYMAP=DE`, `US`, `ES`, `LA` or `NO`
-to choose one yourself. [KEYBOARD-MAP.md](KEYBOARD-MAP.md) explains the details.
+The keys type what the layout of your keyboard says: Neo98 takes it from your
+desktop session or the system's keyboard settings and uses the layout Windows
+has for it. Set `NEO98_KEYMAP=DE`, `US`, `ES`, `LA`, `NO`, `FR`, `RU` or the
+eight digits of a layout of Windows (`0000041D`) to choose one yourself.
+[KEYBOARD-MAP.md](KEYBOARD-MAP.md) explains the details.
 
-The menu bar and the setup assistant on the Mac are in Spanish when Spanish is the first language of
-the Mac, else in English. `NEO98_LANGUAGE=en` or `es` chooses one yourself.
+The menu bar and the setup assistant on the Mac are in Spanish or French when that is the first language of
+the Mac, else in English. `NEO98_LANGUAGE=en`, `es` or `fr` chooses one yourself.
 The texts are in `tools/host_text_mac.h`.
 
 Programs that write to drive C: really change it. When you experiment, point
@@ -243,9 +251,12 @@ into an empty folder and refuses to finish if it finds private paths,
 product keys or files that don't belong in the repository.
 
 `python3 tools/make_release_assets.py` builds everything that goes on a
-GitHub release: `NeoNT35.dmg`, the Neo98 source archive, the source archives
+GitHub release: `NeoNT35.dmg` (on an Intel Mac `NeoNT35-Intel.dmg`), the source archives
 of the GPL components in the app (Unicorn and DOSBox Pure) and `SHA256SUMS`. The GitHub workflow in `.github/workflows` does
-the same when a `v*` tag is pushed.
+the same for Apple silicon, Intel Macs and Linux when a `v*` tag is pushed.
+The Intel package is built on GitHub's Intel Mac, which has a compiler of
+its own; GLib and pixman come from MacPorts there, SDL and Tesseract from their pinned
+sources.
 
 The Mac app names the oldest macOS it starts on by its own files
 (`tools/mac_app.py`, `app_minimum`): the libraries of Homebrew are made for

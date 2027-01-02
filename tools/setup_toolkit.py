@@ -12,7 +12,8 @@ into drive C: (tools/setup_winme.py):
     bin/mtools + mformat, mcopy, mdel, mmd, mdir (links to mtools)
     bin/cabextract
     bin/nasm               for the setup without QEMU (tools/direct_setup.py)
-    bin/tesseract          from the build machine (Homebrew or the distribution)
+    bin/tesseract          from the build machine (Homebrew or the distribution),
+                           else built from its pinned source
     share/qemu/            the BIOS images Setup boots with
     share/tessdata/        the English model of tesseract
     python/                a relocatable CPython for the assistant
@@ -34,6 +35,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import subprocess
 import sys
@@ -149,8 +151,9 @@ def build_autotools(name, binary, configure=()):
 
 
 def python_pin():
-    return 'python-macos-arm64' if MACOS else 'python-linux-x64'
-
+    if MACOS:
+        return 'python-macos-x64' if platform.machine() == 'x86_64' else 'python-macos-arm64'
+    return 'python-linux-x64'
 
 
 def build_qemu():
@@ -170,6 +173,34 @@ def build_qemu():
             *([f'--extra-ldflags={" ".join(HEADERPAD)}'] if HEADERPAD else []), cwd=build)
         run('ninja', '-C', build, 'qemu-system-i386')
     return program, source
+
+
+def build_tesseract():
+    """tesseract and its English model, for a build machine without them:
+    Homebrew has no ready-made packages for Intel Macs. The screens of Setup
+    are PPM files (tools/setup_winme.py), which need no library of a picture
+    format, so the program depends on nothing but the system."""
+    prefix = WORK / 'tesseract-prefix'
+    program = prefix / 'bin/tesseract'
+    pins = PINS['leptonica']['sha256'] + PINS['tesseract']['sha256']
+    marker = prefix / '.neo98-built'
+    if not (program.is_file() and marker.is_file() and marker.read_text() == pins):
+        shutil.rmtree(prefix, ignore_errors=True)
+        for name, options in (
+                ('leptonica', [f'-DENABLE_{kind}=OFF' for kind in ('ZLIB', 'PNG', 'GIF', 'JPEG', 'TIFF', 'WEBP', 'OPENJPEG')]),
+                ('tesseract', ['-DBUILD_TRAINING_TOOLS=OFF', '-DDISABLE_CURL=ON', '-DDISABLE_ARCHIVE=ON', '-DDISABLE_TIFF=ON',
+                               '-DGRAPHICS_DISABLED=ON', '-DINSTALL_CONFIGS=OFF'])):
+            source = unpack(name)
+            work = WORK / name / 'build'
+            shutil.rmtree(work, ignore_errors=True)
+            # No folder of the build machine in the program (tools/check_release_bundle.py).
+            clean = f'-ffile-prefix-map={source}={name}'
+            run('cmake', '-S', source, '-B', work, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_SHARED_LIBS=OFF',
+                '-DSW_BUILD=OFF', f'-DCMAKE_INSTALL_PREFIX={prefix}', '-DCMAKE_INSTALL_LIBDIR=lib', f'-DCMAKE_PREFIX_PATH={prefix}',
+                f'-DCMAKE_C_FLAGS={clean}', f'-DCMAKE_CXX_FLAGS={clean}', *options)
+            run('cmake', '--build', work, '--target', 'install', '--parallel', jobs())
+        marker.write_text(pins)
+    return program, fetch('tessdata')
 
 
 def tesseract_data():
@@ -277,11 +308,12 @@ def build(out=OUT):
     nasm = build_autotools('nasm', 'nasm')
     shutil.copy2(nasm, staging / 'bin/nasm')
     shutil.copy2(nasm.parent / 'LICENSE', staging / 'licenses/nasm-LICENSE')
-    tesseract = shutil.which('tesseract')
-    if not tesseract:
-        raise RuntimeError('tesseract is missing on the build machine')
+    if tesseract := shutil.which('tesseract'):
+        model = tesseract_data()
+    else:
+        tesseract, model = build_tesseract()
     shutil.copy2(Path(tesseract).resolve(), staging / 'bin/tesseract')
-    shutil.copy2(tesseract_data(), staging / 'share/tessdata/eng.traineddata')
+    shutil.copy2(model, staging / 'share/tessdata/eng.traineddata')
     (staging / 'licenses/tesseract.txt').write_text(
         'tesseract and leptonica: Apache-2.0 (https://github.com/tesseract-ocr/tesseract, '
         'https://github.com/DanBloomberg/leptonica); the libraries in lib/ or Frameworks/ '

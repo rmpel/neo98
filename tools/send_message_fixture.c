@@ -9,6 +9,7 @@ API void S ExitProcess(U);API U S GetCurrentThreadId(void);API U S TlsAlloc(void
 API U S CreateEventA(void*,U,U,const char*);API U S SetEvent(U);API U S WaitForSingleObject(U,U);API U S CloseHandle(U);API U S CreateThread(void*,U,U(S*)(void*),void*,U,U*);
 API U S RegisterClassA(struct WndClass*);API U S UnregisterClassA(const char*,U);API U S CreateWindowExA(U,const char*,const char*,U,int,int,int,int,U,U,U,void*);API U S DestroyWindow(U);
 API U S SendMessageTimeoutA(U,U,U,U,U,U,U*);
+API U S SendMessageCallbackA(U,U,U,U,void(S*)(U,U,U,U),U);API U S WaitForSingleObjectEx(U,U,U);API U S WaitForMultipleObjects(U,const U*,U,U);
 API U S DefWindowProcA(U,U,U,U);API U S SendMessageA(U,U,U,U);API U S InSendMessage(void);API U S GetProcAddress(U,const char*);API U S GetModuleHandleA(const char*);API U S ReplyMessage(U);API U S PeekMessageA(struct Msg*,U,U,U,U);API U S GetMessageA(struct Msg*,U,U,U);API U S DispatchMessageA(struct Msg*);API U S PostMessageA(U,U,U,U);API void S PostQuitMessage(U);API void S Sleep(U);API U S SetMessageExtraInfo(U);API U S GetMessageExtraInfo(void);
 /* InSendMessageEx is Windows 98's; Windows 95's USER32 has none, and a
    program that imports it does not start there. Where it is missing, its
@@ -16,6 +17,8 @@ API U S DefWindowProcA(U,U,U,U);API U S SendMessageA(U,U,U,U);API U S InSendMess
 static U(S*in_send_ex)(void*);
 static U have_ex(void){static U looked;if(!looked){in_send_ex=(U(S*)(void*))GetProcAddress(GetModuleHandleA("USER32.DLL"),"InSendMessageEx");looked=1;}return in_send_ex!=0;}
 static volatile U owner,worker_id,worker_window,failed,phase,guard,timeout_phase;static U main_window,tls,started,release_wait,done,stage_event;
+static volatile U answered,answer_data;
+static void S answer_callback(U h,U m,U data,U result){(void)h;answered=result;answer_data=data;if(m!=0x8009||GetCurrentThreadId()!=owner||TlsGetValue(tls)!=0xaaa)failed=29640;}
 static U S wndproc(U h,U m,U w,U l){
  U expected=h==main_window?owner:worker_id,tag=h==main_window?0xaaa:0xbbb;
  if(m>=0x8001&&m<=0x8006){if(GetCurrentThreadId()!=expected||TlsGetValue(tls)!=tag)failed=29600;if(!InSendMessage()||(have_ex()&&in_send_ex(0)!=1))failed=29601;}
@@ -27,6 +30,9 @@ static U S wndproc(U h,U m,U w,U l){
  if(m==0x8006){SetMessageExtraInfo(0x777);return 23;}
  if(m==0x8007){timeout_phase=1;Sleep(20);timeout_phase=2;return 0xdeadbeef;}
  if(m==0x8008)return 0;
+ if(m==0x8009){++guard;if(h==worker_window&&(GetCurrentThreadId()!=worker_id||!InSendMessage()||(have_ex()&&in_send_ex(0)!=4)))failed=29641;return w+31;}
+ // The waits of KERNEL32 leave sent messages alone, the one for several objects too.
+ if(m==0x800a){U before=guard;SetEvent(stage_event);WaitForSingleObjectEx(release_wait,~0u,0);if(guard!=before)failed=29642;SetEvent(stage_event);U event=release_wait;WaitForMultipleObjects(1,&event,0,~0u);if(guard!=before)failed=29643;return 0;}
  if(m==0x8010){PostQuitMessage(0);return 0;}
  return DefWindowProcA(h,m,w,l);
 }
@@ -59,6 +65,23 @@ U run_send_message_test(void){U desktop=GetDesktopWindow();SetLastError(0x98);Se
  if(SendMessageA(worker_window,0x8003,0,0)!=0x76543210||phase!=1||failed)return failed?failed:29628;
  if(WaitForSingleObject(stage_event,5000))return 29629;
  SetEvent(release_wait);if(WaitForSingleObject(done,5000))return 29630;
+ // SendMessageCallback returns before the message is delivered, and the
+ // answer comes when this thread receives messages, not in Sleep.
+ {
+  struct Msg m;U before=guard;
+  if(!PostMessageA(worker_window,0x800a,0,0)||WaitForSingleObject(stage_event,5000))return 29650;
+  answered=0;if(!SendMessageCallbackA(worker_window,0x8009,1,0,answer_callback,0x5a5a)||answered||guard!=before)return 29651;
+  Sleep(20);if(guard!=before)return 29652;
+  SetEvent(release_wait);if(WaitForSingleObject(stage_event,5000))return 29653;
+  Sleep(20);if(guard!=before)return 29654;
+  SetEvent(release_wait);
+  for(U tries=0;tries<1000&&guard==before;++tries)Sleep(5);
+  Sleep(20);if(guard!=before+1||answered)return 29655;
+  for(U tries=0;tries<1000&&!answered;++tries){PeekMessageA(&m,0,0,0,0);Sleep(1);}
+  if(answered!=32||answer_data!=0x5a5a||failed)return failed?failed:29656;
+  answered=0;if(!SendMessageCallbackA(main_window,0x8009,2,0,answer_callback,0x77)||answered!=33||answer_data!=0x77)return 29657;
+  SetLastError(0);if(SendMessageCallbackA(0x12340,0x8009,0,0,answer_callback,0)||GetLastError()!=1400)return 29658;
+ }
  if(SendMessageA(worker_window,0x8005,0,0)!=19||failed)return failed?failed:29631;
  if(WaitForSingleObject(t,5000)||WaitForSingleObject(timer,5000))return 29632;
  CloseHandle(timer);CloseHandle(started);CloseHandle(release_wait);CloseHandle(done);CloseHandle(stage_event);CloseHandle(t);DestroyWindow(main_window);UnregisterClassA("Neo98SendThread",0x400000);TlsFree(tls);return failed;

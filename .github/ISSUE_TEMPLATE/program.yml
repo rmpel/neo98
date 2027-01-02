@@ -47,6 +47,9 @@ body:
       options:
         - English Second Edition
         - German Second Edition
+        - Spanish Second Edition
+        - French Second Edition
+        - Dutch Second Edition
         - Something else
     validations:
       required: true

@@ -508,6 +508,12 @@ int main(int argc, char **argv)
             __cpuid(0x80000001u, extended[0], extended[1], extended[2], extended[3]);
             query(0x80000001u, top_extended, amd);
             assert(extended[3] & (1u << 31) ? amd == extended[3] : amd == 0);
+            // "AuthenticAMD" alone tells a program of 1999 that 3DNow! is
+            // there: only a processor with it says so.
+            unsigned maker; query(0, top, ignored); okay(cpu->Get(Reg::Ebx, maker));
+            unsigned host, host_maker, c, d; __cpuid(0, host, host_maker, c, d);
+            assert(maker == (host_maker == 0x68747541 && !(extended[3] & (1u << 31)) ? 0x756e6547 : host_maker));
+            unsigned caches; query(2, caches, ignored); assert(top < 2 || (caches & 255) == 1);
         }
         query(1, signature, features);
         unsigned a, b, c, d; __cpuid(1, a, b, c, d);

@@ -223,6 +223,7 @@ struct Application::Win16OpenDialog
         if (!n || !(n->attributes & 0x10))
             return false;
         app.files.SetDirectory(full);
+        app.files.Letter(app.files.current);
         return true;
     }
     // FindFirstFile over `spec`; `visit(name, attributes)` sees the short name.

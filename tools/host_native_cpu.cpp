@@ -502,6 +502,15 @@ class NativeCpu : public Cpu
         for (unsigned i = 0; i < length; ++i) snprintf(text + 3 * i, 4, " %02x", code[i]);
         fprintf(stderr, "CPU native %s at %08x:%s\n", what, ip, text);
     }
+    // Whether this processor still has 3DNow!; AMD dropped it in 2011.
+    static bool ThreeDNowProcessor()
+    {
+        unsigned a = 0, b = 0, c = 0, d = 0;
+        __cpuid_count(0x80000000u, 0, a, b, c, d);
+        if (a < 0x80000001u) return false;
+        __cpuid_count(0x80000001u, 0, a, b, c, d);
+        return (d & (1u << 31)) != 0;
+    }
     // CPUID as a program of Win98's time expects it: the features of this
     // processor, but at most leaf 2 and extended leaf 0x80000008. Programs of
     // that time read the highest leaf as a small number; one of them takes
@@ -512,8 +521,8 @@ class NativeCpu : public Cpu
         unsigned char op[2] = {};
         if (Read(InstructionAddress(), op, 2) || op[0] != 0x0f || op[1] != 0xa2) return false;
         const unsigned leaf = state.regs[Reg::Eax], sub = state.regs[Reg::Ecx];
-        unsigned top = 0, extended = 0, a = 0, b = 0, c = 0, d = 0;
-        __cpuid_count(0, 0, top, b, c, d);
+        unsigned top = 0, extended = 0, a = 0, b = 0, c = 0, d = 0, maker = 0;
+        __cpuid_count(0, 0, top, maker, c, d);
         __cpuid_count(0x80000000u, 0, extended, b, c, d);
         top = std::min(top, 2u);
         extended = std::min(extended, 0x80000008u);
@@ -530,6 +539,19 @@ class NativeCpu : public Cpu
         // runs FEMMS on anything that is not zero. Empty is what the first
         // Pentium 4 answered.
         if (leaf == 0x80000001u && !(d & (1u << 31))) c = d = 0;
+        // The same for the maker. Tomb Raider III, like other programs of
+        // 1999, uses 3DNow! on every processor of "AuthenticAMD" and asks for
+        // no feature; carried out one break at a time a level has four
+        // pictures a second. An AMD processor without 3DNow! therefore
+        // answers as the one of the other maker does, which had none, with
+        // the caches of a Pentium 4 in leaf 2, a leaf AMD leaves empty.
+        constexpr unsigned Genu = 0x756e6547, ineI = 0x49656e69, ntel = 0x6c65746e;
+        constexpr unsigned Auth = 0x68747541, Hygo = 0x6f677948;
+        if ((leaf == 0 || leaf == 2) && (maker == Auth || maker == Hygo) && !ThreeDNowProcessor())
+        {
+            if (leaf == 0) { b = Genu; d = ineI; c = ntel; }
+            else { a = 0x665b5101; b = c = 0; d = 0x007b7040; }
+        }
         state.regs[Reg::Eax] = a; state.regs[Reg::Ebx] = b; state.regs[Reg::Ecx] = c; state.regs[Reg::Edx] = d;
         state.regs[Reg::Eip] += 2;
         return true;
@@ -910,9 +932,12 @@ class NativeCpu : public Cpu
         // register would make the next entry fail instead.
         if (op[0] == 0x8e && (state.regs[reg] & 0xfffc) &&
             Selector(state.regs[reg] & 0xffff, false) == ~0u) return false;
+        // CS read here is the selector the processor gives the program when it
+        // runs the same instruction itself.
+        const unsigned native = op[0] == 0x8c && seg == 1 ? Selector(state.regs[Reg::Cs], true) : ~0u;
+        const unsigned value = native == ~0u ? state.regs[Reg::Es + seg] : native;
         if (op[0] == 0x8e) state.regs[Reg::Es + seg] = state.regs[reg] & 0xffff;
-        else state.regs[reg] = !wide ? (state.regs[reg] & 0xffff0000) | state.regs[Reg::Es + seg]
-                                    : state.regs[Reg::Es + seg];
+        else state.regs[reg] = !wide ? (state.regs[reg] & 0xffff0000) | value : value;
         state.regs[Reg::Eip] += 2 + prefix;
         return true;
     }

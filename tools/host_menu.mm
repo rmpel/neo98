@@ -251,7 +251,7 @@ std::string com_endpoints[4];
         Push(Action::Edit, 'V');
     else if ([name isEqualToString:@"open-program"])
     {
-        const auto path = Choose(@"Open a program or document in Windows Me", true, false);
+        const auto path = Choose(@"Open a program or document in Windows NT", true, false);
         if (!path.empty())
             Push(Action::Open, 0, path);
     }
@@ -270,7 +270,7 @@ std::string com_endpoints[4];
         [NSApp orderFrontStandardAboutPanelWithOptions:@{
             NSAboutPanelOptionApplicationName : @"NeoNT35",
             NSAboutPanelOptionCredits : [[NSAttributedString alloc]
-                initWithString:Tr(@"Windows Me applications on your Apple silicon Mac.")],
+                initWithString:Tr(@"Windows NT applications on your Apple silicon Mac.")],
         }];
     }
 }
@@ -654,7 +654,7 @@ bool Install()
         // The wheel and the trackpad scroll the window under the pointer;
         // with this item the window with the focus, as Win98 itself does.
         [view addItem:[NSMenuItem separatorItem]];
-        wheel_focus_item = Item(view, @"Mouse wheel scrolls the focused window (Windows Me behavior)", @"wheel-focus", nil);
+        wheel_focus_item = Item(view, @"Mouse wheel scrolls the focused window (Windows NT behavior)", @"wheel-focus", nil);
         // Mission Control and this menu list the guest's windows by title.
         NSMenu *windows = Submenu(bar, @"Window");
         NSApp.windowsMenu = windows;
@@ -1147,9 +1147,11 @@ bool Hdiutil(NSArray<NSString *> *arguments, NSData **output, std::string &error
         *output = data;
     if (task.terminationStatus)
     {
-        error = std::string((const char *)message.bytes, message.length);
-        while (!error.empty() && (error.back() == '\n' || error.back() == '\r'))
-            error.pop_back();
+        // Without the advice of a newer macOS to use diskutil.
+        NSString *text = [[NSString alloc] initWithData:message encoding:NSUTF8StringEncoding] ?: @"";
+        for (NSString *line in [text componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet])
+            if (line.length && ![line hasPrefix:@"hdiutil: WARNING:"])
+                error += (error.empty() ? "" : "\n") + Utf8(line);
         if (error.empty())
             error = "hdiutil exit " + std::to_string(task.terminationStatus);
         return false;

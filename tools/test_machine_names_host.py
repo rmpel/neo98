@@ -94,11 +94,10 @@ def main():
     # Windows 98's page names the processor by family, model and stepping,
     # Windows 95's by the vendor CPUID answers (GenuineIntel, AuthenticAMD).
     if win98_c.kernel_version(pristine) < (4, 10):
-        vendor = re.search(r'(?m)^vendor_id\s*:\s*(\S+)', Path('/proc/cpuinfo').read_text()) \
-            if Path('/proc/cpuinfo').is_file() else None
+        # An AMD processor without 3DNow! answers GenuineIntel
+        # (tools/host_native_cpu.cpp, CpuidInstruction).
         check('System Properties shows the processor as the CPU reports itself (its vendor)',
-              any(line == (vendor[1] if vendor else '') or (not vendor and re.match(r'Genuine|Authentic', line))
-                  for line in lines))
+              any(re.match(r'GenuineIntel$|AuthenticAMD$', line) for line in lines))
     else:
         check('System Properties shows the processor as the CPU reports itself',
               any(re.match(r'x86 Family \d+ Model \d+ Stepping \d+$', line) for line in lines))

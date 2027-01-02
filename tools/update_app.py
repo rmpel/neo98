@@ -62,7 +62,8 @@ REPOSITORY = 'https://github.com/horvath456/neo98'
 FEED = REPOSITORY + '/releases/latest/download'
 FORMAT = 1
 IDENTIFIER = 'local.neont35'
-PACKAGES = {'macos-arm64': 'NeoNT35.dmg', 'linux-x64': 'NeoNT35-x86_64.AppImage'}
+PACKAGES = {'macos-arm64': 'NeoNT35.dmg', 'macos-x64': 'NeoNT35-Intel.dmg', 'linux-x64': 'NeoNT35-x86_64.AppImage'}
+MAC_APPS = ('macos-arm64', 'macos-x64')
 INTERVAL = 20 * 3600
 # How long an install waits for a look that a Neo98 left behind when it ended.
 PATIENCE = 5
@@ -244,7 +245,7 @@ def is_appimage(path):
 
 def why_not(app, platform):
     """Why this copy cannot be exchanged for another, as a sentence; '' when it can."""
-    if platform == 'macos-arm64':
+    if platform in MAC_APPS:
         # Started from the disk image, or from the Downloads folder, which
         # macOS shows a new app only through a read-only copy.
         if '/AppTranslocation/' in str(app) or os.statvfs(app).f_flag & os.ST_RDONLY:
@@ -396,7 +397,7 @@ def install_image(new, app):
 
 def starts(new, platform, version):
     """Whether the new version runs on this system at all: it says its number."""
-    program = new / 'Contents/MacOS/NeoNT35' if platform == 'macos-arm64' else new
+    program = new / 'Contents/MacOS/NeoNT35' if platform in MAC_APPS else new
     env = {name: value for name, value in os.environ.items()
            if not name.startswith('NEO98_') and name not in ('APPIMAGE', 'APPDIR', 'ARGV0', 'OWD')}
     try:
@@ -472,7 +473,7 @@ def check(arguments, release):
     try:
         package = folder / entry['file']
         download(package_address(arguments.feed, version, entry['file']), package, entry)
-        if platform == 'macos-arm64':
+        if platform in MAC_APPS:
             new = unpack_image(package, folder)
             package.unlink()
             verify_app(new, app, version)
@@ -499,7 +500,7 @@ def install(arguments, release):
     if reason := why_not(app, platform):
         return status | {'state': 'available', 'reason': reason, 'error': reason}, 1
     try:
-        if platform == 'macos-arm64':
+        if platform in MAC_APPS:
             verify_app(new, app, version)
             previous = install_app(new, app, work)
         else:

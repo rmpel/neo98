@@ -9,6 +9,17 @@
 
 namespace HostSeamless
 {
+void KeepMomentum(); // tools/host_seamless.h
+void KeepMomentum()
+{
+    // The domain of the command line: it lives in this process alone and goes
+    // before the one SDL registers its NO in.
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSMutableDictionary *arguments = [[defaults volatileDomainForName:NSArgumentDomain] mutableCopy] ?: [NSMutableDictionary dictionary];
+    arguments[@"AppleMomentumScrollSupported"] = @YES;
+    [defaults removeVolatileDomainForName:NSArgumentDomain];
+    [defaults setVolatileDomain:arguments forName:NSArgumentDomain];
+}
 void WatchScroll(); // tools/host_seamless.h
 void WatchScroll()
 {
