@@ -175,6 +175,18 @@ void Application::GuestInterrupt(Cpu &cpu, unsigned number, void *context)
     // other engines stop with an error, which GuestFault takes.
     if (number == 0x0d && app.Ring0Instruction())
         return;
+    if (number == 0x0d)
+    {
+        const auto result = app.SystemInstruction();
+        if (result == SystemInstructionResult::PassedOver)
+            return;
+        if (result == SystemInstructionResult::Fault)
+        {
+            app.pending_exception = {0xc0000005u, true};
+            cpu.Stop();
+            return;
+        }
+    }
     // Win98 without a debugger returns from the INT 68h / AX=4300h
     // installation probe with EAX unchanged and without an SEH exception.
     // SetupUbi uses it after its Win9x process-pointer check.

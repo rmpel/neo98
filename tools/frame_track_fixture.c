@@ -268,7 +268,7 @@ static void validate(U phase)
         /* A size drag of the bottom right corner. */
         check(first(0x100f008u) >= 0, 43900);                 /* SC_SIZE|WMSZ_BOTTOMRIGHT */
         check(first(0x231) > first(0x100f008u), 43901);       /* WM_ENTERSIZEMOVE after it */
-        check(first(0x24) > first(0x231), 43902);             /* WM_GETMINMAXINFO inside */
+        check(first(0x24) >= 0 && first(0x24) < first(0x231), 43902); /* WM_GETMINMAXINFO before it */
         check(first(0x2000008u) > first(0x231), 43903);       /* WM_SIZING carries WMSZ */
         check(!seen(0x216), 43904);                           /* no WM_MOVING while sizing */
         check(first(0x46) > first(0x2000008u), 43905);        /* the commit follows the drag */

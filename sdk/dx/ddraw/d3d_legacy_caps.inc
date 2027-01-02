@@ -143,6 +143,10 @@ static HRESULT CALLBACK EnumLegacyFormat(DDPIXELFORMAT *format, void *context)
 {
     LegacyFormats *e = context;
     DDSURFACEDESC desc = {0};
+    /* A program of this time knows formats with colour masks and palettes;
+       some never end their search in an empty mask of the others. */
+    if (!(format->dwFlags & DDPF_RGB))
+        return D3DENUMRET_OK;
     desc.dwSize = sizeof desc;
     desc.dwFlags = DDSD_PIXELFORMAT;
     desc.ddpfPixelFormat = *format;

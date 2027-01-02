@@ -110,6 +110,16 @@ unsigned Application::FrameTrackRect(unsigned hwnd, unsigned message, unsigned w
 void Application::FrameTrackCommit(unsigned hwnd, int x, int y, int width, int height, unsigned flags)
 {
     if (!User::IsWindow(hwnd)) return;
+    // The tracker works on the screen; the place of a child window counts in
+    // the client area of its parent.
+    const unsigned parent = !(flags & 2) && (User::Style(hwnd) & 0xc0000000) == 0x40000000 ? User::Parent(hwnd) : 0;
+    if (parent)
+    {
+        Gdi::POINT at = {x, y};
+        User::ScreenToClient(parent, &at);
+        x = at.x;
+        y = at.y;
+    }
     unsigned position[1][7] = {{hwnd, 0, (unsigned)x, (unsigned)y, (unsigned)width, (unsigned)height, flags}};
     PositionWindows(1, position);
 }

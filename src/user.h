@@ -295,6 +295,9 @@ void FinishWindowPositions();
 bool GetClientRect(HWND, Gdi::RECT *);
 bool AdjustWindowRect(Gdi::RECT *, unsigned style, unsigned menu, unsigned extended);
 bool GetWindowRect(HWND, Gdi::RECT *);
+// Whether a minimized window comes back to its place the next time it is
+// minimized: after a person has dragged it there, until the icons are arranged.
+void KeepMinimizedPlace(HWND, bool);
 bool ScreenToClient(HWND, Gdi::POINT *);
 void CursorPosition(Gdi::POINT *);
 bool SetWindowText(HWND, const char *);

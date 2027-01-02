@@ -632,6 +632,9 @@ private:
     void InitializeInterruptTable();
     bool ChangedInterruptHandler(unsigned vector);
     bool Ring0Instruction();
+    // What the VMM makes of an instruction a Win32 program may not carry out.
+    enum class SystemInstructionResult { Other, PassedOver, Fault };
+    SystemInstructionResult SystemInstruction();
     // Port input of the guest, src/x86_app.cpp. The refresh rate is the one the
     // display driver of this port reports for its modes.
     PcVga::Device *vga = nullptr;
@@ -1580,6 +1583,7 @@ private:
     };
     MdiClient mdi_clients[MdiClientCapacity] = {};
     MdiClient *MdiRecord(unsigned hwnd, bool create);
+    static unsigned MdiTurn(unsigned child, bool back);
     unsigned MdiChildren(unsigned client, unsigned *out, unsigned capacity);
     void MdiRefreshMenu(MdiClient &);
     void MdiComposeTitle(MdiClient &);
@@ -1839,6 +1843,7 @@ private:
     static void SetGpuBackend(Gpu::Backend *);
     static bool DirectDrawHalAvailable();
     struct DirectDrawHal;
+    struct FileWaiter;
     struct HalVertexShader;   // a declared vertex shader of the DirectX 8 driver model
     struct HalElement;        // one element of a vertex layout
     struct HalDeclaration9;   // a vertex declaration of the DirectX 9 driver model
@@ -2013,6 +2018,7 @@ private:
     HalSurface *HalShadowByHandle(unsigned handle);
     void HalEvictHandle(unsigned handle, unsigned keep);
     void HalEvictHandles(const HalKeep *list, unsigned count);
+    bool HalRuntime8(unsigned local);
     bool HalTransientSurface(unsigned lcl);
     bool HalSurfaceView(unsigned lcl, Gpu::Surface &view);
     unsigned HalFlip(unsigned data);
@@ -2033,6 +2039,8 @@ private:
     unsigned HalGetDriverInfo(unsigned data);
     unsigned HalDriverInfo2(unsigned out, unsigned expected);
     unsigned HalContextCreate(unsigned data);
+    void HalOfferFormats(unsigned interface_version);
+    void HalContextsEnded();
     unsigned HalDrawPrimitives2(unsigned data);
     unsigned HalClear2(unsigned data);
     // src/x86_gdi_device.cpp: Escape, the print document group and the
@@ -2519,6 +2527,9 @@ private:
     unsigned CarriedDdeParameter(unsigned message, unsigned lparam, bool to16);
     bool CarriedDdeHandle(unsigned handle) const;
     bool DdeBlockBytes(unsigned handle, unsigned char *&bytes, unsigned &size);
+    bool DdePictureBytes(unsigned handle, unsigned char *&bytes, unsigned &size);
+    unsigned DdePictureHandle(const unsigned char *bytes, unsigned size, bool to16);
+    void DdePictureFree(unsigned handle);
     void DdeBlockFree(unsigned handle);
     unsigned Win32CarriedDrop(unsigned token);
     bool Win16WindowsEntry(const char *module, unsigned ordinal, const Win16Frame &, unsigned &result,

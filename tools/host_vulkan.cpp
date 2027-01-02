@@ -435,7 +435,22 @@ class Vulkan final : public Gpu::Backend, private Batch
         if (!batch.pending)
             return !failed;
         RenderProfile::Scope profile(RenderProfile::GpuWait);
-        if (!Good(vkWaitForFences(device, 1, &batch.fence, VK_TRUE, UINT64_MAX), "fence wait"))
+        // A GPU that hangs is reset by its driver within about ten seconds,
+        // and the wait then ends with a lost device. Where nobody resets it,
+        // the wait ends after half a minute; one that is only slow, such as a
+        // processor that draws, is waited for.
+        VkResult result = VK_TIMEOUT;
+        for (unsigned seconds = 5; seconds <= 30 && result == VK_TIMEOUT; seconds += 5)
+        {
+            result = vkWaitForFences(device, 1, &batch.fence, VK_TRUE, 5000000000ull);
+            if (result != VK_TIMEOUT)
+                break;
+            fprintf(stderr, "NEO98 Vulkan: the GPU has not finished after %u s, submitted=%llu draws=%llu\n", seconds,
+                    (unsigned long long)submitted, (unsigned long long)draw_count);
+        }
+        if (result == VK_TIMEOUT)
+            result = VK_ERROR_DEVICE_LOST;
+        if (!Good(result, "fence wait"))
             return false;
         batch.pending = false;
         return true;
@@ -1078,13 +1093,16 @@ class Vulkan final : public Gpu::Backend, private Batch
         info.magFilter = key[2] >= 2 ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
         info.minFilter = key[3] >= 2 ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
         info.mipmapMode = key[4] == 3 ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
-        info.maxLod = key[4] >= 2 ? 12.0f : 0.0f;
+        // Without mip levels a little above zero, which still is level 0: a
+        // maximum of zero makes every texture a magnified one for Vulkan, and
+        // the filter for smaller ones was never used.
+        info.maxLod = key[4] >= 2 ? 12.0f : 0.25f;
         info.addressModeU = address(key[0]);
         info.addressModeV = address(key[1]);
         info.addressModeW = address(key[6]);
         info.mipLodBias = std::clamp(Fixed::Float(key[7]), -properties.limits.maxSamplerLodBias,
                                      properties.limits.maxSamplerLodBias);
-        info.minLod = std::min(float(key[8]), info.maxLod);
+        info.minLod = key[4] >= 2 ? std::min(float(key[8]), info.maxLod) : 0.0f;
         info.anisotropyEnable = features.samplerAnisotropy && key[5] > 1;
         info.maxAnisotropy = std::clamp(float(key[5]), 1.0f, properties.limits.maxSamplerAnisotropy);
         VkSampler result = VK_NULL_HANDLE;

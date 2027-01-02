@@ -4,6 +4,7 @@
 namespace Volume
 {
 struct Backend;
+struct Reading;
 struct Entry;
 }
 namespace Files
@@ -203,6 +204,13 @@ class Store
 };
 Store &System();
 bool IsDeviceName(const char *name);
+// How a call that works on a file for long lets the rest of Windows go on.
+// Anything may have happened to the file and the handle when it returns.
+struct Waiter
+{
+    virtual void Wait(Volume::Reading &reading) = 0;
+    virtual void Between() = 0; // two blocks of a copy
+};
 class Session
 {
   public:
@@ -220,7 +228,7 @@ class Session
     U SetDirectory(const char *path);
     // MoveFile. Rename is that of DOS: on one drive only.
     U Rename(const char *source, const char *destination);
-    U Move(const char *source, const char *destination);
+    U Move(const char *source, const char *destination, Waiter *waiter = nullptr);
     // "\\\\SERVER\\SHARE\\DIR" with a drive letter instead, for a program that
     // knows no other folders (Volume::Lend). False when it has no letter.
     bool Letter(char (&path)[260]) const;
@@ -235,12 +243,12 @@ class Session
     bool IsNull(U handle) const;
     U Duplicate(U handle,Session &target,U access,bool same_access,bool inherit,U &result);
     U Lock(U handle,unsigned long long first,unsigned long long size,bool unlock);
-    U Read(U handle, void *out, U size, U &done);
+    U Read(U handle, void *out, U size, U &done, Waiter *waiter = nullptr);
     U Write(U handle, const void *data, U size, U &done);
     U Seek(U handle, long long distance, U method, U &position);
     U Size(U handle, U &size) const;
     U Information(U handle, const Node *&node) const;
-    U Copy(const char *source, const char *destination, bool fail_if_exists);
+    U Copy(const char *source, const char *destination, bool fail_if_exists, Waiter *waiter = nullptr);
     U Truncate(U handle);
     bool Owns(U handle) const;
     U MappingAccess(U handle) const;

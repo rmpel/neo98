@@ -122,6 +122,32 @@ beside the provider and then has Windows write a file there: the files made
 beside it are found afterwards.
 It also gives the folder the same time after two changes, as Linux may, with
 and without a layer, and checks that a settled folder is not read again.
+`tools/test_slow_cd_host.py` copies from a CD of 1.5 MB a second
+(`NEO98_SLOW_CD`) while another thread looks at the clock.
+
+## A CD in a slow drive
+
+Everything of Windows runs on one thread of the host, so a read of the host
+stops all of it until the bytes are there. A CD in a real drive gives 1 to 4 MB
+a second and needs a tenth of a second and more for a jump: while an
+installer copied from one, the pointer and every window moved a few times a
+second, and `CopyFile` stopped them for the whole file (issue 107).
+
+Once a read of a CD-ROM took 8 ms or more, a thread of its own makes the next
+ones of that disc (`tools/host_slow_reads.h`, `Volume::Backend::Begin`). The
+program that reads waits for it, looking again every millisecond, and the
+others run (`Application::FileWaiter`, `src/x86_files.cpp`): `ReadFile`,
+`_lread`, `_hread`, `CopyFile` and `MoveFile`, for a folder and for an image.
+`CopyFile` also gives the others a turn between two blocks on a fast drive.
+Another thread may close the handle, read on with it or take the disc out
+meanwhile; `Files::Session::Read` looks at the handle again afterwards. The
+first slow read still stops everything, and so do the calls that only look at
+a directory, a program that starts from the CD, and the reads of 16-bit
+programs, which hold the other 16-bit programs up in Windows 98 too.
+
+Measured with a disc of 2 MB a second and a file of 24 MB: the longest stop
+of another program was 48 ms with blocks of 64 KB and 12 s with `CopyFile`
+before, and is 32 and 16 ms now.
 
 ## The drives of an MS-DOS session
 

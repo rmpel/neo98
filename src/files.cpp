@@ -1481,7 +1481,7 @@ U Session::Rename(const char *source, const char *destination)
         error = FullPath(destination, to);
     return error ? error : store.Rename(from, to);
 }
-U Session::Move(const char *source, const char *destination)
+U Session::Move(const char *source, const char *destination, Waiter *waiter)
 {
     U error = Rename(source, destination);
     if (error != 17)
@@ -1489,7 +1489,7 @@ U Session::Move(const char *source, const char *destination)
     // KERNEL32 of Windows 98: a file goes to another drive as a copy, never
     // over one that is there. The first one is removed, read-only or not;
     // where that cannot be, both stay and the move has worked.
-    if ((error = Copy(source, destination, true)))
+    if ((error = Copy(source, destination, true, waiter)))
         return error;
     char from[260];
     if (!FullPath(source, from) && store.Remove(from, false) && !store.Attributes(from, 128))
@@ -1596,7 +1596,7 @@ U Session::Information(U handle, const Node *&node) const
     node = file ? store.Get(file->node) : nullptr;
     return !file ? 6 : file->node == Invalid ? 21 : 0;
 }
-U Session::Copy(const char *source, const char *destination, bool fail_if_exists)
+U Session::Copy(const char *source, const char *destination, bool fail_if_exists, Waiter *waiter)
 {
     char from[260], to[260];
     U error = FullPath(source, from);
@@ -1605,7 +1605,9 @@ U Session::Copy(const char *source, const char *destination, bool fail_if_exists
     U source_id, destination_id;
     error = store.Lookup(from, source_id);
     if (error) return error;
-    const auto &node = store.nodes[source_id];
+    // A copy of what the source is: the wait below lets others change it.
+    struct { U size, attributes; TimeStamp written; } const node = {
+        store.nodes[source_id].size, store.nodes[source_id].attributes, store.nodes[source_id].times[2]};
     U target_error = store.Lookup(to, destination_id);
     // KERNEL32/293: copying a path onto itself is ERROR_FILE_EXISTS.
     if (!target_error && source_id == destination_id) return 80;
@@ -1627,7 +1629,8 @@ U Session::Copy(const char *source, const char *destination, bool fail_if_exists
         const U block = large ? wanted : U(sizeof local);
         for (U remaining = node.size; remaining && !error;) {
             U want = remaining < block ? remaining : block, got = 0, done = 0;
-            error = Read(input, buffer, want, got);
+            if (waiter && remaining != node.size) waiter->Between();
+            error = Read(input, buffer, want, got, waiter);
             if (!error && !got) error = 1117;
             if (!error) error = Write(output, buffer, got, done);
             if (!error && done != got) error = 112;
@@ -1635,7 +1638,7 @@ U Session::Copy(const char *source, const char *destination, bool fail_if_exists
         }
         ReleaseBuffer(large);
         // 1E1: Get/SetFileTime with only lpLastWriteTime non-null.
-        if (!error) error = SetTime(output, 2, node.times[2]);
+        if (!error) error = SetTime(output, 2, node.written);
         Close(output);
         if (!error) error = store.Attributes(to, node.attributes);
         else {
@@ -1816,7 +1819,7 @@ U Session::Lock(U handle,unsigned long long first,unsigned long long size,bool u
 // A file of the tree up to this size is fetched whole on its first read and
 // served from memory; a larger one is read where it lies.
 constexpr U LowerInPlace = 4u * 1024 * 1024;
-U Session::Read(U handle, void *out, U size, U &done)
+U Session::Read(U handle, void *out, U size, U &done, Waiter *waiter)
 {
     done = 0;
     auto *h = Handle(handle);
@@ -1841,11 +1844,34 @@ U Session::Read(U handle, void *out, U size, U &done)
             return 3;
         const U want = size < n.size - h->cursor->position ? size : n.size - h->cursor->position;
         U got = 0;
-        const U error = backend->Read(path, h->cursor->position, out, want, got);
-        if (error)
-            return error;
+        const U from = h->cursor->position, id = h->node;
+        auto *reading = waiter && store.DriveType(path[0]) == Volume::Cdrom ? backend->Begin(path, from, want) : nullptr;
+        if (reading)
+        {
+            // Another thread that reads the same file goes on behind this read.
+            const auto identity = n.identity;
+            h->cursor->position = from + want;
+            waiter->Wait(*reading);
+            const U error = reading->Result(out, got);
+            delete reading;
+            h = Handle(handle);
+            if (!h)
+                return 6;
+            if (h->node != id || store.nodes[id].identity != identity)
+                return 21;
+            if (h->cursor->position == from + want)
+                h->cursor->position = from + (error ? 0 : got);
+            if (error)
+                return error;
+        }
+        else
+        {
+            const U error = backend->Read(path, from, out, want, got);
+            if (error)
+                return error;
+            h->cursor->position += got;
+        }
         done = got;
-        h->cursor->position += got;
         // The access date stays in the node table until other metadata is
         // written back; a read must not cost a sidecar update.
         if (got)

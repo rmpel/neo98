@@ -9,6 +9,7 @@ of the drive:
 | Windows | DirectX | `DDRAW.DLL`, `DSOUND.DLL` |
 | --- | --- | --- |
 | Windows 98 SE as setup installs it | 6.1 | 4.06.03.0518 |
+| Windows 98 SE with DirectX 8.1 | 8.1 | 4.08.01.0881 |
 | Windows 98 SE with DirectX 9.0c | 9.0c | 4.09.00.0904 |
 | Windows 95 OSR2 | 3 | 4.03.00.1096 |
 
@@ -41,6 +42,49 @@ sound card, and with the same DLLs on this port.
   primary formats (2Fh) and no hardware voices, a buffer asked for in
   hardware is `DSERR_INVALIDCALL`, buffers in software work.
   `tools/test_dsound_voice_capacity_host.py` checks exactly that there.
+
+## Programs with the Direct3D of DirectX 5 and older
+
+The runtime of Windows 98 SE leaves two things to the driver of the card when
+a program makes its device with `IDirect3D2` or older:
+
+- **Texture formats.** Such a program looks for the red, green and blue mask
+  of every format it is told, and some never end the search in the empty mask
+  of a compressed format. The driver names the compressed
+  formats last and takes them from the list while the device made last is one
+  of DirectX 5 or older (`Application::HalOfferFormats`); the devices of
+  DirectX 6 and later see all of them. The runtime of DirectX 7 does the same
+  by itself. Test: `tools/test_old_texture_formats_host.py`.
+- **Texture states.** The render states for the filters, the addressing, the
+  border colour and the bias of the mip levels (`D3DRENDERSTATE_TEXTUREMAG`,
+  `TEXTUREMIN`, `TEXTUREADDRESS`, `TEXTUREADDRESSU` and `V`, `BORDERCOLOR`,
+  `MIPMAPLODBIAS`, `ANISOTROPY`) reach the driver untranslated. The driver
+  takes them as the states of stage 0. The names of `TEXTUREMIN` put the
+  filter between the mip levels first: `MIPLINEAR` is a linear filter within
+  the nearest level, `LINEARMIPNEAREST` the nearest pixel mixed from two
+  levels. Test: `tools/test_old_texture_states_host.py`, which compares the
+  pictures with those of the same filters set by stage.
+
+Programs of that time also ask the processor for its maker instead of its
+abilities and use 3DNow! on everything that says `AuthenticAMD`. An AMD
+processor without 3DNow!, which is every one since 2011, therefore answers
+`CPUID` with the other maker's name, where the processor lets the host answer
+at all (`NativeCpu::CpuidInstruction` in `tools/host_native_cpu.cpp`).
+
+## Direct3D 8 and the records DDRAW frees
+
+DDRAW builds the record of every texture and buffer of Direct3D 8 and 9 for
+one call of the driver (`CreateSurfaceEx`) and frees it right after, except
+those of the flipping chain. The driver keeps copies of them and has to know
+whose surface it is given. The runtime of DirectX 9 tells its version
+(`D3DGDI2_TYPE_DXVERSION`); the `D3D8.DLL` of DirectX 8.0 and 8.1 asks for
+the capabilities and the formats only. What marks its objects is a flag DDRAW
+sets in the record of the DirectDraw object (200000h in `dwLocalFlags`):
+measured with DirectX 8.1, 0022252Fh for Direct3D 8 and 0002152Fh for
+Direct3D 7 (`Application::HalRuntime8`). It also tells the two apart in a
+program that uses both. Test: `tools/test_d3d8_runtime_host.py`, with the
+DirectX 8.1 of `tools/dx8_tree.py` and the DirectX 9.0c of
+`tools/dx9_tree.py`.
 
 ## A card without bump mapping
 

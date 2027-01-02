@@ -54,7 +54,7 @@ def drive_for(out: Path) -> Path:
 
 
 def run(out: Path, binary: Path, drive: Path, program: str, result: str, seconds: int = 120,
-        desktop: str = '800x600', env_extra=None):
+        desktop: str = '800x600', env_extra=None, arguments=()):
     """Runs C:\\PROGRAM; the lines of C:\\RESULT and the host's log."""
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', NEO98_HOST_DEADLINE=str(seconds),
                NEO98_SETTINGS_DIR=str(out / 'settings'), NEO98_LOG_DIR=str(out / 'logs'), **(env_extra or {}))
@@ -63,7 +63,7 @@ def run(out: Path, binary: Path, drive: Path, program: str, result: str, seconds
     with (out / 'log.txt').open('wb') as log:
         subprocess.run([str(binary), '-', 'C:\\WINDOWS\\FONTS\\VGAFIX.FON', '--exe', program, '--quiet',
                         '--desktop', desktop, '--system-tree', str(drive), '--drive-c', str(drive),
-                        '--registry', str(out / 'c.registry'), '--crash-report-dir', str(out / 'reports')],
+                        '--registry', str(out / 'c.registry'), '--crash-report-dir', str(out / 'reports'), *arguments],
                        cwd=out, env=env, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                        timeout=seconds + 120)
     written = win98_c.path(result, drive)

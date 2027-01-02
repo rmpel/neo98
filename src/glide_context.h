@@ -209,6 +209,7 @@ class Context
     bool dirty = true;
     std::vector<Gpu::GlideVertex> pending;
     unsigned pending_primitive = 0;
+    template <class F> void EachKept(F field);
     unsigned error_callback = 0;
     unsigned long long triangles_in = 0, triangles_out = 0;
     // NEO98_TRACE_GLIDE: what one frame did, written at its swap.
