@@ -22,6 +22,9 @@ struct TrackSession
     Gdi::RECT origin = {}, rect = {};
     int anchor_x = 0, anchor_y = 0;
     bool keyboard = false, moved = false;
+    // A press on the caption is a drag only when the pointer leaves the
+    // rectangle of DragDetect around it; until then nothing is drawn or sent.
+    bool detect = false;
     int min_width = 0, min_height = 0, max_width = 0, max_height = 0;
     // Scrollbar. `part` is USER's word at data 0E2Ah, `zone` the drag tolerance
     // rectangle for a thumb and the pressed region for everything else.
@@ -294,9 +297,9 @@ void EndTrack(bool cancel)
     if (!track.kind) return;
     const unsigned kind = track.kind;
     const HWND window = track.window;
-    const unsigned edge = track.edge;
-    const Gdi::RECT rect = track.rect;
-    const bool moved = track.moved;
+    const Gdi::RECT rect = cancel ? track.origin : track.rect;
+    const bool detect = track.detect;
+    track.detect = false;
     track.cancelled = cancel;
     track.finished = true;
     track.kind = TrackNone;
@@ -312,7 +315,7 @@ void EndTrack(bool cancel)
     if (kind == TrackScroll && part == Win98ScrollTrack::Thumb && !track.control)
         PaintScrollBars(window, track.vertical ? 2u : 1u);
     // Erase the outline, release pointer clipping, then unlock the screen.
-    if (kind != TrackScroll) { OutlineErase(); ClipDragPointer(nullptr); OutlineUnlock(); }
+    if (kind != TrackScroll && !detect) { OutlineErase(); ClipDragPointer(nullptr); OutlineUnlock(); }
     // The release runs where the input is routed; the capture is in the
     // queue of the tracked window.
     CaptureOperation(9, window);
@@ -334,11 +337,26 @@ void EndTrack(bool cancel)
         return;
     }
     if (!IsWindow(window)) return;
-    if (!cancel && moved && frame_commit)
+    // A press that did not become a drag brings the window to the top
+    // (HWND_TOP, SWP_NOSIZE | SWP_NOMOVE) and sends neither
+    // WM_ENTERSIZEMOVE nor WM_EXITSIZEMOVE.
+    if (detect)
+    {
+        if (!cancel && frame_commit) frame_commit(CallbackContext(frame_context, window), window, 0, 0, 0, 0, 3);
+        // A click on the caption of a minimized child window opens its
+        // system menu, as the keyboard does with the minus
+        // (tools/minimized_child_fixture.c).
+        if (!cancel)
+            if (const auto *w = Find(window); w && MinimizedChild(*w)) PostMessage(window, 0x112, 0xf100, '-');
+        return;
+    }
+    // USER sets the place in any case. Esc puts the window back where the drag
+    // began, which counts when its contents were shown while dragging.
+    if (frame_commit)
         frame_commit(CallbackContext(frame_context, window), window, rect.left, rect.top,
-                     rect.right - rect.left, rect.bottom - rect.top, edge ? 0x14u : 0x15u);
+                     rect.right - rect.left, rect.bottom - rect.top, kind == TrackSize ? 0u : 1u);
+    if (const auto *w = Find(window); w && !cancel && MinimizedChild(*w)) KeepMinimizedPlace(window, true);
     if (IsWindow(window)) TrackSend(window, 0x232, 0, 0); // WM_EXITSIZEMOVE
-    (void)edge;
 }
 // The drag rectangle after a pointer move, with the guest's WM_SIZING/WM_MOVING
 // answer applied.
@@ -382,9 +400,49 @@ void TrackTo(int x, int y)
             if (frame_commit)
                 frame_commit(CallbackContext(frame_context, track.window), track.window,
                              track.rect.left, track.rect.top, track.rect.right - track.rect.left,
-                             track.rect.bottom - track.rect.top, track.edge ? 0x14u : 0x15u);
+                             track.rect.bottom - track.rect.top, track.edge ? 0u : 1u);
         }
     }
+}
+// The drag begins: the tracking limits, the clipped pointer, the outline and
+// WM_ENTERSIZEMOVE. False when the window or the drag is gone.
+bool BeginDrag()
+{
+    const HWND h = track.window;
+    auto *w = Find(h);
+    if (!w) return false;
+    // USER asks with WM_GETMINMAXINFO before it sends WM_ENTERSIZEMOVE, and
+    // a minimized window not at all.
+    if (!(w->style & 0x20000000))
+    {
+        Win98MinMax::Info info = {};
+        if (MinMaxDefaults(h, info) && MinMaxAdjust(h, info))
+        {
+            track.min_width = info.min_track.x; track.min_height = info.min_track.y;
+            track.max_width = info.max_track.x; track.max_height = info.max_track.y;
+        }
+        if (frame_rect)
+        {
+            Gdi::RECT limits = {track.min_width, track.min_height, track.max_width, track.max_height};
+            if (TrackRectMessage(h, 0x24, 0, limits))
+            {
+                track.min_width = limits.left; track.min_height = limits.top;
+                track.max_width = limits.right; track.max_height = limits.bottom;
+            }
+        }
+        if (track.kind == TrackNone || !(w = Find(h))) return false;
+    }
+    track.clip = DragLimit(*w);
+    ClipDragPointer(&track.clip);
+    // Win98 without "show window contents while dragging" draws an inverted
+    // frame and moves the window only on release. The local install has
+    // DragFullWindows set to "0", so this is the mode the desktop runs in.
+    if (!FullDrag()) OutlineBegin(h, *w);
+    // USER sends WM_ENTERSIZEMOVE before it takes the capture.
+    TrackSend(h, 0x231, 0, 0);
+    if (!IsWindow(h) || track.kind == TrackNone) return false;
+    CaptureOperation(1, h, 0);
+    return track.kind != TrackNone;
 }
 // The pointer moved over a tracked scrollbar.
 void TrackScrollTo(int x, int y)
@@ -450,7 +508,10 @@ bool ScrollTrackPosition(HWND h, unsigned bar, unsigned &position)
 bool FrameTrackActive() { return track.kind != TrackNone; }
 // USER reads the "in move/size loop" flag at its data 1022h and the
 // window at 756h. GetGUIThreadInfo reports both as GUI_INMOVESIZE.
-HWND SizeMoveWindow() { return track.kind == TrackMove || track.kind == TrackSize ? track.window : 0; }
+HWND SizeMoveWindow()
+{
+    return (track.kind == TrackMove || track.kind == TrackSize) && !track.detect ? track.window : 0;
+}
 // USER arms a system timer (id -2) for the arrow and page repeat. The native
 // scheduler has no timer list of its own for this, so a waiting tracker keeps
 // its thread runnable while its repeat is due.
@@ -507,9 +568,10 @@ bool FrameTrackMessage(const Message &m)
     if (m.message == 0x100 || m.message == 0x104)
     {
         if (m.wparam == 0x1b) { EndTrack(true); return true; }
+        if (track.detect) return true;
         if (m.wparam == 0x0d) { EndTrack(false); return true; }
-        if (track.kind != TrackScroll && track.keyboard &&
-            m.wparam >= 0x25 && m.wparam <= 0x28)
+        // The arrow keys move the pointer in a drag of the mouse, too.
+        if (track.kind != TrackScroll && m.wparam >= 0x25 && m.wparam <= 0x28)
         {
             if (track.kind == TrackSize && !track.edge)
             {
@@ -517,6 +579,21 @@ bool FrameTrackMessage(const Message &m)
                 Win98SizeMove::Rect r{track.rect.left, track.rect.top, track.rect.right, track.rect.bottom};
                 Win98SizeMove::KeyboardAnchor(r, track.edge, track.anchor_x, track.anchor_y);
                 WarpPointer(track.anchor_x, track.anchor_y);
+                return true;
+            }
+            // An arrow across the edge chosen so far takes its corner: the
+            // pointer goes to the other edge, and nothing grows yet.
+            const bool upright = m.wparam == 0x26 || m.wparam == 0x28;
+            if (track.edge && !(upright ? Win98SizeMove::MovesTop(track.edge) || Win98SizeMove::MovesBottom(track.edge)
+                                        : Win98SizeMove::MovesLeft(track.edge) || Win98SizeMove::MovesRight(track.edge)))
+            {
+                track.edge = Win98SizeMove::EdgeFromKey(track.edge, m.wparam);
+                Win98SizeMove::Rect r{track.rect.left, track.rect.top, track.rect.right, track.rect.bottom};
+                int corner_x = 0, corner_y = 0;
+                Win98SizeMove::KeyboardAnchor(r, track.edge, corner_x, corner_y);
+                if (upright) { track.anchor_y = corner_y; corner_x = mouse_x; }
+                else { track.anchor_x = corner_x; corner_y = mouse_y; }
+                WarpPointer(corner_x, corner_y);
                 return true;
             }
             // Each arrow moves the edge or the window by 9 pixels in Windows
@@ -560,12 +637,24 @@ bool FrameTrackRouteInput(const InputPacket &p)
     }
     if (p.kind != 2) return true;
     if (!IsWindow(track.window)) { EndTrack(true); return true; }
-    if (p.moved)
+    const bool released = (p.changed & ~p.buttons & 1) != 0;
+    if (p.moved && track.detect)
     {
-        if (track.kind == TrackScroll) TrackScrollTo(p.x, p.y);
-        else TrackTo(p.x, p.y);
+        // The rectangle of DragDetect: SM_CXDRAG and SM_CYDRAG to each side.
+        const int dx = p.x - track.anchor_x, dy = p.y - track.anchor_y;
+        const int cx = settings.metrics[68], cy = settings.metrics[69];
+        if (dx < -cx || dx >= cx || dy < -cy || dy >= cy)
+        {
+            CaptureOperation(9, track.window);
+            track.detect = false;
+            if (!BeginDrag()) { EndTrack(true); return true; }
+        }
     }
-    if (p.changed & ~p.buttons & 1) EndTrack(false);
+    if (track.kind == TrackScroll) { if (p.moved) TrackScrollTo(p.x, p.y); }
+    // The release reports the rectangle once more, as any mouse message does.
+    // The pointer put on its anchor before the loop runs is no step.
+    else if (track.running && !track.detect && (released || p.moved)) TrackTo(p.x, p.y);
+    if (released) EndTrack(false);
     else if (p.buttons & 2) EndTrack(true); // the right button cancels a drag
     return true;
 }
@@ -577,8 +666,11 @@ bool BeginSizeMove(HWND h, unsigned command, bool mouse, int x, int y)
 {
     auto *w = Find(h);
     if (!w || track.kind != TrackNone || !frame_loop) return false;
-    if (w->style & 0x21000000) return false;          // minimized or maximized do not track
+    // Maximized windows do not track, and of the minimized ones only the
+    // icon of an MDI child is there to be moved.
+    if (w->style & 0x01000000) return false;
     const bool sizing = (command & 0xfff0) == 0xf000;
+    if ((w->style & 0x20000000) && (sizing || !w->parent)) return false;
     const unsigned low = command & 15;
     unsigned edge = sizing && low && low <= 8 ? low : 0;
     if (sizing && !(w->style & 0x40000)) return false; // no WS_THICKFRAME, no SC_SIZE
@@ -590,39 +682,24 @@ bool BeginSizeMove(HWND h, unsigned command, bool mouse, int x, int y)
     track.origin = track.rect = {o.x, o.y, o.x + w->width, o.y + w->height};
     track.keyboard = !mouse;
     track.anchor_x = x; track.anchor_y = y;
-    track.clip = DragLimit(*w);
-    ClipDragPointer(&track.clip);
-    // Win98 without "show window contents while dragging" draws an inverted
-    // frame and moves the window only on release. The local install has
-    // DragFullWindows set to "0", so this is the mode the desktop runs in.
-    if (!FullDrag()) OutlineBegin(h, *w);
-    // USER sends WM_ENTERSIZEMOVE before it takes the capture.
-    TrackSend(h, 0x231, 0, 0);
-    if (!IsWindow(h) || track.kind == TrackNone) { EndTrack(true); return true; }
-    CaptureOperation(1, h, 0);
-    // The tracking limits come from WM_GETMINMAXINFO, which the original asks
-    // for inside its per-move recompute, after the loop has already started.
-    Win98MinMax::Info info = {};
-    if (MinMaxDefaults(h, info) && MinMaxAdjust(h, info))
+    if (mouse && !sizing)
     {
-        track.min_width = info.min_track.x; track.min_height = info.min_track.y;
-        track.max_width = info.max_track.x; track.max_height = info.max_track.y;
+        track.detect = true;
+        CaptureOperation(1, h, 0);
+        if (!IsWindow(h) || track.kind == TrackNone) { EndTrack(true); return true; }
     }
-    if (frame_rect)
-    {
-        Gdi::RECT limits = {track.min_width, track.min_height, track.max_width, track.max_height};
-        if (TrackRectMessage(h, 0x24, 0, limits))
-        {
-            track.min_width = limits.left; track.min_height = limits.top;
-            track.max_width = limits.right; track.max_height = limits.bottom;
-        }
-    }
-    if (!IsWindow(h) || track.kind == TrackNone) { EndTrack(true); return true; }
+    else if (!BeginDrag()) { EndTrack(true); return true; }
     if (track.keyboard)
     {
         Win98SizeMove::Rect r{track.rect.left, track.rect.top, track.rect.right, track.rect.bottom};
         Win98SizeMove::KeyboardAnchor(r, edge, track.anchor_x, track.anchor_y);
         WarpPointer(track.anchor_x, track.anchor_y);
+        if (track.kind == TrackNone) return true;
+    }
+    // A size drag shows the window its rectangle before the first step.
+    else if (track.edge)
+    {
+        TrackTo(x, y);
         if (track.kind == TrackNone) return true;
     }
     track.running = true;

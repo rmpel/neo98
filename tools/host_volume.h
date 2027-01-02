@@ -27,6 +27,7 @@
 #include "../src/system_tree.h"
 #include "host_cd_disc.h"
 #include "host_cd_image.h"
+#include "host_slow_reads.h"
 #include "../src/win98_short_alias.h"
 #include <algorithm>
 #include <cerrno>
@@ -378,11 +379,29 @@ class Drive final : public Volume::Backend
         const int file = Handle(place.host, false);
         if (file < 0)
             return 5;
+        if (!writable)
+            return desk.Measure([&] { return Bytes(file, offset, buffer, size, done); });
         const ssize_t got = pread(file, buffer, size, off_t(offset));
         if (got < 0)
             return 30;
         done = U(got);
         return 0;
+    }
+    // A read of a CD in a slow drive, on a thread of its own. It has a handle
+    // of its own too: the disc may be taken out meanwhile.
+    Volume::Reading *Begin(const char *absolute, U offset, U size) override
+    {
+        if (writable || !desk.Slow())
+            return nullptr;
+        Guard guard(gate);
+        Place place;
+        if (!Locate(absolute, place) || !place.record || place.record->tombstone)
+            return nullptr;
+        const int shared = Handle(place.host, false), file = shared < 0 ? -1 : dup(shared);
+        if (file < 0)
+            return nullptr;
+        const std::shared_ptr<void> end(nullptr, [file](void *) { close(file); });
+        return desk.Begin(size, [file, end, offset](void *out, U wanted, U &done) { return Bytes(file, offset, out, wanted, done); });
     }
     U Write(const char *absolute, U offset, const void *buffer, U size, U &done) override
     {
@@ -853,6 +872,16 @@ class Drive final : public Volume::Backend
     };
     std::vector<Reader> readers;
     unsigned long reads = 0;
+    HostSlowReads::Desk desk;
+    static U Bytes(int file, U offset, void *out, U size, U &done)
+    {
+        HostSlowReads::Brake(size);
+        const ssize_t got = pread(file, out, size, off_t(offset));
+        if (got < 0)
+            return 30;
+        done = U(got);
+        return 0;
+    }
     // Whether the tree below shows through in the directory `relative` of
     // this layer: not below a directory made anew in place of a removed one.
     bool Shows(const std::string &relative)

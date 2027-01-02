@@ -437,3 +437,27 @@ got its update region in the wrong place. The region is now set in device units
 (`Gdi::IntersectVisibleRegion`), and a region given to `GetDCEx` with
 `DCX_EXCLUDERGN` belongs to it instead of to the clip region of the program.
 Test: `tools/test_held_dc_origin_host.py`.
+
+## Moving and sizing with the mouse
+
+Measured with `tools/child_drag_fixture.c` in Windows 98 SE under QEMU
+(`tools/child_drag_windows98.txt`, `tools/test_child_drag_host.py`).
+`src/user_frame_track.inc` does the same.
+
+- `SC_MOVE` with the mouse (the low four bits of `wParam` are not 0) waits in
+  `DragDetect` first. Until the pointer leaves that small rectangle nothing is
+  drawn or sent. A click that does not become a drag only brings the window to
+  the top: `SetWindowPos` with `HWND_TOP`, `SWP_NOSIZE | SWP_NOMOVE`.
+- Then come `WM_GETMINMAXINFO`, `WM_ENTERSIZEMOVE`, `WM_MOVING` or `WM_SIZING`
+  for every step and once more for the release, `SetWindowPos` with `HWND_TOP`
+  and `WM_EXITSIZEMOVE`. `SC_SIZE` starts at once, with a `WM_SIZING` of the
+  rectangle as it is.
+- The window hangs on the point of the last message (`GetMessagePos`), not on
+  `lParam`: programs that let a window without a caption be dragged send
+  `SC_MOVE | HTCAPTION` with 0.
+- Child windows move and size the same way, an MDI child and any window in it.
+  The rectangles of the messages are on the screen, the pointer stays in the
+  client area of the parent, and the new place counts there.
+- The arrow keys work in a drag of the mouse as well. When a window is sized
+  with the keyboard, the first arrow across the chosen edge takes the corner.
+- Esc puts the window back.

@@ -1493,12 +1493,17 @@ static HRESULT WINAPI DeviceSetRender(void *face, D3DRENDERSTATETYPE state, DWOR
         if (value < 1 || value > 6)
             return DDERR_INVALIDPARAMS;
         d->legacy_render[state] = value;
+        /* The word before MIP names the filter between the levels, the one
+           after it the filter within a level: MIPLINEAR is bilinear. */
         IDirect3DDevice7_SetTextureStageState(d->core, 0, D3DTSS_MINFILTER,
-                                              value == 1 || value == 3 || value == 4 ? D3DTFN_POINT : D3DTFN_LINEAR);
+                                              value == D3DFILTER_NEAREST || value == D3DFILTER_MIPNEAREST ||
+                                                      value == D3DFILTER_LINEARMIPNEAREST
+                                                  ? D3DTFN_POINT
+                                                  : D3DTFN_LINEAR);
         return IDirect3DDevice7_SetTextureStageState(d->core, 0, D3DTSS_MIPFILTER,
-                                                     value < 3                  ? D3DTFP_NONE
-                                                     : value == 3 || value == 5 ? D3DTFP_POINT
-                                                                                : D3DTFP_LINEAR);
+                                                     value <= D3DFILTER_LINEAR      ? D3DTFP_NONE
+                                                     : value <= D3DFILTER_MIPLINEAR ? D3DTFP_POINT
+                                                                                    : D3DTFP_LINEAR);
     }
     if (state == D3DRENDERSTATE_WRAPU || state == D3DRENDERSTATE_WRAPV)
     {
