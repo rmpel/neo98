@@ -302,6 +302,22 @@ unsigned Application::MouseActivate(unsigned hwnd, unsigned hit, unsigned messag
     const unsigned root = Win98Activation::Root(e, hwnd);
     if (!root || root == User::GetDesktopWindow() || WindowQueue(hwnd).active == hwnd)
         return 0;
+    // A press of the left button on an MDI child, or on a window in it, makes
+    // it the active child first (tools/minimized_child_fixture.c).
+    if (message == 0x201)
+    {
+        unsigned child = hwnd;
+        for (unsigned n = 0; child && !(User::ExtendedStyle(child) & 0x40) && n < User::WindowCapacity; ++n)
+            child = (User::Style(child) & 0xc0000000u) == 0x40000000u ? User::Parent(child) : 0;
+        const auto *client = child ? MdiRecord(User::Parent(child), false) : nullptr;
+        if (client && client->active != child)
+        {
+            const unsigned position[] = {child, 0, 0, 0, 0, 0, 3}; // SWP_NOSIZE|SWP_NOMOVE
+            Api("SetWindowPos", position);
+            if (state == Failed || state == Exited || !User::IsWindow(hwnd))
+                return 1;
+        }
+    }
     const unsigned word = Send(hwnd, 0x21, root, (hit & 0xffff) | (message << 16)) & 0xffff;
     const int answer = int(word) - (word & 0x8000 ? 0x10000 : 0);
     if (ActivationTrace())
@@ -1604,7 +1620,7 @@ unsigned Application::DefaultWindowMessage(unsigned hwnd, unsigned message, unsi
     // every other command carries the hit code in its low bits.
     if (message == 0xa1)
     {
-        if (wp >= 10 && wp <= 17) { TailOfGate(TailResult); return Send(hwnd, 0x112, wp - 0x1009, lp); } // SC_SIZE|WMSZ
+        if (wp >= 10 && wp <= 17) { TailOfGate(TailResult); return Send(hwnd, 0x112, 0xf000 | (wp - 9), lp); } // SC_SIZE|WMSZ
         if (wp == 2)
         {
             // For a caption press, the top-level
@@ -1660,14 +1676,19 @@ unsigned Application::DefaultWindowMessage(unsigned hwnd, unsigned message, unsi
         if (kept) PopHostFrame();
         return 0;
     }
-    if (message == 0x112 && ((wp & 0xfff0) == 0xf010 || (wp & 0xfff0) == 0xf000) &&
-        (User::Style(hwnd) & 0xc0000000) != 0x40000000)
+    if (message == 0x112 && ((wp & 0xfff0) == 0xf010 || (wp & 0xfff0) == 0xf000))
     {
+        // Child windows as well: an MDI child, the form in the designer of
+        // Visual Basic (tools/child_drag_fixture.c).
         // USER into the modal loop. A nonzero hit
         // nibble means the mouse started it, zero the system menu or a key.
         // Without "show window contents while dragging" USER draws an inverted
         // frame and moves the window on release.
         const bool mouse = (wp & 15) != 0;
+        // The drag holds the window where the pointer was for the last
+        // message, whatever lParam says: programs that let a window without a
+        // caption be dragged send SC_MOVE | HTCAPTION with 0 there.
+        if (mouse) lp = Api("GetMessagePos", nullptr);
         const bool kept = TakeFresh() && PushHostFrame(HostSizeMove);
         // Finish the window's pending paints before the outline locks the
         // desktop. A paint handler may skip drawing with an empty clip and

@@ -2374,7 +2374,7 @@ int main(int real_argc, char **real_argv)
         }
     };
     // The window of a game machine carries the name of its game.
-    static const std::string window_name = game_machine_folder.empty() ? std::string("NeoNT4 - Windows Me on ARM64")
+    static const std::string window_name = game_machine_folder.empty() ? std::string("NeoNT4 - Windows NT on ARM64")
                                                                        : HostGameMachine::Leaf(game_machine_folder);
     SDL_Window *window = SDL_CreateWindow(window_name.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                           800 * scale, 600 * scale,

@@ -243,7 +243,7 @@ def shortcut(target, folder, comment):
     # file size, icon index, SW_SHOWNORMAL, hot key and reserved words.
     header = struct.pack('<I16sIIQQQIIIHHII', 0x4c, bytes.fromhex('0114020000000000c000000000000046'), flags, 0x20,
                          0, 0, 0, 0, 0, 1, 0, 0, 0, 0)
-    # From C:\WINDOWS\Start Menu\Programs\Accessories\Multimedia: five folders up.
+    # From C:\WINDOWS\Start Menu\Programs\Accessories\Multimedia, or the group of another language: five folders up.
     relative = '..\\' * 5 + target[3:]
     return header + info + text(comment) + text(relative) + text(folder) + struct.pack('<I', 0)
 

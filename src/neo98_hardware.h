@@ -30,7 +30,7 @@ constexpr char OemInfo[] =
     "Model=" NEO98_HARDWARE_MODEL "\r\n"
     "[Support Information]\r\n"
     "Line1=NeoNT4\r\n"
-    "Line2=Windows Me programs on " NEO98_HARDWARE_HOSTS ".\r\n"
+    "Line2=Windows NT programs on " NEO98_HARDWARE_HOSTS ".\r\n"
     "Line3=Source code and bug reports on GitHub:\r\n"
     "Line4=See README.md for project information.\r\n";
 // The display adapter. "*NEO9800" has the form of an EISA identifier, three

@@ -84,6 +84,8 @@ enum
     X(void, grGlideGetVersion, (char *), "_grGlideGetVersion@4") \
     X(int, grSstQueryHardware, (void *), "_grSstQueryHardware@4") \
     X(void, grSstSelect, (int), "_grSstSelect@4") \
+    X(void, grGlideGetState, (void *), "_grGlideGetState@4") \
+    X(void, grGlideSetState, (const void *), "_grGlideSetState@4") \
     X(int, grSstWinOpen, (U, int, int, int, int, int, int), "_grSstWinOpen@28") \
     X(void, grBufferClear, (U, U, U), "_grBufferClear@12") \
     X(void, grBufferSwap, (int), "_grBufferSwap@4") \
@@ -195,6 +197,38 @@ static void decal(void)
     grColorCombine(FUNCTION_SCALE_OTHER, FACTOR_ONE, LOCAL_ITERATED, OTHER_TEXTURE, 0);
     grAlphaCombine(FUNCTION_LOCAL, FACTOR_ZERO, LOCAL_ITERATED, OTHER_ITERATED, 0);
     grTexCombine(TMU0, FUNCTION_LOCAL, FACTOR_ZERO, FUNCTION_LOCAL, FACTOR_ZERO, 0, 0);
+}
+
+/* GrState: two states kept in turn, the first through a copy the program makes
+   of it, as MiniGL drivers do. The green one draws in the left half only. */
+static void kept_states(void)
+{
+    static U first[78], copy[78], second[78];
+    unsigned short pixels[4];
+    U i, turn;
+    plain();
+    grColorCombine(FUNCTION_LOCAL, FACTOR_ZERO, LOCAL_CONSTANT, OTHER_ITERATED, 0);
+    grConstantColorValue(0xff00ff00);
+    grClipWindow(0, 0, 320, 480);
+    grGlideGetState(first);
+    for (i = 0; i < 78; ++i) { copy[i] = first[i]; first[i] = 0; }
+    grConstantColorValue(0xffff0000);
+    grClipWindow(0, 0, 640, 480);
+    grGlideGetState(second);
+    grColorMask(0, 0);
+    for (turn = 0; turn < 3; ++turn)
+    {
+        grGlideSetState(second);
+        grBufferClear(0x0000ff, 0, 0);
+        if (turn != 1) grGlideSetState(copy);
+        rect(0, 0, 640, 480, 0xffffff, 255, 0, 1);
+        if (!grLfbReadRegion(BUFFER_BACK, 100, 100, 1, 1, 2, &pixels[0]) ||
+            !grLfbReadRegion(BUFFER_BACK, 500, 100, 1, 1, 2, &pixels[2])) fail(13);
+        number(turn == 0 ? "state_first" : turn == 1 ? "state_second" : "state_again", (U)pixels[0] << 16 | pixels[2]);
+    }
+    /* A structure nobody filled changes nothing. */
+    grGlideSetState(first);
+    grGlideSetState(second);
 }
 
 /* Texture memory contents, built once. */
@@ -519,6 +553,7 @@ void mainCRTStartup(void)
     if (!grLfbLock(LFB_READ, BUFFER_FRONT, LFB_565, ORIGIN_UPPER_LEFT, 0, &lfb)) fail(12);
     number("read_background", *(unsigned short *)((B *)lfb.lfb + 5 * lfb.stride + 5 * 2));
     grLfbUnlock(LFB_READ, BUFFER_FRONT);
+    kept_states();
     number("done", 1);
 
 #ifdef INTERACTIVE

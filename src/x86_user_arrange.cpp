@@ -38,6 +38,9 @@ constexpr unsigned ShowParentClosing = 1, ShowParentOpening = 3;
 // The original also skips a window that carries no "SysCP" checkpoint
 // property, the record ShowWindow writes when it minimizes a window. NEO98 has
 // no such property; being visible and minimized is the whole test here.
+// The icons keep their order: by the row of the grid each is nearest to,
+// counted from the bottom, and in a row from the left
+// (tools/minimized_child_fixture.c).
 unsigned Application::ArrangeIcons(unsigned parent)
 {
     if (!User::IsWindow(parent)) { last_error = 1400; return 0; }
@@ -49,22 +52,51 @@ unsigned Application::ArrangeIcons(unsigned parent)
     const int cx = int(SystemMetric(MetricCxMinimized)), cy = int(SystemMetric(MetricCyMinimized));
     if (dx <= 0 || dy <= 0) { last_error = 87; return 0; }
     // how many icons fit on one line before the next one starts.
-    int per_line = area.bottom / dy;
+    int per_line = area.right / dx;
     if (per_line < 1) per_line = 1;
     int x = area.left, y = area.bottom - dy, left = per_line;
-    unsigned arranged = 0;
+    unsigned arranged = 0, icons = 0;
+    const unsigned above = parent == User::GetDesktopWindow() ? 0 : parent;
+    const auto row = [&](unsigned window) {
+        Gdi::RECT r = {};
+        Gdi::POINT origin = {0, 0};
+        User::GetWindowRect(window, &r);
+        User::ScreenToClient(parent, &origin);
+        const int up = y + dy / 2 - (r.top + origin.y);
+        return Gdi::POINT{r.left + origin.x, up >= 0 ? up / dy : -1};
+    };
     for (unsigned i = 0; i < count; ++i)
     {
-        if (!User::IsWindow(windows[i])) continue;
-        const unsigned style = User::Style(windows[i]);
+        const unsigned window = windows[i];
+        if (!User::IsWindow(window) || User::Parent(window) != above) continue;
+        const unsigned style = User::Style(window);
         if (!(style & StyleVisible) || !(style & StyleMinimize)) continue;
+        const auto at = row(window);
+        unsigned place = icons++;
+        for (; place; --place)
+        {
+            const auto before = row(windows[place - 1]);
+            if (before.y < at.y || (before.y == at.y && before.x <= at.x)) break;
+            windows[place] = windows[place - 1];
+        }
+        windows[place] = window;
+    }
+    // All of them move in one operation, as far as DeferWindowPos reaches.
+    constexpr unsigned Together = 64;
+    unsigned positions[Together][7], waiting = 0;
+    for (unsigned i = 0; i < icons; ++i)
+    {
+        if (!User::IsWindow(windows[i])) continue;
         const unsigned position[] = {windows[i], 0, unsigned(x), unsigned(y),
                                      unsigned(cx), unsigned(cy), ArrangeFlags};
-        Api("SetWindowPos", position);
+        memcpy(positions[waiting++], position, sizeof position);
+        User::KeepMinimizedPlace(windows[i], false);
         ++arranged;
+        if (waiting == Together) { PositionWindows(waiting, positions); waiting = 0; }
         if (--left > 0) x += dx;
         else { left = per_line; x = area.left; y -= dy; }
     }
+    if (waiting) PositionWindows(waiting, positions);
     // Windows 98 answers the number of icons it arranged.
     return arranged;
 }

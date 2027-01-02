@@ -1,0 +1,495 @@
+client 4 23 596 416
+scene caption
+nclbuttondown 2
+syscommand f012
+at press: window 20 20 320 220 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 44 58 344 258
+moving: 64 73 364 273
+at drag: window 20 20 320 220 clip 4 23 596 416
+moving: 64 73 364 273
+capturechanged
+windowposchanging: 60 50 300 200 0001 after top
+windowposchanged: 60 50 300 200 0805
+move 64 73
+exitsizemove
+ends 60 50 360 250 visible 1 minimized 0 below -
+scene corner
+nclbuttondown 17
+syscommand f008
+getminmaxinfo
+entersizemove
+sizing 8: 64 73 364 273
+at press: window 60 50 360 250 clip 4 23 596 416
+sizing 8: 64 73 379 283
+sizing 8: 64 73 394 293
+at drag: window 60 50 360 250 clip 4 23 596 416
+sizing 8: 64 73 394 293
+capturechanged
+windowposchanging: 60 50 330 220 0000 after top
+getminmaxinfo
+windowposchanged: 60 50 330 220 1006
+size 0: 322 193
+exitsizemove
+ends 60 50 390 270 visible 1 minimized 0 below -
+scene top left
+nclbuttondown 13
+syscommand f004
+getminmaxinfo
+entersizemove
+sizing 4: 64 73 394 293
+at press: window 60 50 390 270 clip 4 23 596 416
+sizing 4: 54 68 394 293
+sizing 4: 44 63 394 293
+at drag: window 60 50 390 270 clip 4 23 596 416
+sizing 4: 44 63 394 293
+capturechanged
+windowposchanging: 40 40 350 230 0000 after top
+getminmaxinfo
+windowposchanged: 40 40 350 230 0004
+move 44 63
+size 0: 342 203
+exitsizemove
+ends 40 40 390 270 visible 1 minimized 0 below -
+scene no way
+nclbuttondown 2
+syscommand f012
+at press: window 40 40 390 270 clip 0 0 640 480
+at drag: window 40 40 390 270 clip 0 0 640 480
+capturechanged
+windowposchanging: 0 0 0 0 0003 after top
+ends 40 40 390 270 visible 1 minimized 0 below -
+scene past the edge
+nclbuttondown 2
+syscommand f012
+at press: window 40 40 390 270 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 274 253 624 483
+moving: 475 403 825 633
+at drag: window 40 40 390 270 clip 4 23 596 416
+moving: 475 403 825 633
+capturechanged
+windowposchanging: 471 380 350 230 0001 after top
+windowposchanged: 471 380 350 230 0805
+move 475 403
+exitsizemove
+ends 471 380 821 610 visible 1 minimized 0 below -
+scene escape
+nclbuttondown 2
+syscommand f012
+at press: window 60 50 390 270 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 84 88 414 308
+moving: 104 103 434 323
+at drag: window 60 50 390 270 clip 4 23 596 416
+capturechanged
+windowposchanging: 60 50 330 220 0001 after top
+exitsizemove
+lbuttonup
+ends 60 50 390 270 visible 1 minimized 0 below -
+scene nested caption
+nclbuttondown 2
+syscommand f012
+at press: window 20 20 180 100 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 98 128 258 208
+moving: 108 140 268 220
+at drag: window 20 20 180 100 clip 68 96 390 289
+moving: 108 140 268 220
+capturechanged
+windowposchanging: 40 44 160 80 0001 after top
+windowposchanged: 40 44 160 80 0805
+move 44 67
+exitsizemove
+ends 40 44 200 124 visible 1 minimized 0 below top
+scene nested corner
+nclbuttondown 17
+syscommand f008
+getminmaxinfo
+entersizemove
+sizing 8: 108 140 268 220
+at press: window 40 44 200 124 clip 68 96 390 289
+sizing 8: 108 140 280 228
+sizing 8: 108 140 292 236
+at drag: window 40 44 200 124 clip 68 96 390 289
+sizing 8: 108 140 292 236
+capturechanged
+windowposchanging: 40 44 184 96 0000 after top
+getminmaxinfo
+windowposchanged: 40 44 184 96 1006
+size 0: 176 69
+exitsizemove
+ends 40 44 224 140 visible 1 minimized 0 below top
+scene plain
+syscommand f012
+at press: window 200 20 260 60 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 276 136 336 176
+moving: 284 156 344 196
+at drag: window 200 20 260 60 clip 68 96 390 289
+moving: 284 156 344 196
+capturechanged
+windowposchanging: 216 60 60 40 0001 after top
+windowposchanged: 216 60 60 40 0801
+move 217 61
+exitsizemove
+the command returned
+ends 216 60 276 100 visible 1 minimized 0 below top
+scene plain with another point
+syscommand f012
+at press: window 216 60 276 100 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 279 151 339 191
+moving: 274 146 334 186
+at drag: window 216 60 276 100 clip 68 96 390 289
+moving: 274 146 334 186
+capturechanged
+windowposchanging: 206 50 60 40 0001 after top
+windowposchanged: 206 50 60 40 0805
+move 207 51
+exitsizemove
+the command returned
+ends 206 50 266 90 visible 1 minimized 0 below top
+scene plain as a caption
+nclbuttondown 2
+syscommand f012
+at press: window 206 50 266 90 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 277 139 337 179
+moving: 280 132 340 172
+at drag: window 206 50 266 90 clip 68 96 390 289
+moving: 280 132 340 172
+capturechanged
+windowposchanging: 212 36 60 40 0001 after top
+windowposchanged: 212 36 60 40 0805
+move 213 37
+exitsizemove
+the command returned
+ends 212 36 272 76 visible 1 minimized 0 below top
+scene designer
+nclbuttondown 17
+syscommand f008
+getminmaxinfo
+entersizemove
+sizing 8: 108 140 292 236
+at press: window 40 44 224 140 clip 68 96 712 561
+sizing 8: 108 140 277 226
+sizing 8: 108 140 262 216
+at drag: window 40 44 224 140 clip 68 96 712 561
+sizing 8: 108 140 262 216
+capturechanged
+windowposchanging: 40 44 154 76 0000 after top
+getminmaxinfo
+windowposchanged: 40 44 154 76 100a
+size 0: 146 49
+exitsizemove
+the designer draws again
+ends 40 44 194 120 visible 1 minimized 0 below top
+scene keys move
+syscommand f010
+getminmaxinfo
+entersizemove
+at start: window 60 50 390 270 clip 4 23 596 416
+moving: 73 73 403 293
+moving: 73 73 403 293
+moving: 82 73 412 293
+moving: 82 73 412 293
+moving: 82 82 412 302
+moving: 82 82 412 302
+at keys: window 60 50 390 270 clip 4 23 596 416
+capturechanged
+windowposchanging: 78 59 330 220 0001 after top
+windowposchanged: 78 59 330 220 0805
+move 82 82
+exitsizemove
+ends 78 59 408 279 visible 1 minimized 0 below -
+scene keys size
+syscommand f000
+getminmaxinfo
+entersizemove
+at start: window 78 59 408 279 clip 4 23 596 416
+sizing 2: 82 82 412 302
+sizing 2: 82 82 412 302
+sizing 2: 82 82 421 302
+sizing 2: 82 82 421 302
+sizing 8: 82 82 421 302
+sizing 8: 82 82 421 302
+at keys: window 78 59 408 279 clip 4 23 596 416
+capturechanged
+windowposchanging: 78 59 339 220 0000 after top
+getminmaxinfo
+windowposchanged: 78 59 339 220 1006
+size 0: 331 193
+exitsizemove
+ends 78 59 417 279 visible 1 minimized 0 below -
+scene keys escape
+syscommand f010
+getminmaxinfo
+entersizemove
+at start: window 78 59 417 279 clip 4 23 596 416
+moving: 91 82 430 302
+moving: 91 82 430 302
+moving: 100 82 439 302
+moving: 100 82 439 302
+moving: 100 91 439 311
+moving: 100 91 439 311
+at keys: window 78 59 417 279 clip 4 23 596 416
+capturechanged
+windowposchanging: 78 59 339 220 0001 after top
+exitsizemove
+ends 78 59 417 279 visible 1 minimized 0 below -
+scene without drawing
+syscommand f008
+getminmaxinfo
+entersizemove
+sizing 8: 126 149 280 225
+at start: window 40 44 194 120 clip 86 105 417 298
+sizing 8: 126 149 289 225
+sizing 8: 126 149 289 225
+sizing 8: 126 149 298 225
+sizing 8: 126 149 298 225
+sizing 8: 126 149 298 234
+sizing 8: 126 149 298 234
+at keys: window 40 44 194 120 clip 86 105 417 298
+capturechanged
+windowposchanging: 40 44 172 85 0000 after top
+getminmaxinfo
+windowposchanged: 40 44 172 85 100e
+size 0: 164 58
+exitsizemove
+ends 40 44 212 129 visible 0 minimized 0 below top
+scene minimized
+nclbuttondown 2
+syscommand f012
+at press: window 0 369 160 393 clip 0 0 640 480
+capturechanged
+entersizemove
+moving: 44 362 204 386
+moving: 84 332 244 356
+at drag: window 0 369 160 393 clip 4 23 596 416
+moving: 84 332 244 356
+capturechanged
+windowposchanging: 80 309 160 24 0001 after top
+windowposchanged: 80 309 160 24 0805
+move 80 309
+exitsizemove
+ends 80 309 240 333 visible 1 minimized 1 below -
+restored 78 59 417 279
+minimized again 80 309 240 333
+scene top caption
+nclbuttondown 2
+syscommand f012
+at press: window 100 100 300 220 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 120 115 320 235
+moving: 140 130 340 250
+at drag: window 100 100 300 220 clip 0 0 640 480
+moving: 140 130 340 250
+capturechanged
+windowposchanging: 140 130 200 120 0001 after top
+windowposchanged: 140 130 200 120 0805
+move 144 153
+exitsizemove
+ends 140 130 340 250 visible 1 minimized 0 below -
+scene top corner
+nclbuttondown 17
+syscommand f008
+getminmaxinfo
+entersizemove
+sizing 8: 140 130 340 250
+at press: window 140 130 340 250 clip 0 0 640 480
+sizing 8: 140 130 355 260
+sizing 8: 140 130 370 270
+at drag: window 140 130 340 250 clip 0 0 640 480
+sizing 8: 140 130 370 270
+capturechanged
+windowposchanging: 140 130 230 140 0000 after top
+getminmaxinfo
+windowposchanged: 140 130 230 140 1006
+size 0: 222 113
+exitsizemove
+ends 140 130 370 270 visible 1 minimized 0 below -
+scene top no way
+nclbuttondown 2
+syscommand f012
+at press: window 140 130 370 270 clip 0 0 640 480
+at drag: window 140 130 370 270 clip 0 0 640 480
+capturechanged
+windowposchanging: 0 0 0 0 0003 after top
+ends 140 130 370 270 visible 1 minimized 0 below -
+scene top little way
+nclbuttondown 2
+syscommand f012
+at press: window 140 130 370 270 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 142 132 372 272
+at drag: window 140 130 370 270 clip 0 0 640 480
+moving: 142 132 372 272
+capturechanged
+windowposchanging: 142 132 230 140 0001 after top
+windowposchanged: 142 132 230 140 0805
+move 146 155
+exitsizemove
+ends 142 132 372 272 visible 1 minimized 0 below -
+scene top escape
+nclbuttondown 2
+syscommand f012
+at press: window 142 132 372 272 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 162 147 392 287
+moving: 182 162 412 302
+at drag: window 142 132 372 272 clip 0 0 640 480
+capturechanged
+windowposchanging: 142 132 230 140 0001 after top
+exitsizemove
+lbuttonup
+ends 142 132 372 272 visible 1 minimized 0 below -
+scene top client
+syscommand f012
+at press: window 142 132 372 272 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 152 147 382 287
+moving: 162 162 392 302
+at drag: window 142 132 372 272 clip 0 0 640 480
+moving: 162 162 392 302
+capturechanged
+windowposchanging: 162 162 230 140 0001 after top
+windowposchanged: 162 162 230 140 0805
+move 166 185
+exitsizemove
+the command returned
+ends 162 162 392 302 visible 1 minimized 0 below -
+scene top client with another point
+syscommand f012
+at press: window 162 162 392 302 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 157 152 387 292
+moving: 152 142 382 282
+at drag: window 162 162 392 302 clip 0 0 640 480
+moving: 152 142 382 282
+capturechanged
+windowposchanging: 152 142 230 140 0001 after top
+windowposchanged: 152 142 230 140 0805
+move 156 165
+exitsizemove
+the command returned
+ends 152 142 382 282 visible 1 minimized 0 below -
+scene top client as a caption
+nclbuttondown 2
+syscommand f012
+at press: window 152 142 382 282 clip 0 0 640 480
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 162 157 392 297
+moving: 172 172 402 312
+at drag: window 152 142 382 282 clip 0 0 640 480
+moving: 172 172 402 312
+capturechanged
+windowposchanging: 172 172 230 140 0001 after top
+windowposchanged: 172 172 230 140 0805
+move 176 195
+exitsizemove
+the command returned
+ends 172 172 402 312 visible 1 minimized 0 below -
+scene top client late
+at press: window 172 172 402 312 clip 0 0 640 480
+syscommand f012
+capturechanged
+getminmaxinfo
+entersizemove
+moving: 152 162 382 302
+moving: 132 152 362 292
+at drag: window 172 172 402 312 clip 0 0 640 480
+moving: 132 152 362 292
+capturechanged
+windowposchanging: 132 152 230 140 0001 after top
+windowposchanged: 132 152 230 140 0805
+move 136 175
+exitsizemove
+the command returned
+ends 132 152 362 292 visible 1 minimized 0 below -
+scene top corner no way
+nclbuttondown 17
+syscommand f008
+getminmaxinfo
+entersizemove
+sizing 8: 132 152 362 292
+at press: window 132 152 362 292 clip 0 0 640 480
+sizing 8: 132 152 362 292
+sizing 8: 132 152 362 292
+at drag: window 132 152 362 292 clip 0 0 640 480
+sizing 8: 132 152 362 292
+capturechanged
+windowposchanging: 132 152 230 140 0000 after top
+getminmaxinfo
+exitsizemove
+ends 132 152 362 292 visible 1 minimized 0 below -
+scene top corner escape
+nclbuttondown 17
+syscommand f008
+getminmaxinfo
+entersizemove
+sizing 8: 132 152 362 292
+at press: window 132 152 362 292 clip 0 0 640 480
+sizing 8: 132 152 377 302
+sizing 8: 132 152 392 312
+at drag: window 132 152 362 292 clip 0 0 640 480
+capturechanged
+windowposchanging: 132 152 230 140 0000 after top
+getminmaxinfo
+exitsizemove
+ends 132 152 362 292 visible 1 minimized 0 below -
+scene top keys with the mouse command
+syscommand f008
+getminmaxinfo
+entersizemove
+sizing 8: 132 152 362 292
+at start: window 132 152 362 292 clip 0 0 640 480
+sizing 8: 132 152 371 292
+sizing 8: 132 152 371 292
+sizing 8: 132 152 380 292
+sizing 8: 132 152 380 292
+sizing 8: 132 152 380 301
+sizing 8: 132 152 380 301
+at keys: window 132 152 362 292 clip 0 0 640 480
+capturechanged
+windowposchanging: 132 152 248 149 0000 after top
+getminmaxinfo
+windowposchanged: 132 152 248 149 1006
+size 0: 240 122
+exitsizemove
+ends 132 152 380 301 visible 1 minimized 0 below -
+scene top without the button
+syscommand f012
+at start: window 132 152 380 301 clip 0 0 640 480
+at keys: window 132 152 380 301 clip 0 0 640 480
+the button
+capturechanged
+windowposchanging: 0 0 0 0 0003 after top
+ends 132 152 380 301 visible 1 minimized 0 below -
+done

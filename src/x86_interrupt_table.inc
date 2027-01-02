@@ -129,3 +129,47 @@ bool Application::Ring0Instruction()
     Register(Reg::Eip, at + sizeof code);
     return true;
 }
+// The instructions of the system in a Win32 program, which runs in ring 3
+// with IOPL 0. The processor refuses them all with a general protection
+// fault; the VMM of Windows 98 passes over most of them, and the register they
+// would have filled keeps its value. Measured in Windows 98 SE under QEMU with
+// tools/system_instruction_fixture.c. Tomb Raider III reads CR4 while it finds
+// out about the processor, MSO.DLL of Office XP brackets its own
+// InterlockedCompareExchange for Windows 95 with CLI and STI.
+Application::SystemInstructionResult Application::SystemInstruction()
+{
+    const unsigned at = Register(Reg::Eip);
+    unsigned char code[3] = {};
+    if (Win16Process() || Arm64Process() || !virtual_memory.Access(at, 1, false) || !Read(at, code, 1)) return SystemInstructionResult::Other;
+    unsigned length = 0;
+    if (code[0] == 0xf4 || code[0] == 0xfa || code[0] == 0xfb) length = 1; // HLT, CLI, STI
+    else if (code[0] == 0x0f && virtual_memory.Access(at, 2, false) && Read(at, code, 2))
+    {
+        const bool operand = virtual_memory.Access(at, 3, false) && Read(at, code, 3), memory = code[2] < 0xc0;
+        const unsigned extension = code[2] >> 3 & 7;
+        switch (code[1])
+        {
+        case 0x06: case 0x08: case 0x09: length = 2; break; // CLTS, INVD, WBINVD
+        case 0x20: case 0x22: if (operand) length = 3; break; // MOV from and to CR0 to CR4
+        case 0x21: case 0x23: // MOV from and to a debug register: DR0 to DR3 are there, DR6 and DR7 are passed over
+            if (!operand) break;
+            length = 3;
+            if (extension < 4)
+            {
+                static constexpr int debug[] = {Reg::Dr0, Reg::Dr1, Reg::Dr2, Reg::Dr3};
+                const int general = Reg::Eax + (code[2] & 7);
+                if (code[1] == 0x21) Register(general, Register(debug[extension]));
+                else Register(debug[extension], Register(general));
+            }
+            break;
+        case 0x30: case 0x32: case 0x33: return SystemInstructionResult::Fault; // WRMSR, RDMSR, RDPMC
+        case 0x00: if (operand && (extension == 2 || extension == 3)) return SystemInstructionResult::Fault; break; // LLDT, LTR
+        case 0x01: // LGDT, LIDT, LMSW, INVLPG
+            if (operand && (extension == 6 || (memory && (extension == 2 || extension == 3 || extension == 7)))) return SystemInstructionResult::Fault;
+            break;
+        }
+    }
+    if (!length) return SystemInstructionResult::Other;
+    Register(Reg::Eip, at + length);
+    return SystemInstructionResult::PassedOver;
+}

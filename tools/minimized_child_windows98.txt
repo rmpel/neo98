@@ -1,0 +1,1119 @@
+step the frame
+escape
+active none focus client
+order
+step three children
+another size 0: 252 123
+another move 24 43
+another childactivate
+another ncactivate 1
+another setfocus
+another mdiactivate from none to another
+one made, focus one
+another size 0: 252 123
+another move 54 73
+another childactivate
+one ncactivate 0
+one mdiactivate from one to another
+another ncactivate 1
+one killfocus
+another setfocus
+another mdiactivate from one to another
+two made, focus two
+another size 0: 252 123
+another move 84 103
+another childactivate
+two ncactivate 0
+two mdiactivate from two to another
+another ncactivate 1
+two killfocus
+another setfocus
+another mdiactivate from two to another
+three made, focus three
+another size 0: 200 100
+another move 0 0
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three two one
+step the caption of two
+two childactivate
+three ncactivate 0
+three mdiactivate from three to two
+two ncactivate 1
+three killfocus
+two setfocus
+two mdiactivate from three to two
+two mouseactivate frame 2 0201
+two nclbuttondown 2
+two syscommand f012
+two childactivate
+escape
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active two focus two
+order two three one
+step the edge of three
+three childactivate
+two ncactivate 0
+two mdiactivate from two to three
+three ncactivate 1
+two killfocus
+three setfocus
+three mdiactivate from two to three
+three mouseactivate frame 15 0201
+three nclbuttondown 15
+three syscommand f006
+three childactivate
+escape
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three two one
+step the right button in two
+two mouseactivate frame 1 0204
+two contextmenu
+escape
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three two one
+step the minimize button of one
+one childactivate
+two ncactivate 0
+two mdiactivate from two to one
+one ncactivate 1
+two killfocus
+one setfocus
+one mdiactivate from two to one
+one mouseactivate frame 8 0201
+one nclbuttondown 8
+one syscommand f020
+one killfocus
+one setfocus
+one move 0 349
+one size 1: 0 0
+two childactivate
+one ncactivate 0
+one mdiactivate from one to two
+two ncactivate 1
+one killfocus
+two setfocus
+two mdiactivate from one to two
+escape
+one 0 349 160 373 minimized 1 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active two focus two
+order two three one
+step the client area of three
+three childactivate
+one ncactivate 0
+one mdiactivate from one to three
+three ncactivate 1
+one killfocus
+three setfocus
+three mdiactivate from one to three
+three mouseactivate frame 1 0201
+three lbuttondown
+escape
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three one two
+step the client area of three again
+three mouseactivate frame 1 0201
+three lbuttondown
+escape
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three one two
+step the window in one
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one setfocus
+one mdiactivate from three to one
+inner mouseactivate frame 1 0201
+one mouseactivate frame 1 0201
+inner lbuttondown
+escape
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three two
+step minimize one
+one move 0 349
+one size 1: 0 0
+three childactivate
+one 0 349 160 373 minimized 1 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three two one
+step minimize two
+two move 160 349
+two size 1: 0 0
+three childactivate
+one 0 349 160 373 minimized 1 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three one two
+under the caption of one: one, hit 2
+under the edge of one: one, hit 2
+under the icon of one: one, hit 3
+under restore: one, hit 8
+under maximize: one, hit 9
+under close: one, hit 20
+visible one 1 inner 1
+clip of one 2: 0 0 160 24
+clip of inner 1: 0 0 0 0
+step one click
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one mdiactivate from three to one
+one mouseactivate frame 2 0201
+one nclbuttondown 2
+one syscommand f012
+one childactivate
+one syscommand f100 2d
+one entermenuloop 0
+menu 4 229, 143 high, window 4 372 396
+escape
+one exitmenuloop 0
+one 0 349 160 373 minimized 1 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus client
+order one three two
+step the icon
+one mouseactivate frame 3 0201
+one nclbuttondown 3
+one syscommand f093
+one entermenuloop 0
+menu 4 229, 143 high, window 4 372 396
+escape
+one exitmenuloop 0
+one 0 349 160 373 minimized 1 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus client
+order one three two
+step the right button
+one mouseactivate frame 2 0204
+one ncrbuttonup 2
+escape
+one 0 349 160 373 minimized 1 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus client
+order one three two
+step two clicks
+one mouseactivate frame 2 0201
+one nclbuttondown 2
+one syscommand f012
+one childactivate
+one syscommand f100 2d
+one entermenuloop 0
+one exitmenuloop 0
+one syscommand f120
+one queryopen
+one childactivate
+one move 24 43
+one size 0: 252 123
+one setfocus
+escape
+one 20 20 280 170 minimized 0 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three two
+step minimize one again
+one killfocus
+one setfocus
+one move 0 349
+one size 1: 0 0
+three childactivate
+one ncactivate 0
+one mdiactivate from one to three
+three ncactivate 1
+one killfocus
+three setfocus
+three mdiactivate from one to three
+one 0 349 160 373 minimized 1 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three two one
+step the restore button
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one mdiactivate from three to one
+one mouseactivate frame 8 0201
+one nclbuttondown 8
+one syscommand f120
+one queryopen
+one childactivate
+one move 24 43
+one size 0: 252 123
+one setfocus
+escape
+one 20 20 280 170 minimized 0 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three two
+step the maximize button
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one mdiactivate from three to one
+one mouseactivate frame 9 0201
+one nclbuttondown 9
+one syscommand f030
+one queryopen
+one childactivate
+one move 0 0
+one size 2: 552 373
+one setfocus
+escape
+one -4 -23 556 377 minimized 0 maximized 1
+two 160 349 320 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three two
+step restore one
+one childactivate
+one move 24 43
+one size 0: 252 123
+one 20 20 280 170 minimized 0 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three two
+step drag one
+one childactivate
+two ncactivate 0
+two mdiactivate from two to one
+one ncactivate 1
+one mdiactivate from two to one
+one mouseactivate frame 2 0201
+one nclbuttondown 2
+one syscommand f012
+one childactivate
+one move 50 259
+escape
+one 50 259 210 283 minimized 1 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+three 320 349 480 373 minimized 1 maximized 0
+active one focus client
+order one two three
+placement of one: flags 1, 50 259
+step drag three
+three childactivate
+one ncactivate 0
+one mdiactivate from one to three
+three ncactivate 1
+three mdiactivate from one to three
+three mouseactivate frame 2 0201
+three nclbuttondown 2
+three syscommand f012
+three childactivate
+three move 280 299
+escape
+one 50 259 210 283 minimized 1 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+three 280 299 440 323 minimized 1 maximized 0
+active three focus client
+order three one two
+step arrange
+two move 0 349
+three move 160 349
+one move 320 349
+one 320 349 480 373 minimized 1 maximized 0
+two 0 349 160 373 minimized 1 maximized 0
+three 160 349 320 373 minimized 1 maximized 0
+active three focus client
+order three one two
+placement of one: flags 0, 320 349
+step a smaller frame
+one 320 349 480 373 minimized 1 maximized 0
+two 0 349 160 373 minimized 1 maximized 0
+three 160 349 320 373 minimized 1 maximized 0
+active three focus client
+order three one two
+step the frame as before
+one 320 349 480 373 minimized 1 maximized 0
+two 0 349 160 373 minimized 1 maximized 0
+three 160 349 320 373 minimized 1 maximized 0
+active three focus client
+order three one two
+step the close button
+two childactivate
+three ncactivate 0
+three mdiactivate from three to two
+two ncactivate 1
+two mdiactivate from three to two
+two mouseactivate frame 20 0201
+two nclbuttondown 20
+two syscommand f060
+two close
+three childactivate
+two ncactivate 0
+two mdiactivate from two to three
+three ncactivate 1
+three mdiactivate from two to three
+two destroy
+escape
+one 320 349 480 373 minimized 1 maximized 0
+three 160 349 320 373 minimized 1 maximized 0
+active three focus client
+order three one
+step two clicks on three
+three mouseactivate frame 2 0201
+three nclbuttondown 2
+three syscommand f012
+three childactivate
+three syscommand f100 2d
+three entermenuloop 0
+three exitmenuloop 0
+three syscommand f120
+three queryopen
+three childactivate
+three move 84 103
+three size 0: 252 123
+three setfocus
+escape
+one 320 349 480 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three one
+step the icon twice
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one mdiactivate from three to one
+one mouseactivate frame 3 0201
+one nclbuttondown 3
+one syscommand f093
+one entermenuloop 0
+one exitmenuloop 0
+one syscommand f120
+one queryopen
+one childactivate
+one move 24 43
+one size 0: 252 123
+one setfocus
+escape
+one 20 20 280 170 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three
+step two slow clicks
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one mdiactivate from three to one
+one mouseactivate frame 2 0201
+one nclbuttondown 2
+one syscommand f012
+one childactivate
+one syscommand f100 2d
+one entermenuloop 0
+one exitmenuloop 0
+escape
+one 0 349 160 373 minimized 1 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus client
+order one three
+step activate one
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one setfocus
+one mdiactivate from three to one
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three two
+step next
+three childactivate
+one ncactivate 0
+one mdiactivate from one to three
+three ncactivate 1
+one killfocus
+three setfocus
+three mdiactivate from one to three
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three two one
+step next again
+two childactivate
+three ncactivate 0
+three mdiactivate from three to two
+two ncactivate 1
+three killfocus
+two setfocus
+two mdiactivate from three to two
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active two focus two
+order two one three
+step previous
+three childactivate
+two ncactivate 0
+two mdiactivate from two to three
+three ncactivate 1
+two killfocus
+three setfocus
+three mdiactivate from two to three
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three two one
+step previous again
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one setfocus
+one mdiactivate from three to one
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three two
+step the one after two
+one childactivate
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three two
+step the one before two
+three childactivate
+one ncactivate 0
+one mdiactivate from one to three
+three ncactivate 1
+one killfocus
+three setfocus
+three mdiactivate from one to three
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three one two
+step activate one again
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one setfocus
+one mdiactivate from three to one
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three two
+step minimize three
+three move 0 349
+three size 1: 0 0
+one childactivate
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 0 349 160 373 minimized 1 maximized 0
+active one focus one
+order one two three
+step next with one minimized
+two childactivate
+one ncactivate 0
+one mdiactivate from one to two
+two ncactivate 1
+one killfocus
+two setfocus
+two mdiactivate from one to two
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 0 349 160 373 minimized 1 maximized 0
+active two focus two
+order two three one
+step next with one minimized again
+three childactivate
+two ncactivate 0
+two mdiactivate from two to three
+three ncactivate 1
+two killfocus
+three mdiactivate from two to three
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 0 349 160 373 minimized 1 maximized 0
+active three focus client
+order three one two
+step next with one minimized, the third time
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+one setfocus
+one mdiactivate from three to one
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 0 349 160 373 minimized 1 maximized 0
+active one focus one
+order one two three
+step restore three
+three queryopen
+three childactivate
+one ncactivate 0
+one mdiactivate from one to three
+three ncactivate 1
+one killfocus
+three setfocus
+three mdiactivate from one to three
+three move 84 103
+three size 0: 252 123
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three one two
+step activate one to hide two
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one setfocus
+one mdiactivate from three to one
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one three two
+step next with one hidden
+three childactivate
+one ncactivate 0
+one mdiactivate from one to three
+three ncactivate 1
+one killfocus
+three setfocus
+three mdiactivate from one to three
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three two one
+step next with one hidden again
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one setfocus
+one mdiactivate from three to one
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one two three
+step next with one disabled
+three childactivate
+one ncactivate 0
+one mdiactivate from one to three
+three ncactivate 1
+one killfocus
+three setfocus
+three mdiactivate from one to three
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active three focus three
+order three two one
+step next with one disabled again
+one childactivate
+three ncactivate 0
+three mdiactivate from three to one
+one ncactivate 1
+three killfocus
+one setfocus
+one mdiactivate from three to one
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one two three
+step activate one once more
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active one focus one
+order one two three
+step one goes
+two childactivate
+one ncactivate 0
+one mdiactivate from one to two
+two ncactivate 1
+one killfocus
+two setfocus
+two mdiactivate from one to two
+one destroy
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active two focus two
+order two three
+step activate two
+two childactivate
+one ncactivate 0
+one mdiactivate from one to two
+two ncactivate 1
+one killfocus
+two setfocus
+two mdiactivate from one to two
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+three 80 80 340 230 minimized 0 maximized 0
+active two focus two
+order two one three
+step three goes behind it
+three destroy
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+active two focus two
+order two one
+step one down
+one move 0 349
+one size 1: 0 0
+two childactivate
+one 0 349 160 373 minimized 1 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+active two focus two
+order two one
+step two down
+two killfocus
+two setfocus
+two move 160 349
+two size 1: 0 0
+one childactivate
+two ncactivate 0
+two mdiactivate from two to one
+one ncactivate 1
+two killfocus
+one mdiactivate from two to one
+one 0 349 160 373 minimized 1 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+active one focus client
+order one two
+step one up
+one queryopen
+one childactivate
+one move 24 43
+one size 0: 252 123
+one setfocus
+one 20 20 280 170 minimized 0 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+active one focus one
+order one two
+step two up
+two queryopen
+two childactivate
+one ncactivate 0
+one mdiactivate from one to two
+two ncactivate 1
+one killfocus
+two setfocus
+two mdiactivate from one to two
+two move 54 73
+two size 0: 252 123
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+active two focus two
+order two one
+step two down first
+two killfocus
+two setfocus
+two move 0 349
+two size 1: 0 0
+one childactivate
+two ncactivate 0
+two mdiactivate from two to one
+one ncactivate 1
+two killfocus
+one setfocus
+one mdiactivate from two to one
+one 20 20 280 170 minimized 0 maximized 0
+two 0 349 160 373 minimized 1 maximized 0
+active one focus one
+order one two
+step one down then
+one killfocus
+one setfocus
+one move 160 349
+one size 1: 0 0
+two childactivate
+one ncactivate 0
+one mdiactivate from one to two
+two ncactivate 1
+one killfocus
+two mdiactivate from one to two
+one 160 349 320 373 minimized 1 maximized 0
+two 0 349 160 373 minimized 1 maximized 0
+active two focus client
+order two one
+step two up from its own place
+two queryopen
+two childactivate
+two move 54 73
+two size 0: 252 123
+two setfocus
+one 160 349 320 373 minimized 1 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+active two focus two
+order two one
+step two down again
+two killfocus
+two setfocus
+two move 0 349
+two size 1: 0 0
+one childactivate
+two ncactivate 0
+two mdiactivate from two to one
+one ncactivate 1
+two killfocus
+one mdiactivate from two to one
+one 160 349 320 373 minimized 1 maximized 0
+two 0 349 160 373 minimized 1 maximized 0
+active one focus client
+order one two
+placement of two: flags 0, 0 349
+step two up after arranging
+two queryopen
+two childactivate
+one ncactivate 0
+one mdiactivate from one to two
+two ncactivate 1
+two setfocus
+two mdiactivate from one to two
+two move 54 73
+two size 0: 252 123
+one 160 349 320 373 minimized 1 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+active two focus two
+order two one
+step one up after arranging
+one queryopen
+one childactivate
+two ncactivate 0
+two mdiactivate from two to one
+one ncactivate 1
+two killfocus
+one setfocus
+one mdiactivate from two to one
+one move 24 43
+one size 0: 252 123
+one 20 20 280 170 minimized 0 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+active one focus one
+order one two
+step one down after arranging
+one killfocus
+one setfocus
+one move 0 349
+one size 1: 0 0
+two childactivate
+one ncactivate 0
+one mdiactivate from one to two
+two ncactivate 1
+one killfocus
+two setfocus
+two mdiactivate from one to two
+one 0 349 160 373 minimized 1 maximized 0
+two 50 50 310 200 minimized 0 maximized 0
+active two focus two
+order two one
+step two down after arranging
+two killfocus
+two setfocus
+two move 160 349
+two size 1: 0 0
+one childactivate
+two ncactivate 0
+two mdiactivate from two to one
+one ncactivate 1
+two killfocus
+one mdiactivate from two to one
+one 0 349 160 373 minimized 1 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+active one focus client
+order one two
+placement of one: flags 0, 0 349
+step one up at last
+one queryopen
+one childactivate
+one move 24 43
+one size 0: 252 123
+one setfocus
+one 20 20 280 170 minimized 0 maximized 0
+two 160 349 320 373 minimized 1 maximized 0
+active one focus one
+order one two
+placement of one: flags 0, 0 349
+order p0 p1
+step a plain child's caption
+p0 mouseactivate board 1 0201
+board mouseactivate board 1 0201
+p0 lbuttondown
+escape
+active none focus board
+order
+order p0 p1
+step the other's caption
+p0 mouseactivate board 2 0201
+board mouseactivate board 2 0201
+p0 nclbuttondown 2
+p0 syscommand f012
+p0 childactivate
+escape
+active none focus board
+order
+order p0 p1
+step the client area
+p1 mouseactivate board 1 0201
+board mouseactivate board 1 0201
+p1 lbuttondown
+escape
+active none focus board
+order
+order p0 p1
+step the minimize button
+p0 mouseactivate board 8 0201
+board mouseactivate board 8 0201
+p0 nclbuttondown 8
+p0 syscommand f020
+p0 move 0 349
+p0 size 1: 0 0
+escape
+active none focus board
+order
+order p1 p0
+p0 0 349 160 373
+step its caption
+p0 mouseactivate board 2 0201
+board mouseactivate board 2 0201
+p0 nclbuttondown 2
+p0 syscommand f012
+p0 childactivate
+p0 syscommand f100 2d
+p0 entermenuloop 0
+menu 4 255, 117 high, window 4 372 396
+escape
+p0 exitmenuloop 0
+active none focus board
+order
+step its caption twice
+p0 mouseactivate board 2 0201
+board mouseactivate board 2 0201
+p0 nclbuttondown 2
+p0 syscommand f012
+p0 childactivate
+p0 syscommand f100 2d
+p0 entermenuloop 0
+p0 exitmenuloop 0
+p0 syscommand f120
+p0 queryopen
+p0 childactivate
+p0 move 24 43
+p0 size 0: 252 123
+board killfocus
+p0 setfocus
+escape
+active none focus p0
+order
+step the icon of a child
+p1 mouseactivate board 3 0201
+board mouseactivate board 3 0201
+p1 nclbuttondown 3
+p1 syscommand f093
+p1 entermenuloop 0
+menu 58 95, 117 high, window 54 73 223
+escape
+p1 exitmenuloop 0
+active none focus p0
+order
+step its caption with room below
+p0 mouseactivate board 2 0201
+board mouseactivate board 2 0201
+p0 nclbuttondown 2
+p0 syscommand f012
+p0 childactivate
+p0 syscommand f100 2d
+p0 entermenuloop 0
+menu 34 67, 117 high, window 34 43 67
+escape
+p0 exitmenuloop 0
+active none focus board
+order
+step its icon with room below
+p0 mouseactivate board 3 0201
+board mouseactivate board 3 0201
+p0 nclbuttondown 3
+p0 syscommand f093
+p0 entermenuloop 0
+menu 34 67, 117 high, window 34 43 67
+escape
+p0 exitmenuloop 0
+active none focus board
+order
+step the icon of the window
+board nclbuttondown 3
+board syscommand f093
+board entermenuloop 0
+menu 4 22, 117 high, window 0 0 400
+escape
+board exitmenuloop 0
+active none focus board
+order
+step the icon of the window at the bottom
+board nclbuttondown 3
+board syscommand f093
+board entermenuloop 0
+menu 54 307, 117 high, window 50 420 820
+escape
+board exitmenuloop 0
+active none focus board
+order
+step the icon of the window at the right
+board nclbuttondown 3
+board syscommand f093
+board entermenuloop 0
+menu to the right edge, 222, 117 high, window 560 200 600
+escape
+board exitmenuloop 0
+active none focus board
+order
+step the menu bar at the bottom
+board nclbuttondown 5
+board syscommand f095
+board entermenuloop 0
+menu 54 301, 142 high, window 50 420 820
+escape
+board exitmenuloop 0
+active none focus board
+order
+step the menu bar at the right
+board nclbuttondown 5
+board syscommand f095
+board entermenuloop 0
+menu to the right edge, 241, 142 high, window 560 200 600
+escape
+board exitmenuloop 0
+active none focus board
+order
+step layout 0
+p0 0 349
+p1 0 349
+p2 0 349
+p3 0 349
+p4 0 349
+p5 0 349
+p6 0 349
+p7 0 349
+order p0 p1 p2 p3 p4 p5 p6 p7
+arranged 8
+p0 160 301
+p1 0 301
+p2 0 349
+p3 160 349
+p4 320 349
+p5 0 325
+p6 160 325
+p7 320 325
+step layout 1
+p0 0 349
+p1 0 349
+p2 0 349
+p3 0 349
+p4 0 349
+p5 0 349
+p6 0 349
+p7 0 349
+order p0 p1 p2 p3 p4 p5 p6 p7
+arranged 8
+p0 320 325
+p1 0 301
+p2 160 301
+p3 320 349
+p4 0 325
+p5 160 325
+p6 0 349
+p7 160 349
+step layout 2
+p0 0 349
+p1 0 349
+p2 0 349
+p3 0 349
+p4 0 349
+p5 0 349
+p6 0 349
+p7 0 349
+order p0 p1 p2 p3 p4 p5 p6 p7
+arranged 8
+p0 160 349
+p1 0 349
+p2 320 349
+p3 0 301
+p4 160 325
+p5 0 325
+p6 160 301
+p7 320 325
+step layout 3
+p0 0 349
+p1 320 349
+p2 320 349
+p3 320 349
+p4 320 349
+p5 320 349
+p6 320 349
+p7 320 349
+order p0 p1 p2 p3 p4 p5 p6 p7
+arranged 8
+p0 320 349
+p1 160 349
+p2 0 349
+p3 320 325
+p4 160 325
+p5 0 325
+p6 160 301
+p7 0 301
+done

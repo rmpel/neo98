@@ -31,12 +31,25 @@ struct Entry
     // starts empty: nothing of the layer below shows through.
     bool opaque = false;
 };
+// A read that a thread of the host makes while Windows goes on. Gone with the
+// object; the medium may leave the drive before.
+struct Reading
+{
+    virtual ~Reading() {}
+    // Whether it is over, after a wait of up to so many microseconds.
+    virtual bool Ready(U microseconds) = 0;
+    // The bytes and a Win32 error, once it is over.
+    virtual U Result(void *buffer, U &done) = 0;
+};
 struct Backend
 {
     virtual ~Backend() {}
     virtual bool Find(const char *absolute, Entry &out) = 0;
     virtual bool Child(const char *directory, U index, Entry &out) = 0;
     virtual U Read(const char *absolute, U offset, void *buffer, U size, U &done) = 0;
+    // Starts a read of a medium that has shown to be slow. Null otherwise: the
+    // caller uses Read.
+    virtual Reading *Begin(const char *absolute, U offset, U size) { (void)absolute; (void)offset; (void)size; return nullptr; }
     virtual U Write(const char *absolute, U offset, const void *buffer, U size, U &done) = 0;
     virtual U Resize(const char *absolute, U size) = 0;
     // Creates the entry and reports the metadata it received, including the

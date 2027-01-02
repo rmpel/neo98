@@ -366,6 +366,7 @@ void Context::Swap(unsigned interval, Host &host)
         if (dump && (only ? frame == strtoull(only, nullptr, 10) : frame % 100 == 0))
             if (FILE *f = fopen(dump, "wb"))
             {
+                gpu.Sync(FrontBuffer().surface, false);
                 fprintf(f, "P6\n%d %d\n255\n", target_width, target_height);
                 for (unsigned c : FrontBuffer().pixels)
                 {
@@ -485,6 +486,35 @@ void Context::Emit(unsigned primitive, const Gpu::GlideVertex *v, unsigned count
     if (render_buffer == FrontBufferId) front_dirty = true;
 }
 
+// GrState of glide.h: 312 bytes the program owns, may copy, and never looks
+// into. The card's driver keeps its registers there; this one keeps what
+// EachKept names, behind a mark made of the bytes. The fog table, the palettes
+// and the NCC tables are no part of it, there as here.
+constexpr unsigned GrStateBytes = 312;
+static unsigned KeptMark(const unsigned char (&kept)[GrStateBytes])
+{
+    unsigned mark = 2166136261u;
+    for (unsigned i = 4; i < GrStateBytes; ++i) mark = (mark ^ kept[i]) * 16777619u;
+    return mark;
+}
+template <class F> void Context::EachKept(F field)
+{
+    auto each = [&](auto &...values) { (field(values), ...); };
+    auto &s = state;
+    each(s.color_function, s.color_factor, s.color_local, s.color_other, s.color_invert);
+    each(s.alpha_function, s.alpha_factor, s.alpha_local, s.alpha_other, s.alpha_invert);
+    for (auto &t : s.tmu)
+        each(t.rgb_function, t.rgb_factor, t.alpha_function, t.alpha_factor, t.rgb_invert, t.alpha_invert, t.textured,
+             t.clamp_s, t.clamp_t, t.min_bilinear, t.mag_bilinear, t.mipmap, t.lod_bias, t.width, t.height,
+             t.detail_bias, t.detail_scale, t.detail_max);
+    each(s.constant_color, s.constant_split, s.constant_other, s.alpha_test, s.alpha_reference, s.chroma_key,
+         s.chroma_value, s.alpha_bit_test, s.fog_mode, s.fog_color);
+    each(s.depth_mode, s.depth_function, s.depth_mask, s.depth_bias);
+    each(s.rgb_source, s.rgb_destination, s.alpha_source, s.alpha_destination, s.rgb_mask, s.alpha_mask);
+    each(clip[0], clip[1], clip[2], clip[3], cull, hints, alpha_bits, render_buffer, lfb_alpha, lfb_depth);
+    for (auto &t : source) each(t.valid, t.start, t.even_odd, t.small_lod, t.large_lod, t.aspect, t.format);
+    each(ncc_select[0], ncc_select[1]);
+}
 void Context::Flush()
 {
     if (pending.empty() || !batch_open) { pending.clear(); return; }
@@ -1148,8 +1178,34 @@ unsigned Context::Call(unsigned ordinal, const unsigned *a, Host &host)
         }
         return 0;
     case grGlideGetState:
+    {
+        unsigned char kept[GrStateBytes] = {};
+        unsigned at = 4;
+        EachKept([&](auto &value) {
+            static_assert(sizeof value <= 4);
+            if (at + sizeof value <= sizeof kept) memcpy(kept + at, &value, sizeof value);
+            at += sizeof value;
+        });
+        const unsigned mark = KeptMark(kept);
+        memcpy(kept, &mark, 4);
+        if (a[0]) host.Write(a[0], kept, sizeof kept);
+        return 0;
+    }
     case grGlideSetState:
-        return Unsupported(ordinal == grGlideGetState ? "grGlideGetState" : "grGlideSetState", host);
+    {
+        unsigned char kept[GrStateBytes];
+        unsigned mark, at = 4;
+        if (!a[0] || !host.Read(a[0], kept, sizeof kept)) return 0;
+        memcpy(&mark, kept, 4);
+        if (mark != KeptMark(kept)) return 0;   // no grGlideGetState filled it
+        EndBatch();   // the state may name another render buffer
+        EachKept([&](auto &value) {
+            if (at + sizeof value <= sizeof kept) memcpy(&value, kept + at, sizeof value);
+            at += sizeof value;
+        });
+        dirty = true;
+        return 0;
+    }
 
     // Buffers.
     case grBufferClear:

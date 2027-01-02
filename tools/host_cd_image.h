@@ -21,6 +21,7 @@
 #pragma once
 #include "../src/cd_audio.h"
 #include "../src/volume.h"
+#include "host_slow_reads.h"
 #include "host_udf.h"
 #include <cstdio>
 #include <cstdlib>
@@ -47,6 +48,7 @@ class Image final : public Volume::Backend, public CdAudio::Disc
   public:
     ~Image() override
     {
+        desk.Stop();
         for (auto &file : files)
             if (file.handle >= 0)
                 close(file.handle);
@@ -177,7 +179,22 @@ class Image final : public Volume::Backend, public CdAudio::Disc
     }
     U Read(const char *absolute, U offset, void *buffer, U size, U &done) override
     {
+        return desk.Measure([&] { return Bytes(absolute, offset, buffer, size, done); });
+    }
+    // An image on a slow drive, such as one of the network. What Bytes uses
+    // stays as Open left it.
+    Volume::Reading *Begin(const char *absolute, U offset, U size) override
+    {
+        if (!desk.Slow())
+            return nullptr;
+        return desk.Begin(size, [this, path = std::string(absolute), offset](void *out, U wanted, U &done) {
+            return Bytes(path.c_str(), offset, out, wanted, done);
+        });
+    }
+    U Bytes(const char *absolute, U offset, void *buffer, U size, U &done) const
+    {
         done = 0;
+        HostSlowReads::Brake(size);
         if (udf_active) {
             HostUdf::Node node;
             if (!udf.Walk(absolute, node) || node.directory) return 2;
@@ -269,6 +286,7 @@ class Image final : public Volume::Backend, public CdAudio::Disc
     HostUdf::Volume udf;
     bool udf_active = false, joliet = false, safedisc = false;
     std::string label, description;
+    HostSlowReads::Desk desk; // ~Image stops it before the files are closed
 
     static bool Fail(std::string &error, const std::string &text)
     {

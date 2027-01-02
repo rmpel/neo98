@@ -156,6 +156,15 @@ void ConfinePointer(int &x, int &y)
 bool PointerClip(Gdi::RECT *r)
 {
     if (!r) return false;
+    // Nothing confines the pointer: the screen as it is now. A program that
+    // keeps this rectangle and gives it back later would lock it up otherwise.
+    if (!cursor_clipped)
+    {
+        int width = 800, height = 600, depth = 32;
+        ScreenMode(width, height, depth);
+        *r = {0, 0, width, height};
+        return true;
+    }
     *r = {cursor_clip.left, cursor_clip.top, cursor_clip.right, cursor_clip.bottom};
     return true;
 }

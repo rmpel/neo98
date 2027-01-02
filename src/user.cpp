@@ -787,9 +787,16 @@ static bool SubclassedControl(const Window &w)
 // WM_NCPAINT at the first show, the whole frame stood on the screen before
 // the slide began (tools/test_animation_host.py).
 static bool MenuWindow(const Window &w) { return Equal(w.class_name, "#32768"); }
+// A minimized child window, such as an MDI child: a caption with the buttons
+// Restore, Maximize and Close, 160 by 24 pixels on the desktop's settings, in
+// a row at the bottom of its parent. Its nonclient calculation counts no
+// caption (the flag below), because it has no client area under one.
+static bool MinimizedChild(const Window &w) { return (w.style & 0x60000000u) == 0x60000000u && w.parent; }
+static bool HasCaption(const Window &w) { return (w.nonclient_flags & 8) || MinimizedChild(w); }
 static bool ThreadFrame(HWND h, const Window &w)
 {
-    return h != 0xff && w.thread && (Custom(w) || SubclassedControl(w)) && !(w.style & 0x20000000u) && !MenuWindow(w);
+    return h != 0xff && w.thread && (Custom(w) || SubclassedControl(w)) &&
+           (!(w.style & 0x20000000u) || MinimizedChild(w)) && !MenuWindow(w);
 }
 // Whether the caption shows active. A frame its thread paints follows the
 // frame-on bit, which DefWindowProc of WM_NCACTIVATE sets before it paints,
@@ -1123,10 +1130,14 @@ void Layout(HWND h, bool keep_client, bool invalidate)
     Win98Nonclient::Rect r{0, 0, w->width, w->height};
     Win98Nonclient::Calculate(e, h, r, 0);
     if (!keep_client) w->client = {r.left, r.top, r.right, r.bottom};
-    if (w->nonclient_flags & 8)
+    if (HasCaption(*w))
     {
         const unsigned units = Win98Nonclient::BorderUnits(e, w->style, w->extended, 1, 0);
-        const int bx = units * e.Word(0x2e8), by = units * e.Word(0x2ea);
+        // The frame of a minimized window is a dialog frame wide, whatever
+        // the window has otherwise (the hit test and the buttons agree).
+        const bool minimized = w->style & 0x20000000u;
+        const int bx = minimized ? e.Word(0x2ec) : units * e.Word(0x2e8),
+                  by = minimized ? e.Word(0x2ee) : units * e.Word(0x2ea);
         const int height = e.Word(w->extended & 0x80 ? 0x344 : 0x2e6);
         w->caption = {bx, by, w->width - bx, by + height - e.Word(0x2ea)};
         CaptionButtons(*w, e, units);
@@ -1316,7 +1327,7 @@ void PaintFrame(HWND h, const Window &w, Gdi::POINT p)
             Fill({ring.right - 1, ring.top, ring.right, ring.bottom}, border);
         }
     }
-    if (w.nonclient_flags & 8)
+    if (HasCaption(w))
         PaintCaption(h, w, p);
     if (w.nonclient_flags & 1)
         PaintMenuBar(h, w, p);
@@ -3901,7 +3912,10 @@ bool SetShowState(HWND h, int command, Gdi::RECT &target)
             if (!(old_style & 0x20000000)) w->restore_maximized = old_style & 0x01000000;
             w->style = (w->style & ~0x01000000u) | 0x20000000;
             const int cx = settings.Word(0x350), cy = settings.Word(0x352);
-            if (w->minimum_position.x == -1 && w->minimum_position.y == -1)
+            // A child window looks for a place every time, unless it was
+            // given one or dragged to it (tools/minimized_child_fixture.c).
+            if ((w->minimum_position.x == -1 && w->minimum_position.y == -1) ||
+                (!w->placed_minimum && (w->style & 0xc0000000u) == 0x40000000u))
             {
                 w->minimum_position = {3000, 3000};
                 if ((w->style & 0xc0000000u) == 0x40000000u)
@@ -3912,11 +3926,12 @@ bool SetShowState(HWND h, int command, Gdi::RECT &target)
                         int x = 0, y = area.bottom - cy;
                         for (unsigned attempts = 0; attempts < MaxWindows && dx > 0 && dy > 0; ++attempts)
                         {
+                            // No other icon covers a part of the place.
                             bool occupied = false;
                             for (const auto &other : windows)
                                 if (&other != w && other.used && other.parent == w->parent &&
-                                    (other.style & 0x20000000u) &&
-                                    other.minimum_position.x == x && other.minimum_position.y == y)
+                                    (other.style & 0x20000000u) && other.x < x + cx && x < other.x + other.width &&
+                                    other.y < y + cy && y < other.y + other.height)
                                     occupied = true;
                             if (!occupied) break;
                             x += dx;
@@ -4082,6 +4097,10 @@ void FinishPlacement(HWND h, unsigned flags)
     if (!w || !(w->style & 0x20000000u)) return;
     if (flags & 1) w->placed_minimum = true;
     w->restore_maximized = flags & 2;
+}
+void KeepMinimizedPlace(HWND h, bool keep)
+{
+    if (auto *w = Find(h)) w->placed_minimum = keep;
 }
 void FinishWindowPositions() { SettleGeometry(); }
 void RequestPointerMove() { pointer_move_requested = true; }
@@ -5062,7 +5081,7 @@ unsigned VisibleChildRects(HWND h, Gdi::RECT *out, unsigned capacity)
     {
         const auto *c=Find(child);if(!c)break;
         Gdi::RECT r;
-        if(c->visible&&!(c->style&0x20000000)&&ClippedChildRect(*c,*w,r))
+        if(c->visible&&(!(c->style&0x20000000)||MinimizedChild(*c))&&ClippedChildRect(*c,*w,r))
         {
             if(count<capacity)out[count]=r;
             ++count;
@@ -5079,7 +5098,7 @@ unsigned SiblingsAboveRects(HWND h, Gdi::RECT *out, unsigned capacity)
     {
         const auto *above=Find(sibling);if(!above)break;
         Gdi::RECT r;
-        if(above->visible&&!(above->style&0x20000000))
+        if(above->visible&&(!(above->style&0x20000000)||MinimizedChild(*above)))
         {
             const auto at=Origin(*above);
             r={at.x,at.y,at.x+above->width,at.y+above->height};
@@ -5729,7 +5748,7 @@ void PaintThreadFrame(HWND h) { DefaultFramePaint(h, 1); }
 void PaintThreadCaption(HWND h)
 {
     auto *w = Find(h);
-    if (!w || (w->style & 0x00c00000u) != 0x00c00000u || !(w->nonclient_flags & 8)) return;
+    if (!w || (w->style & 0x00c00000u) != 0x00c00000u || !HasCaption(*w)) return;
     Gdi::RECT band = w->caption;
     for (unsigned i = 0; i < w->button_slots && i < 4; ++i)
         if (w->button_slot[i].cell.left < band.right) band.right = w->button_slot[i].cell.left;
@@ -7379,7 +7398,7 @@ static void RouteMouse(const InputPacket &packet, void *context, InputFocus call
         // applies.
         if (!w->common && !w->double_clicks && in_client(selected))
             last_click_window = 0;
-        if (w->nonclient_flags & 8)
+        if (HasCaption(*w))
         {
             bool hit_button = false;
             // A caption button is pressed where the window says it is: the

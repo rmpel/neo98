@@ -114,6 +114,22 @@ unsigned Application::MdiChildren(unsigned client, unsigned *out, unsigned capac
     return taken;
 }
 
+// The child after another one from the top to the bottom, or before it, round
+// the end: that is the order of Ctrl+F6 and of the child that follows one
+// that closes (tools/minimized_child_fixture.c). 0: there is no other.
+unsigned Application::MdiTurn(unsigned child, bool back)
+{
+    unsigned at = child;
+    for (unsigned n = 0; n < User::WindowCapacity; ++n)
+    {
+        at = User::GetWindow(at, back ? 3 : 2); // GW_HWNDPREV, GW_HWNDNEXT
+        if (!at) at = User::GetWindow(child, back ? 1 : 0); // GW_HWNDLAST, GW_HWNDFIRST
+        if (!at || at == child) return 0;
+        if ((User::Style(at) & (StyleVisible | StyleDisabled)) == StyleVisible) return at;
+    }
+    return 0;
+}
+
 // rebuilds the tail of the window menu: a separator, then up to nine
 // children as "&<n> <title>", then "More Windows..." when a tenth exists. The
 // ids start at the idFirstChild of the CLIENTCREATESTRUCT, so DefFrameProc can
@@ -286,7 +302,10 @@ void Application::MdiActivate(MdiClient &record, unsigned child)
         if (frame_active)
         {
             Send(child, WmNcActivate, 1, 0);
-            SetFocus(client); // MDICLIENT forwards focus through the child's procedure.
+            // MDICLIENT forwards the focus through the child's procedure, and
+            // when it has the focus itself, as before the first child.
+            if (User::ThreadActivation(User::WindowThread(client)).focus == client) Send(client, WmSetFocus, 0, 0);
+            else SetFocus(client);
         }
         if (!User::IsWindow(client) || !User::IsWindow(child)) return;
         Send(child, WmMdiActivate, old, child);
@@ -383,11 +402,7 @@ unsigned Application::MdiClientMessage(unsigned hwnd, unsigned message, unsigned
     case WmMdiDestroy:
     {
         if (!User::IsWindow(wp) || User::Parent(wp) != hwnd) return 0;
-        unsigned children[User::WindowCapacity];
-        const unsigned count = MdiChildren(hwnd, children, User::WindowCapacity);
-        unsigned next = 0;
-        for (unsigned i = 0; i < count; ++i)
-            if (children[i] != wp) { next = children[i]; break; }
+        const unsigned next = MdiTurn(wp, false);
         struct RemovingChild {
             MdiClient &record; unsigned client, previous;
             ~RemovingChild() { if (record.hwnd == client) record.removing_child = previous; }
@@ -446,7 +461,8 @@ unsigned Application::MdiClientMessage(unsigned hwnd, unsigned message, unsigned
         return 0;
     }
     case WmMdiActivate:
-        if (User::IsWindow(wp) && User::Parent(wp) == hwnd)
+        // The child that is active already hears nothing.
+        if (User::IsWindow(wp) && User::Parent(wp) == hwnd && wp != record->active)
         {
             // The requested child receives WM_CHILDACTIVATE during the
             // positioning operation; its default procedure changes state.
@@ -466,15 +482,15 @@ unsigned Application::MdiClientMessage(unsigned hwnd, unsigned message, unsigned
         return User::IsWindow(record->active) ? record->active : 0;
     case WmMdiNext:
     {
-        unsigned children[User::WindowCapacity];
-        const unsigned count = MdiChildren(hwnd, children, User::WindowCapacity);
-        if (!count) return 0;
-        unsigned at = 0;
+        // The next child comes to the top and the one before it goes to the
+        // bottom, so that the turn passes through all of them; the way back
+        // takes the child at the bottom.
         const unsigned from = wp ? wp : record->active;
-        for (unsigned i = 0; i < count; ++i)
-            if (children[i] == from) { at = i; break; }
-        const unsigned next = lp ? children[(at + count - 1) % count] : children[(at + 1) % count];
-        MdiActivate(*record, next);
+        if (!User::IsWindow(from) || User::Parent(from) != hwnd) return 0;
+        const unsigned next = MdiTurn(from, lp != 0);
+        if (!next) return 0;
+        unsigned positions[2][7] = {{next, 0, 0, 0, 0, 0, 3}, {from, 1, 0, 0, 0, 0, 0x13}};
+        PositionWindows(lp ? 1 : 2, positions);
         return 0;
     }
     case WmMdiMaximize:

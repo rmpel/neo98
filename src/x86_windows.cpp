@@ -87,7 +87,9 @@ unsigned Application::WindowApi(ApiName name, const unsigned *a)
         if (!root)
         {
             unsigned position = 4;
-            const bool child = style & 0x40000000;
+            // The menu with Next and Ctrl+F4 is that of an MDI child; any
+            // other child window has the one of the top level.
+            const bool child = User::ExtendedStyle(hwnd) & 0x40;
             root = ParseMenu(child ? ResourceBytes(OriginalSystemMenu2) : ResourceBytes(OriginalSystemMenu1),
                              child ? ResourceSize(OriginalSystemMenu2) : ResourceSize(OriginalSystemMenu1), position, 0);
             if (!root || !User::SetSystemMenuRoot(hwnd, root))
