@@ -178,7 +178,7 @@ def build_qemu():
 def build_tesseract():
     """tesseract and its English model, for a build machine without them:
     Homebrew has no ready-made packages for Intel Macs. The screens of Setup
-    are PPM files (tools/setup_win98.py), which need no library of a picture
+    are PPM files (tools/setup_winme.py), which need no library of a picture
     format, so the program depends on nothing but the system."""
     prefix = WORK / 'tesseract-prefix'
     program = prefix / 'bin/tesseract'
