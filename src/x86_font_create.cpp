@@ -147,6 +147,14 @@ unsigned Application::FontCreateApi(ApiName name,const unsigned*a){
         U scale=1;
         const auto*face=GdiFonts::Match(physical,height,Win98FontCreate::Word(logical+8),italic,logical[13],
                                         logical[16]==2?nullptr:&scale);
+        // Only an outline can be turned. A name that is empty, unknown or of a
+        // raster face gets the TrueType face of its pitch and family: the
+        // panels of CorelDRAW 10 ask for a turned font without a name.
+        if(escapement && (!face || !face->truetype)){
+            const unsigned family=logical[17]&0xf0;
+            physical=(logical[17]&3)==1||family==0x30?"Courier New":family==0x10?"Times New Roman":"Arial";
+            face=GdiFonts::Match(physical,height,Win98FontCreate::Word(logical+8),italic,logical[13],nullptr);
+        }
         if(escapement && (!face || !face->truetype)){free(logical);last_error=50;return 0;}
         if(marlett&&!face){
 #ifndef NEO98_RUNTIME_CONTENT
