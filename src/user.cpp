@@ -1617,8 +1617,14 @@ void PaintControlContent(HWND h, Window &w, Gdi::HDC dc)
             // label draws nothing, allowing ChooseColor's dialog-painted
             // color cells to remain visible underneath.
             const bool simple_empty=!w.button&&(w.style&0x1f)==0xb&&!w.title[0];
-            if(!(w.button && kind==7)&&!box&&!simple_empty){if(brush)Gdi::FillRect(dc,&bounds,brush);else Fill(dc,bounds,0xc0c0c0);}
-            bool image_drawn=false;
+            // SS_ETCHEDHORZ, SS_ETCHEDVERT and SS_ETCHEDFRAME are only their
+            // edge: an etched frame around the other controls of a dialog must
+            // not cover them. The line of the first two is their
+            // WS_EX_STATICEDGE; SS_ETCHEDFRAME draws EDGE_ETCHED here.
+            const bool etched=!w.button&&(w.style&0x1f)>=0x10&&(w.style&0x1f)<=0x12;
+            if(!(w.button && kind==7)&&!box&&!etched&&!simple_empty){if(brush)Gdi::FillRect(dc,&bounds,brush);else Fill(dc,bounds,0xc0c0c0);}
+            if(etched&&(w.style&0x1f)==0x12){Gdi::RECT edge=bounds;Win98Draw::DrawEdge(dc,&edge,6,15);}
+            bool image_drawn=etched;
             // SS_ICON draws the assigned icon at the upper left, or centered
             // with SS_CENTERIMAGE. The window text names the resource and is
             // not displayed. SS_BITMAP uses the corresponding bitmap
