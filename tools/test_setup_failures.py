@@ -111,6 +111,7 @@ class SetupFailuresTest(unittest.TestCase):
                  'License Agreement': 'license accepted',
                  'Windows Product Key': 'product key confirmed',
                  'Windows Millennium Edition Setup saved all the information.': 'start wizard finished',
+                 'Edition Setup saved all the\ninformation.': 'start wizard finished',
                  'Automatically adjust clock for daylight saving changes': 'date and time confirmed'}
         for text, label in pages.items():
             with self.subTest(text=text):
