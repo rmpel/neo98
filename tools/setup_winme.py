@@ -486,8 +486,9 @@ class KeyRejected(RuntimeError):
 # Windows Setup's message box for a key it refuses. OCR reads it with the odd
 # slip, so any of these pieces is enough.
 def handle_setup_dialog(monitor, screen, handled):
-    visible = screen_text(monitor, screen)
-    if re.search(LANGUAGES[language]["key_rejected"], " ".join(visible.split())):
+    # In one line: a title can be wrapped, as on the last page of an OEM CD.
+    visible = " ".join(screen_text(monitor, screen).split())
+    if re.search(LANGUAGES[language]["key_rejected"], visible):
         raise KeyRejected("Windows Setup did not accept the product key. "
                           "Check it and try again.")
     dialogs = LANGUAGES[language]["dialogs"]
