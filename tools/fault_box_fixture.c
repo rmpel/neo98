@@ -17,6 +17,8 @@
 // not carry: the stop of the port ends in the same box
 // FAULTH.EXE does the same inside its window procedure while a CBT hook of
 // its thread is set, the way MFC keeps one: the hook calls USER for the box
+// FAULTX.EXE reads through a null pointer in a second thread, and its
+// filter ends that thread with ExitThread, as Windows Installer's does
 //
 //
 // Each start first appends its letter to C:\FAULTBOX.TXT; a line "survived"
@@ -31,6 +33,8 @@ static void note(const char*s){
  if(h==~0u)return;while(s[n])++n;SetFilePointer(h,0,0,2);WriteFile(h,s,n,&done,0);CloseHandle(h);
 }
 static U __stdcall filter(void*pointers){(void)pointers;note("filter called\r\n");return 1;}
+API void ExitThread(U);API U WaitForSingleObject(U,U);API U GetExitCodeThread(U,U*);
+static U __stdcall leaving_filter(void*pointers){(void)pointers;note("filter ends the thread\r\n");ExitThread(7);return 0;}
 API U MessageBoxA(U,const char*,const char*,U);
 API U CreateThread(void*,U,void*,void*,U,U*); API void Sleep(U); API U PostMessageA(U,U,U,U);
 static U __stdcall handler(U record,U frame,U context,U dispatcher){
@@ -93,6 +97,13 @@ static U __stdcall worker(void*p){
  while(GetMessageA(message,0,0,0))DispatchMessageA(message);
  return 0;
 }
+static U __stdcall faulting_thread(void*p){(void)p;zero=*(volatile U*)(U)zero;note("survived\r\n");return 1;}
+static void leaving(void){
+ U id,code=0;SetUnhandledExceptionFilter((U)leaving_filter);
+ const U thread=CreateThread(0,0,faulting_thread,0,0,&id);
+ const U waited=WaitForSingleObject(thread,20000);GetExitCodeThread(thread,&code);
+ note(waited==0&&code==7?"thread ended with 7\r\n":"thread did not end\r\n");ExitProcess(0);
+}
 void mainCRTStartup(void){
  const char*c=GetCommandLineA();char mode[2]={0,0};
  for(;c[0]&&c[1];++c)if(c[1]=='.'&&(c[2]=='E'||c[2]=='e'))mode[0]=(char)(c[0]|32);
@@ -101,6 +112,7 @@ void mainCRTStartup(void){
  if(mode[0]=='f')SetUnhandledExceptionFilter((U)filter);
  if(mode[0]=='w')window();
  if(mode[0]=='h')hooked();
+ if(mode[0]=='x')leaving();
  if(mode[0]=='t'){U id;CreateThread(0,0,worker,0,0,&id);while(!worker_ready)Sleep(1);Sleep(80);}
  if(mode[0]=='e')__asm__ volatile("pushl %0; pushl %%fs:0; movl %%esp, %%fs:0" : : "r"(handler) : "memory");
  if(mode[0]=='n'){__asm__ volatile("int $0x2e"::"a"(0xffffu),"d"(0u):"memory");note("survived\r\n");ExitProcess(0);}

@@ -54,6 +54,8 @@ template<class E> U Unhandled(E&e,U pointers){
  if(e.Read(record)==0xc0000005u&&e.Read(record+20)&&e.RepairWriteFault(e.Read(record+24)))return ~0u;
  if(e.Debugged()||e.ThreadFaultReported())return 0;
  U result=0,filter=e.Filter();if(filter){result=e.FilterCall(filter,pointers);if(result==1||result==~0u)return result;}
+ // A filter that ended its thread (ExitThread) never comes back.
+ if(!e.Alive())return 1;
  if(e.SuppressFaultBox())return 1;
  return e.DefaultFilter(pointers,result);
 }
