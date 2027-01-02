@@ -36,9 +36,9 @@ static std::vector<unsigned char> fixture()
 
 struct Memory final : Pe32::AddressSpace {
     std::vector<unsigned char> bytes;
-    unsigned permissions[3] = {}, base = 0;
+    unsigned permissions[16] = {}, base = 0, expected = 0x3000;
     bool Map(unsigned address,unsigned size,unsigned flags) override {
-        if(size!=0x3000) return false;
+        if(size!=expected) return false;
         base=address;
         bytes.assign(size,0); for(auto &p:permissions)p=flags; return true;
     }
@@ -314,6 +314,16 @@ int main()
     file=original;put(file,0x440,0x2020);assert(image.Parse(file.data(),file.size()));assert(!image.Export("Answer"));
     file=original;put(file,0x448,1,2);assert(image.Parse(file.data(),file.size()));assert(!image.Export("Answer"));
     file=original;put(file,0x420,0xfffffffe);assert(image.Parse(file.data(),file.size()));assert(!image.Export("Answer"));
+    // CorelDrw100.dll imports 6179 functions: no fixed number ends a table.
+    {
+        const unsigned many=6179,names=0x2100,slots=names+4*(many+1),size=(slots+4*(many+1)+0xfff)&~0xfffu;
+        auto large=original;large.resize(0x400+size-0x2000);put(large,0xd0,size);put(large,0x1a8,size-0x2000);put(large,0x1b0,size-0x2000);
+        put(large,0x108,0);put(large,0x10c,0);put(large,0x480,names);put(large,0x490,slots);
+        for(unsigned i=0;i<=many;++i){put(large,0x400+names-0x2000+4*i,i<many?0x80000000|i:0);put(large,0x400+slots-0x2000+4*i,0);}
+        unsigned bound=0;Memory roomy;roomy.expected=size;
+        assert(image.Parse(large.data(),large.size())&&image.Load(roomy));
+        assert(image.BindImports(roomy,[](void *c,const char*,const char*,unsigned o,unsigned *a){assert(o==(*static_cast<unsigned*>(c))++);*a=0x70000000;return true;},&bound)&&bound==many);
+    }
     unsigned random=0x98;
     for(unsigned i=0;i<3000;++i){
         file=original;

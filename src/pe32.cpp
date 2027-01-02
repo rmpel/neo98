@@ -426,12 +426,14 @@ bool Image::BindImports(AddressSpace &space, ImportResolver resolve, void *conte
         // A PE32+ import table has entries of 8 bytes, the ordinal flag in bit 63.
         const unsigned width = wide ? 8 : 4;
         for (unsigned index = 0;; ++index) {
-            if (index >= 4096 || !Fits(lookup, Size(index) * width + width, image_size) ||
+            if (!Fits(lookup, Size(index) * width + width, image_size) ||
                 !Fits(slots, Size(index) * width + width, image_size)) return false;
             const auto *thunk = Rva(lookup + index * width, width); if (!thunk) return false;
             U32 value = U32At(thunk); const U32 high = wide ? U32At(thunk + 4) : 0;
             if (!value && !high) break;
-            if (++total > 4096) return false;
+            // Only against tables that overlap without end; the image bounds each one.
+            // CorelDrw100.dll of CorelDRAW 10 imports 6179 functions, 1521 of MFC42.
+            if (++total > 65536) return false;
             char symbol[256] = {}; unsigned ordinal = 0; bool by_ordinal = wide ? (high & 0x80000000) != 0 : (value & 0x80000000) != 0;
             if (by_ordinal) ordinal = value & 65535;
             else if (high || value > ~0u - 2 || !String(value + 2, symbol, sizeof symbol)) return false;
